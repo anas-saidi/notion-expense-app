@@ -7,7 +7,7 @@ import { fmt } from "./app-utils";
 import { contributionDue } from "./contribution-utils";
 import { MascotHero, MASCOT_HERO_SIZE, type JarSignal } from "./mascot/MascotHero";
 import { useOnline } from "./useOnline";
-import { monthProgress, pace } from "./category-status";
+import { displayedOverspend, monthProgress, pace } from "./category-status";
 import { MascotSpill } from "./mascot/MascotSpill";
 import { PartnerTap } from "./mascot/PartnerTap";
 import { topSpentJarItems } from "./mascot/budgetJar";
@@ -67,7 +67,11 @@ export function WalletCardSwitcher({ value, personalScope = "anas", monthlySumma
   const isJoint   = value === "joint";
   // Draining on pace is the plan working; only spending faster than the month (or
   // past the plan) tints the pool, with the same rule as the category jars.
-  const poolPace  = hasPlan && currentSummary?.start ? pace(1 - spent / planned, monthProgress(currentSummary.start.slice(0, 7))) : "good";
+  const poolPace = hasPlan && currentSummary?.start
+    ? spent <= planned || displayedOverspend(spent - planned) > 0
+      ? pace(1 - spent / planned, monthProgress(currentSummary.start.slice(0, 7)))
+      : "good"
+    : "good";
   // The light is the mood of the hero number (design.md, Light). Personal: Left to spend against
   // the calendar (steady on pace, brighter ahead, dimmer behind, coral overspent).
   const progress  = currentSummary?.start ? monthProgress(currentSummary.start.slice(0, 7)) : 0.5;

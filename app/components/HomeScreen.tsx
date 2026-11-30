@@ -12,6 +12,7 @@ import { TransactionRow } from "./ui/TransactionRow";
 import { Fact, Summary, joinClauses } from "./ui/Summary";
 import { BUDGET_SCOPE_LABELS, fmt, fmtDate, shiftDate, today, categoryMatchesScope } from "./app-utils";
 import { isSavingsCategory } from "./wallet-utils";
+import { displayedOverspend } from "./category-status";
 import { runningLowCategories } from "./category-runway";
 import { DesktopMonthBudget, DesktopTopSpending } from "./DesktopHomeOverview";
 
@@ -49,6 +50,7 @@ type HomeScreenProps = {
   homeMonth: string;
   onHomeMonthChange: (month: string) => void;
   planningRemaining?: Record<BudgetScope, number>;
+  jointPlanNeedsContributions?: boolean;
   plannedScopes?: Record<"joint" | "anas" | "salma", boolean>;
   transactions?: Transaction[];
   budgetTransactions?: Transaction[];
@@ -98,6 +100,7 @@ export function HomeScreen({
   onHomeMonthChange,
   plannedScopes,
   planningRemaining,
+  jointPlanNeedsContributions,
   transactions,
   budgetTransactions,
   pendingItems,
@@ -112,17 +115,11 @@ export function HomeScreen({
     [categories, budgetScope]
   );
 
-  const overspentInCategories = useMemo(
-    () => isCurrentMonth
-      ? visibleCategories.filter((cat) => !isSavingsCategory(cat)).reduce((sum, cat) => sum + Math.max(0, -(cat.available ?? 0)), 0)
-      : 0,
-    [visibleCategories, isCurrentMonth],
-  );
-
   const overspentCategories = useMemo(
-    () => isCurrentMonth ? visibleCategories.filter((cat) => !isSavingsCategory(cat) && (cat.available ?? 0) < -0.005) : [],
+    () => isCurrentMonth ? visibleCategories.filter((cat) => !isSavingsCategory(cat) && displayedOverspend(-(cat.available ?? 0)) > 0) : [],
     [visibleCategories, isCurrentMonth],
   );
+  const overspentInCategories = displayedOverspend(overspentCategories.reduce((sum, cat) => sum - (cat.available ?? 0), 0));
 
   const upcomingBills = useMemo(() => {
     if (!pendingItems?.length) return [];
@@ -186,7 +183,10 @@ export function HomeScreen({
     ? Object.values(plannedScopes).filter(Boolean).length
     : 0;
   const showMonthEndAlert = !firstLow && !secondaryLoading && !monthlyLoading && !monthlyError && planningReady && isCurrentMonth && (planningCurrentMonth || daysUntilMonthEnd <= 2) && !allScopesPlanned;
-  const showPlanningPrompt = showMonthEndAlert && readyToAssign > 0;
+  const jointFuturePlan = budgetScope === "joint" && !planningCurrentMonth;
+  const planningRemainingAmount = planningRemaining?.[budgetScope] ?? (jointFuturePlan ? 0 : readyToAssign);
+  const planningAmount = jointFuturePlan ? Math.floor(planningRemainingAmount) : Math.round(planningRemainingAmount);
+  const showPlanningPrompt = showMonthEndAlert && planningAmount > 0;
 
   // ponytail: first three facts in priority order; Budget still lists every running-low category.
   const summaryClauses = [
@@ -208,12 +208,14 @@ export function HomeScreen({
     }),
     // Below zero is money already wrong, so it comes before what's about to run out. Opens Rebalance to cover it.
     overspentCategories.length > 0 && (overspentCategories.length === 1
-      ? <span key="overspent"><Fact>{overspentCategories[0].name}</Fact> is <Fact tone="danger" onClick={onOpenAssign} label={`Rebalance to cover ${overspentCategories[0].name}`}>{fmt(Math.ceil(-(overspentCategories[0].available ?? 0) - 0.005))} overspent</Fact></span>
-      : <span key="overspent"><Fact>{overspentCategories.length} categories</Fact> are <Fact tone="danger" onClick={onOpenAssign} label="Rebalance to cover overspent categories">{fmt(Math.ceil(overspentInCategories - 0.005))} overspent</Fact></span>),
+      ? <span key="overspent"><Fact>{overspentCategories[0].name}</Fact> is <Fact tone="danger" onClick={onOpenAssign} label={`Rebalance to cover ${overspentCategories[0].name}`}>{fmt(overspentInCategories)} overspent</Fact></span>
+      : <span key="overspent"><Fact>{overspentCategories.length} categories</Fact> are <Fact tone="danger" onClick={onOpenAssign} label="Rebalance to cover overspent categories">{fmt(overspentInCategories)} overspent</Fact></span>),
     firstLow && (runningLow.length === 1
       ? <span key="low"><Fact>{firstLow.category.name}</Fact> <Fact tone={firstLow.daysCovered < 1 ? "danger" : "warning"} onClick={onOpenAssign} label={`Rebalance ${firstLow.category.name}`}>runs out {firstLow.daysCovered < 1 ? "today" : `in about ${Math.round(firstLow.daysCovered)} days`}</Fact></span>
       : <span key="low"><Fact>{runningLow.length} categories</Fact> are <Fact tone="warning" onClick={onOpenAssign} label="Rebalance running low categories">running low</Fact></span>),
-    showPlanningPrompt && <span key="plan"><Fact onClick={onOpenPlan} label={`Plan ${planningLabel}`}>{fmt(Math.round(planningRemaining?.[budgetScope] ?? readyToAssign))}</Fact> is unplanned for <Fact>{planningLabel}</Fact></span>,
+    showPlanningPrompt && (jointFuturePlan
+      ? <span key="plan"><Fact>{planningLabel}</Fact> could use up to <Fact onClick={onOpenPlan} label={`${fmt(planningAmount)} MAD for ${planningLabel}. Open the monthly plan`}>{fmt(planningAmount)} MAD</Fact>{jointPlanNeedsContributions ? " with new contributions" : ""}</span>
+      : <span key="plan"><Fact onClick={onOpenPlan} label={`Plan ${planningLabel}`}>{fmt(planningAmount)}</Fact> is unplanned for <Fact>{planningLabel}</Fact></span>),
     showUnassignedPrompt && !showMonthEndAlert && <span key="unassigned"><Fact onClick={onOpenAssign} label="Assign unassigned money">{fmt(Math.round(unassigned))}</Fact> is <Fact>unassigned</Fact></span>,
     showMonthEndAlert && !showPlanningPrompt && <span key="month-end">{plannedCount > 0
       ? <><Fact onClick={onOpenPlan} label={`Resume planning ${planningLabel}`}>{plannedCount} of 3 budgets</Fact> are ready for <Fact>{planningLabel}</Fact></>

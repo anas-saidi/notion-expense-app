@@ -1,4 +1,4 @@
-import { pace } from "./category-status";
+import { displayedOverspend, pace } from "./category-status";
 
 /**
  * The light is the mood of the hero number (design.md, Light): bright when the number is where it
@@ -21,7 +21,7 @@ const clamp = (value: number) => Math.max(FLOOR, Math.min(1, value));
 export function spendingMood(left: number, spent: number, progress: number): LightMood | null {
   const base = left + Math.max(0, spent);
   if (base <= 0 && left >= 0) return null;
-  if (left < 0) return { level: FLOOR, warn: "over" };
+  if (left < 0) return { level: FLOOR, warn: displayedOverspend(-left) > 0 ? "over" : null };
   const share = left / base;
   const expected = Math.max(0.05, 1 - progress);
   const status = pace(share, progress);
@@ -52,7 +52,7 @@ export function planningMood(assigned: number, toAssign: number): LightMood | nu
  */
 export function planKeptMood(planned: number, spent: number, overInCategories: number): LightMood | null {
   if (planned <= 0) return null;
-  if (spent > planned + 0.5) return { level: FLOOR, warn: "over" };
+  if (displayedOverspend(spent - planned) > 0) return { level: FLOOR, warn: "over" };
   if (overInCategories < 0.5) return { level: 1, warn: null };
   return { level: clamp(STEADY * (1 - overInCategories / planned)), warn: null };
 }

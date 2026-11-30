@@ -1142,8 +1142,8 @@ export default function App() {
     salma: contribStatus ? contributionDue(contribStatus, "salma") : 0,
   }), [contribStatus]);
 
-  const nextMonthRemaining = useMemo(() => {
-    if (monthStartPlannerMonth === calendarMonth) return assignBalanceByScope;
+  const homePlanning = useMemo(() => {
+    if (monthStartPlannerMonth === calendarMonth) return { left: assignBalanceByScope, jointNeedsContributions: false };
     const totals: PlanAmounts = { joint: 0, anas: 0, salma: 0 };
     const normalize = (id: string) => id.replace(/-/g, "").toLowerCase();
     const catalog = new Map([...categories, ...frozenCategories].map((c) => [normalize(c.id), c]));
@@ -1153,10 +1153,12 @@ export default function App() {
       const owner = cat && getCategoryScope(cat, accounts);
       if (owner) totals[owner] += fund.planned;
     }
-    return calculateMonthPlanCapacity(
+    const { left } = calculateMonthPlanCapacity(
       { joint: jointUnassigned, anas: assignBalanceByScope.anas, salma: assignBalanceByScope.salma },
       totals, getPlanningSplit(accounts),
-    ).left;
+    );
+    const jointCashLeft = contributionMoney(Math.max(0, jointUnassigned - totals.joint));
+    return { left, jointNeedsContributions: Math.floor(left.joint) > jointCashLeft };
   }, [planningFunds, categories, frozenCategories, accounts, jointUnassigned, assignBalanceByScope, monthStartPlannerMonth, calendarMonth]);
 
   const selectedDateLabel =
@@ -1428,7 +1430,8 @@ export default function App() {
           homeMonth={homeMonth}
           onHomeMonthChange={setHomeMonth}
           plannedScopes={plannedScopes}
-          planningRemaining={nextMonthRemaining}
+          planningRemaining={homePlanning.left}
+          jointPlanNeedsContributions={homePlanning.jointNeedsContributions}
           transactions={scopedTransactions}
           budgetTransactions={budgetTransactions}
           pendingItems={scopedPendingItems}

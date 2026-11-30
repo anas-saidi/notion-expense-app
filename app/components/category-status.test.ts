@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetStatus, budgetStatusRank, monthProgress, pace } from "./category-status";
+import { budgetStatus, budgetStatusRank, displayedOverspend, monthProgress, pace } from "./category-status";
 
 describe("budgetStatus", () => {
   it("is good with plenty left", () => {
@@ -28,7 +28,15 @@ describe("budgetStatus", () => {
     expect(monthProgress("2026-10", new Date(2026, 8, 16))).toBe(0);
   });
 
-  it("is over below zero", () => {
+  it("suppresses up to 1 MAD and floors larger overspending displays", () => {
+    for (const available of [-0.01, -0.5, -1]) {
+      expect(budgetStatus({ available, spent: 100, planned: 100 })).toMatchObject({ state: "empty", amount: 0 });
+    }
+    expect(budgetStatus({ available: -1.01, spent: 100, planned: 100 }).state).toBe("over");
+    expect([0.5, 1, 1.01, 1.99, 2].map(displayedOverspend)).toEqual([0, 0, 1, 1, 2]);
+  });
+
+  it("flags a deficit above the display tolerance", () => {
     expect(budgetStatus({ available: -130, spent: 1930, planned: 1800 })).toMatchObject({ state: "over", amount: -130 });
   });
 
@@ -44,6 +52,6 @@ describe("budgetStatus", () => {
 
   it("ranks what needs attention first", () => {
     const rank = (a: number, s: number) => budgetStatusRank(budgetStatus({ available: a, spent: s, planned: 0, progress: 0.5 }));
-    expect([rank(-1, 10), rank(5, 95), rank(500, 10), rank(0, 10), rank(0, 0)]).toEqual([0, 1, 2, 3, 4]);
+    expect([rank(-1.01, 10), rank(5, 95), rank(500, 10), rank(0, 10), rank(0, 0)]).toEqual([0, 1, 2, 3, 4]);
   });
 });

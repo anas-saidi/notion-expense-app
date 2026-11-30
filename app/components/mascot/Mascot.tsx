@@ -28,7 +28,7 @@ type MascotProps = {
   /**
    * For a pool of money (a plan): how it's doing against the month, from
    * category-status `pace`. "low" (spending faster than the month) tints it honey,
-   * "over" (overspent) coral. Omit for jars where the level isn't a warning.
+   * "over" (overspent) retains the mascot palette. Omit for jars where the level isn't a warning.
    */
   warn?: "low" | "over" | null;
   /** How a coin is drawn: round beads (default), flat matte metal, or the 🪙 emoji. */
@@ -142,11 +142,9 @@ export function Mascot({ target: requested, reaction, size = 96, calm, physics, 
   // The light's palette (design.md, Light): picker faces and small glass jars use the same
   // core and halo tones as the hero light, so the whole app reads as one family of lights.
   const lightTones = requested.scope === "joint" ? [PALETTES.partner.anas, PALETTES.partner.salma] : [PALETTES.partner[requested.scope], PALETTES.partner[requested.scope]];
-  // A pool follows the status palette the category jars use: honey while spending
-  // faster than the month, coral once overspent. Draining on pace is not a warning.
-  const dry = warn === "over" ? 1 : warn === "low" ? 0.8 : 0;
-  const warnHex = warn === "over" ? STATUS_OVER_HEX : STATUS_LOW_HEX;
-  const tone = (hex: string, soften: number) => mixHex(mixHex(hex, "#ffffff", soften), warnHex, dry);
+  // Low pools can warm to honey. Overspent pools retain the mascot palette.
+  const dry = warn === "low" ? 0.8 : 0;
+  const tone = (hex: string, soften: number) => mixHex(mixHex(hex, "#ffffff", soften), STATUS_LOW_HEX, dry);
   // A jar of category emojis has no waterline to show its shape, and pale emojis
   // (plates, receipts) vanish on the page: it gets a faint wash and sticker outlines.
   const hasItems = Boolean(frame.coins?.some(c => c.glyph));
@@ -318,7 +316,6 @@ const SOFTEN = 0;
 const POOL_WASH = 0.07;
 /** The status palette's liquids (--status-low-liquid / --status-over-liquid in globals.css). */
 const STATUS_LOW_HEX = "#f1d48a";
-const STATUS_OVER_HEX = "#f1b0aa";
 
 const SOFTEN_JOINT = 0.55;
 

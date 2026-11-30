@@ -6,7 +6,7 @@ import type { BudgetScope, Category } from "./app-types";
 import { fmt, fmtDate } from "./app-utils";
 import { MascotSignal, useOnceSignal } from "./mascot/MascotSignal";
 import { runwayLabel } from "./category-runway";
-import type { BudgetStatus } from "./category-status";
+import { displayedOverspend, type BudgetStatus } from "./category-status";
 import type { CategoryJarState } from "./mascot/CategoryJar";
 import { CategoryIcon } from "./ui/CategoryIcon";
 import { Currency, ratioCurrencyStyle } from "./Money";
@@ -31,6 +31,7 @@ export function BudgetJarRow({ cat, scope, status, runwayDays, planned, spent, b
   onOpen: () => void;
 }) {
   const { state, low, amount, level } = status;
+  const shownAmount = state === "over" ? -displayedOverspend(-amount) : Math.round(amount);
   // What the category held this month: spent plus what's left (carry-over included), so "spent / held" adds up.
   const held = Math.max(0, spent) + Math.max(0, amount);
   // A part-paid bill says so, so the short is clearly what's left to cover, not the whole bill.
@@ -41,7 +42,7 @@ export function BudgetJarRow({ cat, scope, status, runwayDays, planned, spent, b
     : null;
   const amountColor = state === "over" ? "var(--status-over)" : low ? "var(--status-low)" : state === "normal" ? "var(--text2)" : "var(--muted)";
   return (
-    <button type="button" onClick={onOpen} className="budget-row budget-jar-row" aria-label={`${cat.name}, ${fmt(Math.round(amount))} MAD${line ? `, ${line.text}` : state === "empty" ? ", all spent" : state === "unfunded" ? ", not funded" : ""}`}>
+    <button type="button" onClick={onOpen} className="budget-row budget-jar-row" aria-label={`${cat.name}, ${fmt(shownAmount)} MAD${line ? `, ${line.text}` : state === "empty" ? ", all spent" : state === "unfunded" ? ", not funded" : ""}`}>
       <BudgetCategoryArtwork level={level} state={state} icon={categoryIconSource(cat.icon, cat.name)} dot={!!billShort} />
       <span style={textStyle}>
         <span style={nameStyle}>{cat.name}</span>
@@ -51,7 +52,7 @@ export function BudgetJarRow({ cat, scope, status, runwayDays, planned, spent, b
           : line.text}</span>}
       </span>
       <TableCols planned={planned} spent={spent} />
-      <span style={{ ...amountStyle, color: amountColor }}>{Math.round(amount) < 0 ? "−" : ""}{fmt(Math.abs(Math.round(amount)))}</span>
+      <span style={{ ...amountStyle, color: amountColor }}>{shownAmount < 0 ? "−" : ""}{fmt(Math.abs(shownAmount))}</span>
     </button>
   );
 }
@@ -62,13 +63,13 @@ export function BudgetJarRow({ cat, scope, status, runwayDays, planned, spent, b
  */
 export function OverBudgetRow({ name, icon, spent, planned, over, onOpen }: { name: string; icon: string | null; spent: number; planned: number; over: number; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="over-budget-row" aria-label={`${name}, ${fmt(Math.round(over))} MAD over budget, ${fmt(Math.round(spent))} MAD spent of ${fmt(Math.round(planned))} MAD planned, view transactions`}>
+    <button type="button" onClick={onOpen} className="over-budget-row" aria-label={`${name}, ${fmt(over)} MAD over budget, ${fmt(Math.round(spent))} MAD spent of ${fmt(Math.round(planned))} MAD planned, view transactions`}>
       <BudgetCategoryArtwork level={0} state="over" icon={categoryIconSource(icon, name)} />
       <span style={textStyle}>
         <span style={nameStyle}>{name}</span>
         <span style={{ ...lineStyle, color: "var(--text2)", fontWeight: 500 }}>{fmt(Math.round(spent))}<span style={{ color: "var(--muted)" }}> / {fmt(Math.round(planned))}</span><Currency style={ratioCurrencyStyle} /></span>
       </span>
-      <span style={{ ...amountStyle, color: "var(--status-over)" }}>−{fmt(Math.round(over))}</span>
+      <span style={{ ...amountStyle, color: "var(--status-over)" }}>−{fmt(over)}</span>
     </button>
   );
 }

@@ -25,7 +25,7 @@ import { PALETTES } from "./grain/palettes";
 import { MascotSpill } from "./mascot/MascotSpill";
 import { budgetJarItems } from "./mascot/budgetJar";
 import type { ContributionStatus } from "./contribution-utils";
-import { budgetStatus, budgetStatusRank, monthProgress } from "./category-status";
+import { budgetStatus, budgetStatusRank, displayedOverspend, monthProgress } from "./category-status";
 import { runningLowCategories, runwayLabel } from "./category-runway";
 import { BudgetJarRow, SavingsJarRow } from "./CategoryJarRow";
 import { SectionToggle } from "./ui/SectionToggle";
@@ -218,6 +218,7 @@ export function CategoriesScreen({
     () => budgetScope === "joint" ? Math.max(0, jointUnassigned ?? getJointAccountUnassigned(accounts)) : readyToAssignByScope[budgetScope] ?? 0,
     [accounts, jointUnassigned, readyToAssignByScope, budgetScope],
   );
+  const availableShown = availableInCategories < 0 ? 0 - displayedOverspend(-availableInCategories) : Math.round(availableInCategories);
   const contributionRemaining = contributionRemainingByScope[budgetScope] ?? 0;
   // What the accounts can't cover: categories funded plus dues, beyond what's actually there.
   const shortBy = Math.max(0, -Math.round(assignBalanceByScope?.[budgetScope] ?? 0));
@@ -273,9 +274,9 @@ export function CategoriesScreen({
               {/* The jar's light fills the hero, as bright as what's left of the plan (design.md, Light). */}
               <GrainGlow direction="room" scope={budgetScope} level={lightLevel} tones={PALETTES.partner} />
               <ScreenHero mascot={budgetJar} label={jointBudget ? "Left to spend" : "To assign"} loading={loading}
-                value={loading || monthError || monthlySummary.contributionError ? null : Math.round(jointBudget ? availableInCategories : leftToAllocate)}
+                value={loading || monthError || monthlySummary.contributionError ? null : jointBudget ? availableShown : Math.round(leftToAllocate)}
                 done={!jointBudget && !loading && !monthError && !monthlySummary.contributionError && Math.round(leftToAllocate) === 0 ? "All assigned" : undefined}
-                tone={!loading && Math.round(jointBudget ? availableInCategories : leftToAllocate) < 0 ? "danger" : undefined}
+                tone={!loading && jointBudget && availableShown < 0 ? "danger" : undefined}
                 summary={loading ? null : savingsGap ? <Summary><Fact>{savingsGap.account.label}</Fact> is <Fact tone="danger" onClick={savingsGap.onFix} label={savingsGap.source ? `Move money from ${savingsGap.source.label} to ${savingsGap.account.label}` : `Review ${savingsGap.account.label}`}>{fmt(savingsGap.gap)} short</Fact>.</Summary>
                   : shortBy > 0 ? <Summary><Fact tone="danger" onClick={() => setShowWhyShort(open => !open)} label={`${fmt(shortBy)} MAD short. ${showWhyShort ? "Hide" : "Show"} why`}>{fmt(shortBy)} short</Fact>.</Summary>
                   : firstLow ? <Summary>{runningLow.length === 1 ? <><Fact>{firstLow.category.name}</Fact> has <Fact tone="warning" onClick={onOpenRebalance} label={`Rebalance ${firstLow.category.name}`}>{runwayLabel(firstLow.daysCovered).toLowerCase()}</Fact></> : <><Fact>{runningLow.length} categories</Fact> are <Fact tone="warning" onClick={onOpenRebalance} label="Rebalance running low categories">running low</Fact></>}.</Summary>

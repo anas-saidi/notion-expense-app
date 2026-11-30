@@ -12,6 +12,12 @@ export const LOW_FROM = 0.2;
 /** …and it's at least this far behind the calendar (so lumpy bills don't trip it). */
 export const PACE_MARGIN = 0.1;
 
+/** Display-only: ignore deficits up to one dirham, then round down to whole MAD. */
+export function displayedOverspend(deficit: number): number {
+  const cents = Math.round(deficit * 100);
+  return cents > 100 ? Math.floor(cents / 100) : 0;
+}
+
 /** How far through `month` ("YYYY-MM") `now` is, 0–1: 1 for past months, 0 for future ones. */
 export function monthProgress(month: string, now = new Date()): number {
   const [y, m] = month.split("-").map(Number);
@@ -44,7 +50,7 @@ export type BudgetStatus = {
 
 /**
  * How a budget category is doing, one rule for every place that shows it:
- * over = below zero · empty = spent to exactly zero (used as planned, not a warning) ·
+ * over = more than 1 MAD below zero · empty = spent down to zero within the display tolerance ·
  * unfunded = never had money · low = spending faster than the month · otherwise good.
  *
  * This month: `available` is the live figure (carry-over included) and the level
@@ -61,8 +67,8 @@ export function budgetStatus({ available, spent, planned, past = false, progress
 }): BudgetStatus {
   const left = past ? planned - spent : available ?? 0;
   const round = (n: number) => Math.round(n);
-  if (round(left) < 0) return { state: "over", level: 0, low: false, amount: left };
-  if (round(left) === 0) {
+  if (displayedOverspend(-left) > 0) return { state: "over", level: 0, low: false, amount: left };
+  if (round(left) <= 0) {
     const state = round(spent) > 0 ? "empty" : "unfunded";
     return { state, level: 0, low: false, amount: 0 };
   }

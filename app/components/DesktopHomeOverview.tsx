@@ -6,6 +6,7 @@ import { CategoryIcon } from "./ui/CategoryIcon";
 import { SkeletonRows } from "./ui/Skeleton";
 import { Banner } from "./ui/Banner";
 import { EmptyState } from "./ui/EmptyState";
+import { displayedOverspend } from "./category-status";
 import { fmt } from "./app-utils";
 import { ReceiptIcon } from "./ui/icons";
 
@@ -18,7 +19,7 @@ export function DesktopMonthBudget({ summary, month, loading, error, showPlanAct
   const label = new Date(`${month}-01T12:00:00`).toLocaleDateString("en", { month: "long" });
   const assigned = summary.totalAssigned;
   const spent = summary.totalSpent;
-  const over = Math.max(0, Math.round((spent - assigned) * 100) / 100);
+  const over = displayedOverspend(spent - assigned);
   const left = Math.max(0, assigned - spent);
   const isCurrent = month === new Date().toISOString().slice(0, 7);
   // Days left in the month, today included.
@@ -85,7 +86,7 @@ function SpendGauge({ spent, assigned, over, left, caption }: { spent: number; a
       {leftPct > 0 && <path className="desktop-spend-gauge-fill" d={gaugeArc(GAUGE.r)} pathLength={100} strokeDasharray={`${leftPct} 100`} />}
     </svg>
     <div className="desktop-spend-gauge-center" aria-hidden="true">
-      <strong>{over > 0 ? <>−<Money value={over} currency /></> : <Money value={left} currency />}</strong>
+      <strong><Money value={over > 0 ? over : left} currency /></strong>
       <span>{over > 0 ? "above assigned" : caption}</span>
     </div>
     <div className="desktop-spend-gauge-ends" aria-hidden="true">

@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { fetchApiJson, fetchMonthlyData } from "../../lib/app-data";
 import { useReducedMotion } from "motion/react";
 import type { Account, BudgetScope, Category } from "./app-types";
+import { displayedOverspend } from "./category-status";
 import { BUDGET_SCOPE_LABELS, categoryMatchesScope, getCategoryScope, fmt, monthBounds, parseAmount, today } from "./app-utils";
 import { isSavingsCategory } from "./wallet-utils";
 import { calculateMonthPlanCapacity, getPlanningSplit, planCost, type PlanAmounts } from "./month-plan-capacity";
@@ -870,10 +871,11 @@ function PlanRow({ cat, savings, amount, currentPlanned, currentSpent, planLabel
 
   // Always: what needs attention (available, or overspent when below zero). Open: what helps pick the amount.
   const details: ReactNode[] = [];
-  if (Math.round(available) !== 0) {
+  const overspent = displayedOverspend(-available);
+  if (overspent > 0 || Math.round(available) > 0) {
     details.push(
-      <span key="available" style={{ color: available < 0 ? "var(--danger)" : undefined }}>
-        {available < 0 ? `${fmt(Math.round(-available))} overspent` : `${fmt(Math.round(available))} available`}
+      <span key="available" style={{ color: overspent > 0 ? "var(--danger)" : undefined }}>
+        {overspent > 0 ? `${fmt(overspent)} overspent` : `${fmt(Math.round(available))} available`}
       </span>,
     );
   }

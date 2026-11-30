@@ -28,6 +28,7 @@ import { BottomSheet } from "./ui/BottomSheet";
 import { BlurScrollArea } from "./ui/ProgressiveBlur";
 import { Banner } from "./ui/Banner";
 import "./screen-components.css";
+import { displayedOverspend } from "./category-status";
 import { OverBudgetRow } from "./CategoryJarRow";
 import { FilterChecklist } from "./FilterChecklist";
 import { CategoryIcon } from "./ui/CategoryIcon";
@@ -101,7 +102,10 @@ export function ReflectScreen(props: Props) {
   const singleMonth = Boolean(props.period.start && props.period.start === props.period.end);
   const budgetReady = singleMonth && props.monthlySummary?.start.slice(0, 7) === props.period.start
     && props.monthlySummary?.end.slice(0, 7) === props.period.end;
-  const overBudget = useMemo(() => buildMonthlyOverBudget(breakdown.spending, props.monthlySummary?.assignedByCategory ?? [], props.categories), [breakdown.spending, props.monthlySummary, props.categories]);
+  const overBudget = useMemo(() => buildMonthlyOverBudget(breakdown.spending, props.monthlySummary?.assignedByCategory ?? [], props.categories).flatMap(row => {
+    const overBudget = displayedOverspend(row.overBudget);
+    return overBudget > 0 ? [{ ...row, overBudget }] : [];
+  }), [breakdown.spending, props.monthlySummary, props.categories]);
   const overBudgetByCategory = new Map(budgetReady && excludedAccounts.length === 0 ? overBudget.map(row => [row.id, row] as const) : []);
 
   const overRows = budgetReady && excludedAccounts.length === 0 ? overBudget : [];
@@ -117,7 +121,7 @@ export function ReflectScreen(props: Props) {
   const ongoing = singleMonth && props.period.start === currentMonth;
   const recap = [
     // Actionable exceptions lead; concentration and period health follow.
-    overRows.length === 1 && <span key="over"><Fact>{overRows[0].name}</Fact> {ongoing ? "is" : "went"} <Fact tone="danger" onClick={() => setSelectedId(overRows[0].id)} label={`${overRows[0].name} spending`}>{fmt(Math.round(overRows[0].overBudget))} over</Fact> budget</span>,
+    overRows.length === 1 && <span key="over"><Fact>{overRows[0].name}</Fact> {ongoing ? "is" : "went"} <Fact tone="danger" onClick={() => setSelectedId(overRows[0].id)} label={`${overRows[0].name} spending`}>{fmt(overRows[0].overBudget)} over</Fact> budget</span>,
     overRows.length > 1 && <span key="over"><Fact onClick={() => setShowOverBudget(true)} label={`Review ${overRows.length} over-budget categories`}>{overRows.length} categories</Fact> {ongoing ? "are" : "went"} <Fact tone="danger">over budget</Fact></span>,
     breakdown.spending.length > 3 && <span key="top">top 3 categories account for <Fact>{Math.round(breakdown.spending.slice(0, 3).reduce((sum, row) => sum + row.share, 0) * 100)}%</Fact> of spending</span>,
     budgetReady && excludedAccounts.length === 0 && overRows.length === 0 && <span key="within">all categories <Fact tone="success">{ongoing ? "are within budget" : "stayed within budget"}</Fact></span>,

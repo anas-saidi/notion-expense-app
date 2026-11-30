@@ -34,8 +34,8 @@ const FADE = `opacity ${EASE}`;
 /** How long a change keeps drawing in still mode: the engine's 420ms morph plus settling. */
 const SETTLE_MS = 900;
 
-/** Status tints the jar uses for a pool spending faster than the month (honey) or overspent (coral). */
-const WARN_HEX = { low: "#e9b949", over: "#e8776c" } as const;
+/** A low pool can warm to honey. An overspent pool keeps its own colour. */
+const LOW_GLOW = "#e9b949";
 
 export function LightMascot({ scope, level, size, spentPct, edge = "wavy", levelMode = "height", rest = "live", tone, target: given, reaction, warn = null, style }: {
   scope: BudgetScope; level: number; size: number; spentPct: number | null; edge?: "wavy" | "soft";
@@ -43,7 +43,7 @@ export function LightMascot({ scope, level, size, spentPct, edge = "wavy", level
   target?: MascotTarget;
   /** A reaction to play (wink, cheer, dip); in still mode it draws only while it plays. */
   reaction?: ReactionToken | null;
-  /** Pool pace, as on the jar: the heart warms to honey when spending runs ahead, coral when overspent. */
+  /** Pool pace: low warms the heart to honey; over keeps the mascot palette. */
   warn?: "low" | "over" | null;
   /** The user's colour as a core and halo tone; defaults to the engine's partner colour. */
   tone?: Tone;
@@ -95,7 +95,7 @@ export function LightMascot({ scope, level, size, spentPct, edge = "wavy", level
   // With a chosen tone the body is the pale halo and the heart is the deep core; otherwise the partner colour for both.
   const [a, b] = tone ? [tone.halo, tone.halo] : frame.colors;
   const base = tone ? tone.core : mixHex(a, "#000000", 0.2);
-  const deep = warn ? mixHex(base, WARN_HEX[warn], warn === "over" ? 0.85 : 0.7) : base;
+  const deep = warn === "low" ? mixHex(base, LOW_GLOW, 0.7) : base;
   const wavy = edge === "wavy";
   // Brightness mode: the level sets how strongly the whole body glows. It fades with CSS
   // (FADE, the same curve as the room behind it), not frame by frame, so it stays smooth in still mode too.
@@ -103,7 +103,7 @@ export function LightMascot({ scope, level, size, spentPct, edge = "wavy", level
   const bright = levelMode === "brightness";
   // A split jar (no level, only items) shows its light without a heart.
   const split = target.fill === undefined;
-  // A split jar has no level, so no heart, except when something is wrong (coral): a small core, as a pool
+  // A split jar has no level, so no heart, except when over budget: a small core in the same palette, as a pool
   // shows it (tinting the whole body muddied the partner colour). Milder states only dim the light.
   const core = levelMode === "core" && (!split || warn === "over");
   // Height mode keeps the body dim (0.6) so the rising glow is what you read; core mode brightens more gently.
