@@ -20,6 +20,10 @@ Baseline inspected: `origin/main` at `3d1d5b8`. Production annotations and local
 
 Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout: gentler shared picker panels; stroke-free dense controls; account artwork in composer/options; unframed scope mascots; glass dismiss controls; simplified balance-check disclosure. Local browser checks and 640 tests/build passed; no commit/deployment acceptance. Local notes live in `docs/glass-calibration/` in that checkout and may be absent from a fresh clone. Inspect/reuse these changes before R03–R07, R15 or R20. They do not establish a full-app audit or real-iPhone acceptance.
 
+## Couple contribution hero (verify)
+
+- Local candidate replaces the Couple Home amount with the two light mascots, the joint category plan, and named partner contribution controls. Confirmed targets drive progress; unconfirmed estimates and repayments are labeled separately. Model tests and local sample renders cover confirmed and estimated states. Verify live household data, accessible controls, dark theme, wide layout and iPhone before acceptance. Local finance records remain unavailable in this session.
+
 ## Reduced mascot direction (verify)
 
 - Main Home, Budget and Reflect overviews put financial information first and omit the large mascot. Partner scope artwork remains in the header. Home exposes partner contribution controls as named buttons and reports unavailable contributions explicitly. Reflect keeps its view switch and activity chart. Verify loaded contribution states, narrow/wide layouts, dark theme and real iPhone behavior before acceptance; shared database access is unavailable in this local session. The Couple total combines both contributions due; named controls show each partner. Verify after deployment before marking accepted.

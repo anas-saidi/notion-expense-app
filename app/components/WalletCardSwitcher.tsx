@@ -3,6 +3,7 @@ import type { BudgetScope, Category, MonthlySummary } from "./app-types";
 import type { ContributionStatus } from "./contribution-utils";
 import { ScreenHero } from "./ui/ScreenHero";
 import { Button } from "./ui/Button";
+import { CouplePlanHero } from "./CouplePlanHero";
 import { fmt } from "./app-utils";
 import { contributionDue } from "./contribution-utils";
 import { useOnline } from "./useOnline";
@@ -41,7 +42,8 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
   const online = useOnline();
   const isJoint = value === "joint";
   const available = categoryAvailableByScope?.[value];
-  const totalDue = isJoint && contribStatus && !monthlySummary.contributionError
+  const jointReady = isJoint && !monthlyLoading && !monthlyError && !monthlySummary.contributionError && !!contribStatus;
+  const totalDue = jointReady && contribStatus
     ? Math.round(contributionDue(contribStatus, "anas") + contributionDue(contribStatus, "salma")) : null;
   const heroValue = isJoint ? totalDue : available != null ? Math.round(available) : null;
   const planned = monthlySummary?.totalAssigned ?? 0;
@@ -50,6 +52,8 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
 
   return <section className="wallet-overview-card home-finance-overview" aria-label="Wallet overview">
     <ScreenHero
+      mascot={jointReady && contribStatus ? <CouplePlanHero status={contribStatus} onOpenPartner={onOpenPartner} /> : undefined}
+      showMetric={!jointReady}
       label={isJoint ? "Contributions due" : "Left to spend"}
       value={heroValue}
       done={isJoint && totalDue != null && totalDue <= 0 ? "All contributed" : undefined}
@@ -57,18 +61,11 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
       unavailable={!monthlyLoading && heroValue == null ? (isJoint ? "Contributions unavailable" : "Amount unavailable") : undefined}
       tone={heroValue != null && heroValue < 0 ? "danger" : undefined}
       summary={summary}
-      supporting={!monthlyLoading && !monthlyError && remaining != null ? <span>{remaining}% of monthly budget remaining{overspentProp > 0 ? ` · ${fmt(Math.round(overspentProp))} MAD overspent` : ""}</span> : undefined}
+      supporting={!isJoint && !monthlyLoading && !monthlyError && remaining != null ? <span>{remaining}% of monthly budget remaining{overspentProp > 0 ? ` · ${fmt(Math.round(overspentProp))} MAD overspent` : ""}</span> : undefined}
       actions={<>
         {stale && <p className="home-finance-status" role="status">{stale.reason} <Button variant="quiet" size="compact" onClick={stale.onRetry}>Retry</Button></p>}
         {!online && <p className="home-finance-status" role="status">Offline, showing the last figures.</p>}
         {monthlyError && <p className="home-finance-status" role="status">Monthly details unavailable.</p>}
-        {isJoint && contribStatus && !monthlySummary.contributionError && onOpenPartner && <div className="home-partner-actions" aria-label="Partner contributions">
-          {(["anas", "salma"] as const).map(partner => {
-            const due = Math.round(contributionDue(contribStatus, partner));
-            const name = partner === "anas" ? "Anas" : "Salma";
-            return <button key={partner} type="button" onClick={() => onOpenPartner(partner)} aria-label={`${name}: ${due > 0 ? `${fmt(due)} MAD left to contribute` : "contributed in full"}. Open contributions`}><span>{name}</span><span>{due > 0 ? `${fmt(due)} MAD due` : "Contributed"}</span></button>;
-          })}
-        </div>}
         {balanceDetail && <div className="wallet-balance-detail">{balanceDetail}</div>}{feedback}
       </>}
     />
