@@ -44,7 +44,7 @@
 .screen-hero-currency { grid-column: 3; justify-self: end; display: inline-flex; align-items: baseline; }
 .screen-hero-value[data-tone="danger"] { color: var(--danger); }
 /* A finished state in words ("All assigned"): smaller than a number, same row height, so the hero doesn't jump. */
-.screen-hero-value[data-done] > .screen-hero-done { display: block; font-size: .5em; letter-spacing: -.01em; line-height: 2.4; }
+.screen-hero-value[data-done] > .screen-hero-done { display: block; font-size: clamp(20px, 5vw, 30px); letter-spacing: -.01em; line-height: 1.3; white-space: normal; }
 .screen-hero-supporting { color: var(--muted); font-size: 13px; line-height: 20px; text-align: center; }
 .screen-hero-supporting > p { margin: 0; }
 .screen-hero-summary, .screen-hero-actions { width: 100%; min-width: 0; }
@@ -88,3 +88,15 @@
 /* Screen switch: kept screens (KeptScreen.tsx) swap instantly. Every screen shows the same light in the same box,
    so no crossfade is needed; a View Transition snapshot of the blurred light drifted from the corner in Safari. */
 
+
+/* Main screens lead with their financial information. */
+.home-finance-overview .screen-hero { padding-top: 24px; }
+.home-finance-status { margin: 0; color: var(--text2); font-size: 13px; line-height: 20px; }
+.home-finance-status button { border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.home-partner-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.home-partner-actions button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-width: 0; min-height: 44px; padding: 12px; border: 0; border-radius: 12px; background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.home-partner-actions button span:last-child { color: var(--text2); }
+.home-partner-actions button:focus-visible, .home-finance-status button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.screen-hero-mascot:has(.reflect-hero-visual[data-view="spending"]) { min-height: 44px; }
+.reflect-hero-visual[data-view="spending"] { height: 44px; }
+.reflect-hero-visual[data-view="spending"] .reflect-hero-switch { position: static; justify-self: start; }

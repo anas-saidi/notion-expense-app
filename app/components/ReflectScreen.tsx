@@ -174,11 +174,7 @@ export function ReflectScreen(props: Props) {
       ? <section className="reflect-hero-chart" aria-label="Spending and money in over this period">{props.transactionsLoading
         ? <SkeletonRegion label="Loading activity chart" style={{ height: SCREEN_HERO_CHART_HEIGHT, display: "grid", gridTemplateRows: "16px 1fr", gap: 16 }}><Skeleton style={{ width: "60%", height: 16, marginInline: "auto" }} /><Skeleton style={{ height: "100%", borderRadius: "var(--radius-control)" }} /></SkeletonRegion>
         : <ReflectFlowChart points={flow} height={SCREEN_HERO_CHART_HEIGHT} />}</section>
-      // Loading shows the light itself (no glass skeleton blob in the light look), so nothing swaps when data arrives.
-      : <div style={jarFrameStyle}>
-        <MascotHero look="light" variant="split" scope={props.budgetScope} items={props.transactionsLoading ? NO_JAR_ITEMS : jarItems} spentPct={null} size={MASCOT_HERO_SIZE} glow={props.transactionsLoading ? null : planMood}
-          signal={!props.transactionsLoading && !props.error && breakdown.total === 0 ? { kind: "sleep", label: "No spending this period" } : null} />
-      </div>}
+      : null}
     </motion.div>
   </div>;
 
@@ -186,7 +182,7 @@ export function ReflectScreen(props: Props) {
     <div className="reflect-desktop-panels">
       <section className="reflect-desktop-overview screen-overview grain-stage" aria-label="Spending breakdown">
         {/* The jar's light fills the hero, as bright as the period kept to its plan (design.md, Light). */}
-        <GrainGlow direction="room" scope={props.budgetScope} level={planMood?.level ?? 0.7} tones={PALETTES.partner} lights={props.view !== "activity"} />
+
         <ScreenHero
           mascot={heroVisual}
           label="Spent" showMetric={props.view === "spending"} loading={props.transactionsLoading} value={props.transactionsLoading || props.error ? null : breakdown.total > 0 ? Math.max(1, Math.round(breakdown.total)) : 0}

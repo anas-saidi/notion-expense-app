@@ -23,6 +23,10 @@ The temporary glass tuner is removed. Old `glassLab` links clean their query par
 
 Keep at least 44px control targets, visible keyboard focus, native disabled states and explicit selected states. Disable spatial motion for reduced motion; replace transparent surfaces with opaque theme surfaces for reduced transparency/high contrast or browsers without backdrop filtering. Do not mark the page as a Glisse refraction backdrop: glass fits on idle/resize rather than adding a content-following animation loop.
 
+### Main screen mascot direction
+
+Home, Budget and Reflect lead with their financial information rather than a large decorative mascot. Keep the partner artwork in the scope picker; use named controls for partner contributions and keep charts and exact values visible. Small mascots may still support genuine empty or completed states. This direction supersedes the main-screen hero mascot rules below; it does not change planning and allocation sheets.
+
 ### Chart and mascot motion
 
 Joint uses Bloub’s original Pebble outline: softly irregular, no heart cleft or pointed tip, one face, and the existing blue/pink glass. Use the same silhouette in the scope picker, liquid pool and spending jar. Personal shapes stay distinct.

@@ -272,8 +272,8 @@ export function CategoriesScreen({
             <div className="budget-overview-context screen-overview">
             <section className="budget-desktop-overview grain-stage" aria-label="Category allocation overview">
               {/* The jar's light fills the hero, as bright as what's left of the plan (design.md, Light). */}
-              <GrainGlow direction="room" scope={budgetScope} level={lightLevel} tones={PALETTES.partner} />
-              <ScreenHero mascot={budgetJar} label={jointBudget ? "Left to spend" : "To assign"} loading={loading}
+
+              <ScreenHero label={jointBudget ? "Left to spend" : "To assign"} loading={loading}
                 value={loading || monthError || monthlySummary.contributionError ? null : jointBudget ? availableShown : Math.round(leftToAllocate)}
                 done={!jointBudget && !loading && !monthError && !monthlySummary.contributionError && Math.round(leftToAllocate) === 0 ? "All assigned" : undefined}
                 tone={!loading && jointBudget && availableShown < 0 ? "danger" : undefined}

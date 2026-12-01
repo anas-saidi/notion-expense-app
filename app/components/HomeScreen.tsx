@@ -198,8 +198,8 @@ export function HomeScreen({
       const reviewLabel = `Review balance check for ${account.label}`;
       return <span key={key}><Fact>{account.label}</Fact>{off == null ? <> has a <Fact tone="warning" onClick={review} label={reviewLabel}>count to review</Fact></> : off < 0.01 ? <> <Fact tone="success" onClick={review} label={reviewLabel}>matches</Fact> your count</> : <> is <Fact tone="warning" onClick={review} label={reviewLabel}>{fmt(Math.max(1, Math.round(off)))} off</Fact></>}</span>;
     }),
-    // Couple's hero number is your own contribution left, so only your partner's due is repeated here.
-    ...(!monthlyLoading && !monthlyError && !monthlySummary.contributionError ? contributionLeft : []).filter(({ partner, left }) => !(budgetScope === "joint" && partner === personalScope && left > 0)).map(({ partner, left }) => {
+    // Couple shows both partners' due amounts in its contribution controls.
+    ...(!monthlyLoading && !monthlyError && !monthlySummary.contributionError ? contributionLeft : []).filter(({ left }) => !(budgetScope === "joint" && left > 0)).map(({ partner, left }) => {
       const name = partner === "anas" ? "Anas" : "Salma";
       // Beyond the agreement is an advance Couple owes back; it reads as extra, not as a row of its own.
       return left > 0
@@ -246,7 +246,7 @@ export function HomeScreen({
           contribStatus={contribStatus}
           categories={categories}
           overspent={overspentInCategories}
-          balanceDetail={contributions}
+          balanceDetail={budgetScope === "joint" && !monthlyLoading && !contribStatus ? null : contributions}
           summary={summaryClauses.length > 0 ? <Summary>{joinClauses(summaryClauses)}.</Summary> : null}
           feedback={balanceChecks}
           winkId={savedWink}
