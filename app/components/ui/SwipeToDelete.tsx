@@ -171,8 +171,8 @@ export function SwipeToDelete({ onDelete, children, threshold = 80, deleteLabel 
 
   return (
     <div ref={outerRef}>
-      {/* Inner wrapper clips the horizontal swipe */}
-      <div style={{ position: "relative", overflow: "hidden", borderRadius: flat ? 0 : 14 }}>
+      {/* Clip the planner row without trapping vertical swipes in an inner scroll container. */}
+      <div style={{ position: "relative", overflow: variant === "freeze" ? "clip" : "hidden", borderRadius: flat ? 0 : 14 }}>
         {/* Danger layer revealed behind the content */}
         <div
           style={{

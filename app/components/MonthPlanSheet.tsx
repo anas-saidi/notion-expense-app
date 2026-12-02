@@ -668,6 +668,7 @@ export function MonthPlanSheet({
       open={open}
       onClose={close}
       showHandle
+      draggable="handle"
       label={`Plan ${planLabel}`}
       detent="content"
       panelStyle={panelStyle}
@@ -701,7 +702,7 @@ export function MonthPlanSheet({
               opacity: heroHidden && !loading && !loadError ? 1 : 0,
               transform: heroHidden ? "translateY(0)" : "translateY(-4px)",
               transition: reduceMotion ? "none" : "opacity var(--motion-standard) var(--ease-standard), transform var(--motion-standard) var(--ease-standard)",
-              pointerEvents: heroHidden ? "auto" : "none",
+              pointerEvents: "none",
             }}
           >
             <MascotFrame style={{ margin: 0 }}><MascotHero look="light" variant="split" scope={scope} items={jarItems} spentPct={null} remember={false} mood={jarMood} size={52} style={{ margin: 0, flexShrink: 0 }} /></MascotFrame>

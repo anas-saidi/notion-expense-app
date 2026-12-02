@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
 import { createPortal } from "react-dom";
 
 // Match the app shell: mobile navigation and sheets switch to the desktop
@@ -61,8 +61,8 @@ type BottomSheetProps = {
   mobileFullWidth?: boolean;
   /** Override the mobile top inset for tall task sheets. */
   mobileTop?: string;
-  /** Enable swipe-to-dismiss on mobile. */
-  draggable?: boolean;
+  /** Enable mobile swipe-to-dismiss from the sheet or only its handle. */
+  draggable?: boolean | "handle";
   /** Wide desktop only: dock as a non-modal right-side panel; the page stays interactive. */
   desktopInspector?: boolean;
 };
@@ -100,6 +100,8 @@ export function BottomSheet({
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const reduceMotion = useReducedMotion();
+  const dragControls = useDragControls();
+  const dragFromHandle = draggable === "handle";
   useEffect(() => setMounted(true), []);
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -252,8 +254,10 @@ export function BottomSheet({
             ? { type: "spring", stiffness: 400, damping: 32 }
             : { type: "spring", stiffness: 380, damping: 38 }
         }
-        {...(!isDesktop && draggable && {
+        {...(!isDesktop && (dragFromHandle ? showHandle : draggable) && {
           drag: "y" as const,
+          dragListener: !dragFromHandle,
+          dragControls,
           dragConstraints: { top: 0 },
           dragElastic: { top: 0.05, bottom: 0.4 },
           dragMomentum: false,
@@ -358,12 +362,14 @@ export function BottomSheet({
         >
           {showHandle && !isDesktop && (
             <div
+              onPointerDown={dragFromHandle ? event => dragControls.start(event) : undefined}
               style={{
                 display: "flex",
                 justifyContent: "center",
                 padding: "10px 0 6px",
                 flexShrink: 0,
-                cursor: "grab",
+                cursor: draggable ? "grab" : undefined,
+                touchAction: dragFromHandle ? "none" : undefined,
               }}
             >
               <div

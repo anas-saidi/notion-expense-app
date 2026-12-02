@@ -87,6 +87,7 @@ Preserved from the previous roadmap. Do not treat old architectural assumptions 
 | L06 | P3 | parked | Pull Home hero down to reveal an insight-only daily brief: pace, next bill and Joint obligations. Keep actionable facts visible outside the brief. Decide interaction with pull-to-refresh; require a discovery hint, non-gesture alternative and reduced-motion behavior. Inline mascot sentence concept remains deferred here. | Previous daily-brief idea. |
 | L08 | P2 | verify | Explain future Couple planning estimates on Home. Name the month and indicate when the displayed amount requires new contributions. Keep overspending actionable and omit nonpositive estimates. Verify the month-end Home card after release. | `app/components/HomeScreen.tsx`, `app/page.tsx` | 326 MAD December planning copy, 2026-11-30 |
 | L09 | P2 | verify | Suppress spending warnings at 1 MAD or less and round larger displayed excesses down. Keep the mascot palette when over budget. Verify web Home, Budget and Reflect without altering ledger precision or save checks. | `app/components/category-status.ts`, `app/components/grain/LightMascot.tsx` | Overspending display feedback, 2026-11-30 |
+| L11 | P2 | verify | Scroll the phone plan through all categories without moving the sheet or background. Keep drag dismissal on the handle and tap dismissal on Close. Touch-emulated Chromium passed; verify on a physical iPhone before release. | Mobile planning feedback, 2026-12-02. |
 
 ## Done
 
