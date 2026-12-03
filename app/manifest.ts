@@ -5,6 +5,8 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Couple Finance",
     short_name: "Couple Finance",
     description: "Add expenses to Notion",
+    id: "/",
+    scope: "/",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

@@ -71,6 +71,14 @@ export function BillsSection({ data, loading, refreshing = false, error, categor
     if (busy.current) return;
     setShowMore(false); setView("list"); setSelectedId(null); setPicker(null); setConfirm(null); setSaveError("");
   }, [scope]);
+  useEffect(() => {
+    if (loading || !data || busy.current) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("view") !== "bills") return;
+    url.searchParams.delete("view");
+    window.history.replaceState(window.history.state, "", url);
+    setOpen(true);
+  }, [data, loading]);
   const currentMonth = data?.today.slice(0, 7) ?? "";
   const activeMonth = month || currentMonth;
   const allOccurrences = useMemo(() => data ? deriveOccurrences(data.schedules, data.payments, data.today, activeMonth > currentMonth ? activeMonth : currentMonth) : [], [data, activeMonth, currentMonth]);

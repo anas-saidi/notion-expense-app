@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useState } from "react";
 import { Button } from "./ui/Button";
 import "./sheet-components.css";
 import { SheetHeader } from "./ui/SheetLayout";
@@ -7,6 +8,15 @@ import { BottomSheet } from "./ui/BottomSheet";
 import { ChevronRightIcon, XIcon } from "./ui/icons";
 type Theme = "system" | "light" | "dark";
 export function SettingsSheet({ open, onClose, theme, onSelectTheme, onOpenAccounts, onOpenZakat, syncTimestamp, syncing = false, onSync }: { open: boolean; onClose: () => void; theme: Theme; onSelectTheme: (theme: Theme) => void; onOpenAccounts?: () => void; onOpenZakat?: () => void; syncTimestamp?: string | null; syncing?: boolean; onSync?: () => void }) {
+  const [companion, setCompanion] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const controller = new AbortController();
+    fetch("/api/companion", { cache: "no-store", signal: controller.signal })
+      .then(async response => setCompanion(response.ok && (await response.json()).enabled === true))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [open]);
   return <BottomSheet open={open} onClose={onClose} label="Settings" size="standard">
     <div className="sheet-body" style={sheetContentStyle}>
       <SheetHeader style={headerStyle}>
@@ -27,6 +37,9 @@ export function SettingsSheet({ open, onClose, theme, onSelectTheme, onOpenAccou
           Zakat <ChevronRightIcon size={20} aria-hidden="true" />
         </button>}
 
+      </section>}
+      {companion && <section aria-label="Devices" style={sectionStyle}>
+        <a href="/companion" className="settings-navigation-row">iPhone setup <ChevronRightIcon size={20} aria-hidden="true" /></a>
       </section>}
       {onSync && <section aria-label="Notion sync" style={sectionStyle}>
         <h3 style={sectionTitleStyle}>Notion sync</h3>

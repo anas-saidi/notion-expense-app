@@ -90,6 +90,8 @@ Preserved from the previous roadmap. Do not treat old architectural assumptions 
 | L11 | P2 | verify | Scroll the phone plan through all categories without moving the sheet or background. Keep drag dismissal on the handle and tap dismissal on Close. Touch-emulated Chromium passed; verify on a physical iPhone before release. | Mobile planning feedback, 2026-12-02. |
 | L12 | P2 | verify | Desktop Home shows “No budget assigned” in place of the spending percentage when the budget is zero or absent. Keep the recorded spend and applicable overspend visible. Preserve the percentage for positive budgets. Match the Joint plan label backing to the Balance card in both themes while preserving the curve gap. | December 3 localhost audit, IC-10 and IC-06. Type check passed. Chromium fixture passed at 1440 × 900 in light and dark for zero assigned, and in light for absent and positive assigned. The 390 × 844 dark Home and contribution entry passed. Release acceptance pending. |
 
+| L13 | P2 | verify | Production iPhone setup with one-time Scriptable import, authenticated device approval, a read-only weekly spending widget and opt-in due/next-day bill alerts. Verify the approved Vercel project, storage, and device flow before enabling. | December 3 request. Branch `codex/finance-pwa-companion`. Local production build and 758 tests passed. Isolated Chromium verified import, binding, approval, chart, drill-through and revocation. Production configuration and physical iPhone acceptance pending. [Rollout and porting guide](pwa-companion.md). |
+
 ## Done
 
 No item from this intake has shipped/accepted completion evidence yet. Move completed rows here with their stable ID, outcome and commit/verification/release references; future agents must not pick them again.

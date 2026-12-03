@@ -2,6 +2,8 @@
   "name": "Couple Finance",
   "short_name": "Couple Finance",
   "description": "Track shared household expenses with Notion",
+  "id": "/",
+  "scope": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0c0d0b",

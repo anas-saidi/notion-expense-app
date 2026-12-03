@@ -73,14 +73,19 @@ const globalStore = globalThis as typeof globalThis & { financeMirrorPool?: Pool
 // live during this window; importing sooner publishes pre-write balances as current.
 export const WRITE_SETTLE_MS = 15_000;
 export function mirrorConfigured() { return !notionOnlyMode() && !!process.env.DATABASE_URL; }
-export function mirrorStore(): MirrorStore | null {
-  if (!mirrorConfigured()) return null;
+export function financeDatabasePool(): Pool | null {
+  if (!process.env.DATABASE_URL) return null;
   if (!globalStore.financeMirrorPool) {
-    const pool = new Pool({ ...databaseConnectionOptions(process.env.DATABASE_URL!), max: 2, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000, statement_timeout: 15000 });
+    const pool = new Pool({ ...databaseConnectionOptions(process.env.DATABASE_URL), max: 2, idleTimeoutMillis: 30000, connectionTimeoutMillis: 5000, statement_timeout: 15000 });
     pool.on("error", () => console.error("Financial mirror database connection failed"));
     globalStore.financeMirrorPool = pool;
   }
-  return new MirrorStore(globalStore.financeMirrorPool);
+  return globalStore.financeMirrorPool;
+}
+
+export function mirrorStore(): MirrorStore | null {
+  const pool = mirrorConfigured() ? financeDatabasePool() : null;
+  return pool ? new MirrorStore(pool) : null;
 }
 // Schema changes belong to tracked migrations, never request-time DDL. Even an
 // IF NOT EXISTS ALTER takes a table lock and can serialize cold route instances.
