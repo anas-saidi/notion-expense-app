@@ -17,7 +17,7 @@ type Props = { summary: MonthlySummary; month: string; loading: boolean; error: 
  * assignments minus spending as a spendable account balance. */
 export function DesktopMonthBudget({ summary, month, loading, error, showPlanAction = true, onOpenPlan, onOpenReceipt, categories = [] }: Props) {
   const label = new Date(`${month}-01T12:00:00`).toLocaleDateString("en", { month: "long" });
-  const assigned = summary.totalAssigned;
+  const assigned = summary.totalAssigned ?? 0;
   const spent = summary.totalSpent;
   const over = displayedOverspend(spent - assigned);
   const left = Math.max(0, assigned - spent);
@@ -31,11 +31,11 @@ export function DesktopMonthBudget({ summary, month, loading, error, showPlanAct
   return <section className="desktop-month-budget" aria-label={`${label} spending`} style={fill}>
     <CardHeader className="desktop-panel-heading" title={`${label} spending`} action={loading || error ? undefined : assigned > 0 && onOpenReceipt ? <button type="button" className="card-header-action" onClick={onOpenReceipt} aria-label={`View ${label}'s plan receipt`} title={`${label} plan`}><ReceiptIcon size={20} aria-hidden="true" /></button> : showPlanAction ? <CardHeaderAction disabled={!!summary.contributionError} title={summary.contributionError ? "Planning needs confirmed contributions" : undefined} onClick={onOpenPlan} aria-label="Open monthly planning">Plan</CardHeaderAction> : undefined} />
     {/* An unplanned month with no spending has nothing to measure: one EmptyState line instead of a big 0, "0 assigned" and an empty bar. */}
-    {loading ? <SkeletonRows label="Loading monthly budget" count={3} /> : error ? <Banner tone="danger" role="alert" compact>Monthly budget unavailable. Refresh to try again.</Banner> : assigned <= 0 && spent <= 0 ? <EmptyState align="start">No plan or spending this month.</EmptyState> : <>
+    {loading ? <SkeletonRows label="Loading monthly budget" count={3} /> : error ? <Banner tone="danger" role="alert" compact>Monthly budget unavailable. Refresh to try again.</Banner> : assigned <= 0 && spent <= 0 ? <EmptyState align="start">No budget assigned. No spending this month.</EmptyState> : <>
       <div className="desktop-spend-side">
         <SpendGauge spent={spent} assigned={assigned} over={over} left={left} caption={isCurrent ? "left this month" : `left in ${label}`} />
         {/* This month only: how long the money left has to last, and what that allows a day. */}
-        {isCurrent && over <= 0 && <dl className="desktop-spend-facts">
+        {isCurrent && assigned > 0 && over <= 0 && <dl className="desktop-spend-facts">
           <div><dt>Days left</dt><dd>{daysLeft}</dd></div>
           <div><dt>Per day</dt><dd><Money value={Math.floor(left / daysLeft)} currency /></dd></div>
         </dl>}
@@ -75,19 +75,25 @@ const gaugeArc = (radius: number) => `M ${gaugePoint(radius, GAUGE.from)} A ${ra
  */
 function SpendGauge({ spent, assigned, over, left, caption }: { spent: number; assigned: number; over: number; left: number; caption: string }) {
   const leftPct = over > 0 ? 100 : assigned > 0 ? Math.max(0, Math.min(100, left / assigned * 100)) : 0;
-  const spentPct = assigned > 0 ? Math.round(Math.max(0, spent) / assigned * 100) : 0;
+  const spentPct = assigned > 0 ? Math.round(Math.max(0, spent) / assigned * 100) : null;
+  const spendingLabel = spentPct === null ? "No budget assigned" : `${spentPct}% spent`;
+  const spendingSummary = spentPct === null
+    ? `${spendingLabel}. ${fmt(spent)} MAD spent${over > 0 ? `, ${fmt(over)} MAD above assigned` : ""}.`
+    : over > 0
+      ? `${fmt(over)} MAD above ${fmt(assigned)} MAD assigned; ${fmt(spent)} MAD spent.`
+      : `${fmt(left)} MAD ${caption}: ${fmt(spent)} MAD spent of ${fmt(assigned)} MAD assigned, ${spentPct}%.`;
   return <div className="desktop-spend-gauge" data-over={over > 0 || undefined}>
-    <p className="sr-only">{over > 0 ? `${fmt(over)} MAD above ${fmt(assigned)} MAD assigned; ${fmt(spent)} MAD spent.` : `${fmt(left)} MAD ${caption}: ${fmt(spent)} MAD spent of ${fmt(assigned)} MAD assigned, ${spentPct}%.`}</p>
+    <p className="sr-only">{spendingSummary}</p>
     {/* Same title row as Most spent, so both columns start on one line; the arc then lines up with the first row. */}
-    <h3 className="desktop-budget-where-title" aria-hidden="true">{spentPct}% spent</h3>
+    <h3 className="desktop-budget-where-title" aria-hidden="true">{spendingLabel}</h3>
     {/* Cropped to the arc's top edge (stroke included), so nothing pads the space above it. */}
     <svg viewBox="0 29 240 147" aria-hidden="true" focusable="false">
       <path className="desktop-spend-gauge-track" d={gaugeArc(GAUGE.r)} pathLength={100} />
       {leftPct > 0 && <path className="desktop-spend-gauge-fill" d={gaugeArc(GAUGE.r)} pathLength={100} strokeDasharray={`${leftPct} 100`} />}
     </svg>
     <div className="desktop-spend-gauge-center" aria-hidden="true">
-      <strong><Money value={over > 0 ? over : left} currency /></strong>
-      <span>{over > 0 ? "above assigned" : caption}</span>
+      <strong><Money value={over > 0 ? over : assigned > 0 ? left : spent} currency /></strong>
+      <span>{over > 0 ? "above assigned" : assigned > 0 ? caption : "spent"}</span>
     </div>
     <div className="desktop-spend-gauge-ends" aria-hidden="true">
       <span>{fmt(Math.round(spent))}</span>

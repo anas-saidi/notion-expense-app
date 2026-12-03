@@ -50,9 +50,9 @@
      planning and the spending breakdown share the supporting column. */
   #panel-home { display:grid; gap:var(--desktop-panel-gap); align-items:start; }
   #panel-home > .home-overview-grid, #panel-home > .home-desktop-panels { display:contents; }
-  .home-balance-panel { align-self:stretch; min-height:var(--desktop-summary-min-height); }
+  .home-balance-panel { --home-balance-surface:var(--surface); align-self:stretch; min-height:var(--desktop-summary-min-height); }
   .home-budget-context { align-self:stretch; min-height:var(--desktop-summary-min-height); }
-  .home-balance-panel, .desktop-month-budget { display:flex; flex-direction:column; min-width:0; padding:var(--desktop-panel-padding); background:var(--surface); border-radius:var(--radius-card); box-shadow:var(--elevation-card); }
+  .home-balance-panel, .desktop-month-budget { display:flex; flex-direction:column; min-width:0; padding:var(--desktop-panel-padding); background:var(--home-balance-surface, var(--surface)); border-radius:var(--radius-card); box-shadow:var(--elevation-card); }
   .home-balance-panel > div { padding:0 !important; }
   .home-balance-panel .contribution-entry { margin-top:auto; padding:16px 0 0; }
   .home-balance-panel .contribution-entry-title { font-size:13px; }
