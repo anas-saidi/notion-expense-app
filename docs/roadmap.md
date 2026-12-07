@@ -38,7 +38,7 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 
 ## Shared material and controls
 
-- **R18 mobile material slice, Dec 7** (Marshmallow, `review/savyy-glisse-finance`): port Savyy's Glisse 1.0.2 optics to the mobile dock and Add control without changing navigation destinations or financial content. This is not full R18 acceptance; keep iPhone PWA visual and touch verification open. The owner confirmed the upgraded material on iPhone and requested a compact, centered icon-only dock; the follow-up aligns that geometry while keeping Add separate and leaving desktop unchanged.
+- **R18 mobile material slice, Dec 7** (Marshmallow, `review/savyy-glisse-finance`): port Savyy's Glisse 1.0.2 optics to the mobile dock and Add control without changing navigation destinations or financial content. This is not full R18 acceptance; keep iPhone PWA visual and touch verification open. The owner confirmed the upgraded material on iPhone and requested a compact, centered icon-only dock; the follow-up aligns that geometry while leaving desktop unchanged. Latest iPhone feedback: include Add in the same centered material as a button, not a tab, and restore compact matte Spending/Activity chips.
 
 | ID | Pri | State | Outcome and acceptance | Start points | Source |
 |---|---|---|---|---|---|

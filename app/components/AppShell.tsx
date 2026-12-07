@@ -8,7 +8,6 @@ import { SettingsSheet } from "./SettingsSheet";
 import { ZakatSheet, type ZakatPaymentDraft } from "./ZakatSheet";
 import { ZakatReminder } from "./ZakatReminder";
 import { ZAKAT_OPEN_EVENT } from "./zakat-status";
-import { useMobileGlass } from "./ui/useMobileGlass";
 import { useAppHaptics } from "./ui/useAppHaptics";
 import { ProgressiveBlur, useScrollEdges } from "./ui/ProgressiveBlur";
 import { BUDGET_SCOPE_LABELS } from "./app-utils";
@@ -61,8 +60,6 @@ export function AppShell({
   children?: ReactNode;
 }) {
   const { haptic } = useAppHaptics();
-  const mobileGlass = useMobileGlass();
-  const MobileAdd = mobileGlass === "solid" ? "button" : LiquidButton;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [zakatOpen, setZakatOpen] = useState(false);
   const [zakatStatusVersion, setZakatStatusVersion] = useState(0);
@@ -166,24 +163,11 @@ export function AppShell({
       />
 
       <div className="app-nav-wrap">
-        <BottomNav tab={tab} onTabChange={onTabChange} desktopPrimaryAction={showAddButton && <LiquidButton type="button" className="desktop-nav-action desktop-nav-add" onClick={event => { event.currentTarget.focus(); haptic("light"); onOpenAdd(); }} aria-label="Add transaction"><PlusIcon size={20} /><span>Add transaction</span></LiquidButton>} desktopActions={<>
+        <BottomNav tab={tab} onTabChange={onTabChange} onMobileAdd={showAddButton ? () => { haptic("light"); onOpenAdd(); } : undefined} desktopPrimaryAction={showAddButton && <LiquidButton type="button" className="desktop-nav-action desktop-nav-add" onClick={event => { event.currentTarget.focus(); haptic("light"); onOpenAdd(); }} aria-label="Add transaction"><PlusIcon size={20} /><span>Add transaction</span></LiquidButton>} desktopActions={<>
           {tab !== "home" && <LiquidButton type="button" className="desktop-nav-action" onClick={tab === "budget" ? onBudgetSearch : onReflectSearch} aria-label={tab === "budget" ? "Search categories" : "Search activity"}><SearchIcon size={20} /><span>{tab === "budget" ? "Search categories" : "Search activity"}</span></LiquidButton>}
           {onBudgetRebalance && <LiquidButton type="button" className="desktop-nav-action" onClick={onBudgetRebalance} aria-label="Rebalance"><ShuffleIcon size={20} /><span>Rebalance</span></LiquidButton>}
           {onSelectTheme && <LiquidButton type="button" className="desktop-nav-action" onClick={() => setSettingsOpen(true)} aria-label="Settings"><SettingsIcon size={20} /><span>Settings</span></LiquidButton>}
         </>} />
-
-        {showAddButton && (
-          <MobileAdd
-            type="button"
-            onClick={() => { haptic("light"); onOpenAdd(); }}
-            className="app-nav-add finance-mobile-glass"
-            data-theme={mobileGlass === "solid" ? undefined : mobileGlass}
-            data-finance-glass={mobileGlass === "solid" ? "solid" : "glisse"}
-            aria-label="Add transaction"
-          >
-            <PlusIcon size={24} strokeWidth={2.5} aria-hidden="true" />
-          </MobileAdd>
-        )}
       </div>
 
       {onSelectTheme && (

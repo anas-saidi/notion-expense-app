@@ -14,7 +14,8 @@ import { Money } from "./Money";
 import { DatePickerTrigger, MonthPicker } from "./DatePicker";
 import { ReflectActivity } from "./ReflectActivity";
 import { ReflectFlowChart } from "./ReflectFlowChart";
-import { LiquidButton, LiquidSegments } from "./ui/LiquidGlass";
+import { LiquidButton } from "./ui/LiquidGlass";
+import { ReflectViewChips } from "./ui/ReflectViewChips";
 import { ScreenToolbar } from "./ui/ScreenLayout";
 import { SCREEN_HERO_CHART_HEIGHT } from "./ui/hero-tokens";
 import { ScreenHero } from "./ui/ScreenHero";
@@ -156,9 +157,7 @@ export function ReflectScreen(props: Props) {
     </LiquidButton>}
   </ScreenToolbar>;
 
-  const viewControls = <LiquidSegments className="reflect-hero-switch" aria-label="Reflect view"
-    items={[{ value: "spending", label: "Spending" }, { value: "activity", label: "Activity" }]}
-    value={props.view} onValueChange={value => { if (value === "spending" || value === "activity") props.onViewChange(value); }} />;
+  const viewControls = <ReflectViewChips value={props.view} onChange={props.onViewChange} />;
 
   const flowTotals = flow[flow.length - 1] ?? { spent: 0, moneyIn: 0 };
   const flowDifference = Math.round((flowTotals.moneyIn - flowTotals.spent) * 100) / 100;

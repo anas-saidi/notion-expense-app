@@ -1,7 +1,7 @@
 "use client";
 import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { AppTab } from "./app-types";
-import { HomeIcon, SlidersIcon, ChartPieIcon, WalletIcon } from "./ui/icons";
+import { HomeIcon, SlidersIcon, ChartPieIcon, PlusIcon, WalletIcon } from "./ui/icons";
 import { LiquidButton, LiquidSurface, LiquidTabBar } from "./ui/LiquidGlass";
 import { useMobileGlass } from "./ui/useMobileGlass";
 import { useAppHaptics } from "./ui/useAppHaptics";
@@ -9,11 +9,12 @@ import { useAppHaptics } from "./ui/useAppHaptics";
 type BottomNavProps = {
   tab: AppTab;
   onTabChange: (tab: AppTab) => void;
+  onMobileAdd?: () => void;
   desktopPrimaryAction?: ReactNode;
   desktopActions?: ReactNode;
 };
 
-export function BottomNav({ tab, onTabChange, desktopPrimaryAction, desktopActions }: BottomNavProps) {
+export function BottomNav({ tab, onTabChange, onMobileAdd, desktopPrimaryAction, desktopActions }: BottomNavProps) {
   const { haptic } = useAppHaptics();
   const material = useMobileGlass();
   const items: { key: AppTab; label: string }[] = [
@@ -68,9 +69,10 @@ export function BottomNav({ tab, onTabChange, desktopPrimaryAction, desktopActio
     : key === "budget" ? <SlidersIcon size={24} /> : <ChartPieIcon size={24} />}</span>;
 
   return (
-    <nav aria-label="App navigation" className="app-nav">
+    <nav aria-label="App navigation" className="app-nav" data-mobile-add={onMobileAdd ? "" : undefined}>
       <div ref={phoneNav} className="phone-nav-glass finance-mobile-glass"
         data-theme={material === "solid" ? undefined : material} data-finance-glass={material === "solid" ? "solid" : "glisse"}>
+        {material !== "solid" && <LiquidSurface className="finance-dock-material" aria-hidden="true" />}
         {material === "solid" ? (
           <div className="finance-solid-tabs" role="tablist" aria-label="Main screens" onKeyDown={moveSolidTab}>
             {items.map(({ key, label }) => (
@@ -83,6 +85,11 @@ export function BottomNav({ tab, onTabChange, desktopPrimaryAction, desktopActio
           <LiquidTabBar className="phone-nav-tabs" aria-label="Main screens"
             items={items.map(({ key, label }) => ({ value: key, label, icon: tabIcon(key) }))}
             value={tab} onValueChange={selectTab} />
+        )}
+        {onMobileAdd && (
+          <button type="button" className="finance-dock-add" aria-label="Add transaction" onClick={onMobileAdd}>
+            <PlusIcon size={24} strokeWidth={2.5} aria-hidden="true" />
+          </button>
         )}
       </div>
       <span className="desktop-nav-brand" role="img" aria-label="Couple Finance" title="Couple Finance"><WalletIcon size={24} /></span>
