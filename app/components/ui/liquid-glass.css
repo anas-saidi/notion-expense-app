@@ -42,21 +42,9 @@ html[data-theme="dark"] {
 .app-top-action.lg-button, .date-picker-trigger.lg-button,
 .sheet-close-button.lg-button { background-color: var(--lg-glass); border: 0; }
 .date-picker-trigger.lg-button { box-shadow: inset 0 0 0 .5px var(--lg-edge), 0 2px 6px var(--lg-drop); }
-/* Use Glisse's complete tab bar: native drag/hold lens, not a static replica. */
+/* The mobile tabs share one Glisse surface; selection is its own simple slide. */
 .app-nav { background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .phone-nav-glass { width: 100%; }
-.phone-nav-tabs.lg-tab-bar {
-  --lg-tab-width: var(--finance-dock-tab-width, 52px);
-  --lg-tab-height: 48px; --lg-tab-inset: 4px;
-  display: flex; width: max-content; font-family: var(--font-body);
-}
-.phone-nav-tabs.lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) { font-size: 12px; font-weight: 600; gap: 4px; }
-.phone-nav-tabs .lg-tab-icon svg { display: block; width: 24px; height: 24px; }
-/* Keep the text as each tab's accessible name, including Glisse's lens copy. */
-.phone-nav-tabs .lg-tab-label {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
-}
 .desktop-glass-nav { display: none; }
 .desktop-nav-material { display: none; }
 @media (min-width:900px) {
@@ -145,8 +133,8 @@ html[data-theme="dark"] { --menu-glass: rgb(30 32 30 / .84); }
 .picker-glass-surface.lg-glass::after { content: none; }
 
 
-/* Savyy 1.0.2: nested data-theme selects stock optics locally. Only Finance's
-   ink and focus tokens are shared here; no extra frost, tint, or rim layer. */
+/* Savyy 1.0.2: the nested theme keeps the stock Glisse rim.
+   Use the regular frost and don't refract live ledger rows in the dock. */
 .finance-mobile-glass[data-finance-glass="glisse"] {
   --lg-foreground: var(--text);
   --lg-muted: var(--text2);
@@ -156,38 +144,55 @@ html[data-theme="dark"] { --menu-glass: rgb(30 32 30 / .84); }
   --lg-blur: initial;
   --lg-glass-bend: initial;
   --lg-glass-dispersion: initial;
-  --lg-tab-bend: initial;
-  --lg-tab-dispersion: initial;
 }
-.finance-solid-tabs {
+.finance-mobile-tabs {
   display: flex;
+  position: relative;
   padding: 4px;
   flex: none;
 }
-.finance-solid-tabs button {
+.finance-tab-indicator {
+  pointer-events: none;
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-start: 4px;
+  width: var(--finance-dock-tab-width, 52px);
+  height: 48px;
+  border-radius: 999px;
+  background: var(--lg-selection);
+  transform: translateX(calc(var(--dock-index) * var(--finance-dock-tab-width, 52px)));
+  transition: transform 150ms cubic-bezier(.2, .7, .3, 1);
+}
+.finance-tab-indicator:dir(rtl) { transform: translateX(calc(-1 * var(--dock-index) * var(--finance-dock-tab-width, 52px))); }
+.finance-mobile-tabs button {
   display: grid;
+  position: relative;
   place-items: center;
-  flex: 1 1 0;
+  flex: none;
+  width: var(--finance-dock-tab-width, 52px);
   min-width: 44px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   min-height: 48px;
   border: 0;
   border-radius: 999px;
   color: var(--text2);
   background: transparent;
 }
-.finance-solid-tabs button[aria-selected="true"] {
+[data-finance-glass="solid"] .finance-mobile-tabs button[aria-selected="true"] {
   background: var(--surface2);
   color: var(--text);
   box-shadow: inset 0 0 0 1px var(--border2);
 }
-.finance-solid-tabs button:focus-visible,
+.finance-mobile-tabs button[aria-selected="true"] { color: var(--text); }
+.finance-mobile-tabs button:focus-visible,
 .finance-dock-add:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 @media (forced-colors: active) {
-  .finance-solid-tabs button[aria-selected="true"] { outline: 1px solid Highlight; outline-offset: -2px; }
-  .finance-solid-tabs button:focus-visible,
+  .finance-mobile-tabs button[aria-selected="true"] { outline: 1px solid Highlight; outline-offset: -2px; }
+  .finance-mobile-tabs button:focus-visible,
   .finance-dock-add:focus-visible { outline-color: Highlight; }
 }
 
@@ -199,11 +204,9 @@ html[data-theme="dark"] { --menu-glass: rgb(30 32 30 / .84); }
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-}
-.phone-nav-tabs .lg-tab-bar-glass {
-  visibility: hidden;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+  /* A light tint still lets bars and words show through on WebKit.
+     Let the content's color through, not a second readable copy of the row. */
+  background-color: color-mix(in srgb, var(--surface) 92%, transparent);
 }
 .finance-dock-add {
   position: relative;
@@ -244,8 +247,7 @@ html[data-theme="dark"] { --menu-glass: rgb(30 32 30 / .84); }
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--border);
   }
-  .finance-solid-tabs button { flex: none; width: var(--finance-dock-tab-width, 52px); }
-  .app-nav[data-mobile-add] :is(.phone-nav-tabs, .finance-solid-tabs) { margin-inline-end: -4px; }
+  .app-nav[data-mobile-add] .finance-mobile-tabs { margin-inline-end: -4px; }
 }
 
 /* Sheets are opaque. Only the dismiss action uses the dock's stock optics.

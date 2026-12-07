@@ -1,8 +1,8 @@
 "use client";
-import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { AppTab } from "./app-types";
 import { HomeIcon, SlidersIcon, ChartPieIcon, PlusIcon, WalletIcon } from "./ui/icons";
-import { LiquidButton, LiquidSurface, LiquidTabBar } from "./ui/LiquidGlass";
+import { LiquidButton, LiquidSurface } from "./ui/LiquidGlass";
 import { useMobileGlass } from "./ui/useMobileGlass";
 import { useAppHaptics } from "./ui/useAppHaptics";
 
@@ -23,30 +23,15 @@ export function BottomNav({ tab, onTabChange, onMobileAdd, desktopPrimaryAction,
     { key: "history", label: "Reflect" },
   ];
 
-  const phoneNav = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    // Glisse exposes container props but not per-item IDs. Link its focusable
-    // tabs to the same panels, using the visible tablist for panel labels.
     const media = window.matchMedia("(max-width: 899px)");
-    const panel = document.getElementById(`panel-${tab}`);
     const syncLabels = () => {
-      panel?.toggleAttribute("data-glisse-backdrop", media.matches && material !== "solid");
-      phoneNav.current?.querySelectorAll<HTMLButtonElement>("button[role=tab]").forEach((button, index) => {
-        const key = items[index]?.key;
-        if (!key) return;
-        button.id = `phone-tab-${key}`;
-        button.setAttribute("aria-controls", `panel-${key}`);
-        button.setAttribute("aria-label", items[index].label);
-      });
       for (const { key } of items) document.getElementById(`panel-${key}`)?.setAttribute("aria-labelledby", `${media.matches ? "phone-tab" : "tab"}-${key}`);
     };
     syncLabels();
     media.addEventListener("change", syncLabels);
-    return () => {
-      media.removeEventListener("change", syncLabels);
-      panel?.removeAttribute("data-glisse-backdrop");
-    };
-  }, [tab, material]); // The tab items and their order are fixed.
+    return () => media.removeEventListener("change", syncLabels);
+  }, [tab]); // Re-label the active panel when first visited.
 
   function selectTab(value: string | null) {
     if (value !== "home" && value !== "budget" && value !== "history") return;
@@ -54,7 +39,7 @@ export function BottomNav({ tab, onTabChange, onMobileAdd, desktopPrimaryAction,
     onTabChange(value);
   }
 
-  function moveSolidTab(event: KeyboardEvent<HTMLDivElement>) {
+  function moveMobileTab(event: KeyboardEvent<HTMLDivElement>) {
     const i = items.findIndex(item => item.key === tab);
     const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
       : ["ArrowRight", "ArrowDown"].includes(event.key) ? (i + 1) % items.length
@@ -70,22 +55,18 @@ export function BottomNav({ tab, onTabChange, onMobileAdd, desktopPrimaryAction,
 
   return (
     <nav aria-label="App navigation" className="app-nav" data-mobile-add={onMobileAdd ? "" : undefined}>
-      <div ref={phoneNav} className="phone-nav-glass finance-mobile-glass"
+      <div className="phone-nav-glass finance-mobile-glass"
         data-theme={material === "solid" ? undefined : material} data-finance-glass={material === "solid" ? "solid" : "glisse"}>
-        {material !== "solid" && <LiquidSurface className="finance-dock-material" aria-hidden="true" />}
-        {material === "solid" ? (
-          <div className="finance-solid-tabs" role="tablist" aria-label="Main screens" onKeyDown={moveSolidTab}>
-            {items.map(({ key, label }) => (
-              <button key={key} id={`phone-tab-${key}`} type="button" role="tab" aria-label={label}
-                aria-controls={`panel-${key}`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1}
-                onClick={() => selectTab(key)}>{tabIcon(key)}</button>
-            ))}
-          </div>
-        ) : (
-          <LiquidTabBar className="phone-nav-tabs" aria-label="Main screens"
-            items={items.map(({ key, label }) => ({ value: key, label, icon: tabIcon(key) }))}
-            value={tab} onValueChange={selectTab} />
-        )}
+        {material !== "solid" && <LiquidSurface variant="regular" className="finance-dock-material" data-glisse-refraction="off" aria-hidden="true" />}
+        <div className="finance-mobile-tabs" role="tablist" aria-label="Main screens" onKeyDown={moveMobileTab}>
+          {material !== "solid" && <span className="finance-tab-indicator" aria-hidden="true"
+            style={{ "--dock-index": items.findIndex(item => item.key === tab) } as CSSProperties} />}
+          {items.map(({ key, label }) => (
+            <button key={key} id={`phone-tab-${key}`} type="button" role="tab" aria-label={label}
+              aria-controls={`panel-${key}`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1}
+              onClick={() => selectTab(key)}>{tabIcon(key)}</button>
+          ))}
+        </div>
         {onMobileAdd && (
           <button type="button" className="finance-dock-add" aria-label="Add transaction" onClick={onMobileAdd}>
             <PlusIcon size={24} strokeWidth={2.5} aria-hidden="true" />
