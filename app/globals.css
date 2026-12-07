@@ -30,6 +30,17 @@
   }
 }
 
+/* Startup uses the Home shell in the resolved theme, without continuous shimmer. */
+.app-startup .skeleton { animation: none; background: var(--surface2); }
+.app-startup .app-header { background: var(--bg); }
+.app-startup-overview {
+  min-height: 220px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 22px;
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
@@ -252,7 +263,7 @@ html[data-theme="dark"] {
   color-scheme: dark;
 }
 
-html { height: 100%; overflow-x: hidden; }
+html { height: 100%; overflow-x: hidden; background-color: var(--bg); }
 
 body {
   min-height: 100dvh;

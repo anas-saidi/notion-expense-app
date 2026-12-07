@@ -83,7 +83,7 @@ Preserved from the previous roadmap. Do not treat old architectural assumptions 
 
 | ID | Pri | State | Outcome and acceptance | Context |
 |---|---|---|---|---|
-| L01 | P2 | todo | Revalidate actual iPhone cold/warm loading and slow/failing-read recovery against the current Notion + Supabase mirror architecture before proposing more caching. Preserve complete totals, freshness and write coordination. | Replaces the obsolete Notion-only “Faster loads” proposal; use `docs/performance-improvements.md` and `docs/notion-supabase-migration.md`. |
+| L01 | P2 | todo | Revalidate actual iPhone cold/warm loading and slow/failing-read recovery against the current Notion + Supabase mirror architecture before proposing more caching. Preserve complete totals, freshness and write coordination. | Dec 7: scoped launch pass applies the chosen theme before paint and makes the initial Home placeholders static. Type check, 22 targeted tests, three Chromium theme combinations, and the slow-read Retry passed. Installed iPhone and live read timing still need separate verification. Replaces the obsolete Notion-only “Faster loads” proposal; use `docs/performance-improvements.md` and `docs/notion-supabase-migration.md`. |
 | L02 | P3 | todo | Check whether the phone plan sheet still needs the desktop's “spent so far” hint; add only if it helps the current flow. | Previous smaller follow-up; verify current behavior first. |
 | L03 | P2 | todo | Verify real-iPhone modal scroll locking, nested-sheet dismissal, focus and keyboard/safe-area behavior. | Previous smaller follow-up; coordinate with R15. |
 | L04 | P3 | todo | Review Reflect's desktop recap sentence in its current layout; remove redundancy without losing financial meaning. | Previous smaller follow-up. |

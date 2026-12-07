@@ -76,7 +76,7 @@ export function ScreenLoadingSkeleton({ label = "Loading screen", toolbar = true
 }
 
 export function AppLoadingSkeleton({ recovery }: { recovery?: ReactNode } = {}) {
-  return <div className="app-shell-root" style={{ minHeight: "100dvh", background: "var(--bg)" }}>
+  return <div className="app-shell-root app-startup" style={{ minHeight: "100dvh", background: "var(--bg)" }}>
     <div className="app-content">
       {recovery}
       <SkeletonRegion label="Loading your finances">
@@ -84,7 +84,14 @@ export function AppLoadingSkeleton({ recovery }: { recovery?: ReactNode } = {}) 
           <Skeleton style={{ width: 138, height: 44, borderRadius: 24 }} />
           <Skeleton style={{ width: 44, height: 44, borderRadius: "50%" }} />
         </div>
-        <ScreenLoadingSkeleton label="Loading overview" toolbar={false} />
+        {/* Home no longer has a large mascot in its overview. Match its compact
+            amount and first rows instead of briefly showing the retired hero. */}
+        <div className="app-startup-overview" aria-hidden="true">
+          <Skeleton style={{ width: 108, height: 16 }} />
+          <AmountSkeleton />
+          <Skeleton style={{ width: "min(64%, 230px)", height: 15 }} />
+        </div>
+        <SkeletonRows count={3} />
       </SkeletonRegion>
     </div>
   </div>;

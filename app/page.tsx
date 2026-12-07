@@ -289,10 +289,7 @@ export default function App() {
       setBudgetScope(savedScope);
     }
     const savedTheme = localStorage.getItem("theme");
-    if (savedTheme === "dark" || savedTheme === "light" || savedTheme === "system") {
-      setTheme(savedTheme);
-      document.documentElement.dataset.theme = savedTheme;
-    }
+    if (savedTheme === "dark" || savedTheme === "light") setTheme(savedTheme);
     setMounted(true);
   }, []);
 
@@ -318,12 +315,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    // Don't overwrite the pre-paint choice with the initial React "system" default.
+    if (!mounted) return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => { document.documentElement.dataset.theme = theme === "system" ? (media.matches ? "dark" : "light") : theme; };
+    const apply = () => {
+      const resolved = theme === "system" ? (media.matches ? "dark" : "light") : theme;
+      document.documentElement.dataset.theme = resolved;
+      const color = resolved === "dark" ? "#0c0d0b" : "#ffffff";
+      document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(meta => { meta.content = color; });
+    };
     apply();
     media.addEventListener("change", apply);
     return () => media.removeEventListener("change", apply);
-  }, [theme]);
+  }, [mounted, theme]);
 
   useEffect(() => {
     if (!mounted) return;
