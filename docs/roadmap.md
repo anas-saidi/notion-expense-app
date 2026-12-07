@@ -38,7 +38,7 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 
 ## Shared material and controls
 
-- **R18 mobile material slice, Dec 7** (Marshmallow, `review/savyy-glisse-finance`): port Savyy's Glisse 1.0.2 optics to the mobile dock and Add control without changing navigation destinations or financial content. This is not full R18 acceptance; keep iPhone PWA visual and touch verification open.
+- **R18 mobile material slice, Dec 7** (Marshmallow, `review/savyy-glisse-finance`): port Savyy's Glisse 1.0.2 optics to the mobile dock and Add control without changing navigation destinations or financial content. This is not full R18 acceptance; keep iPhone PWA visual and touch verification open. The owner confirmed the upgraded material on iPhone and requested a compact, centered icon-only dock; the follow-up aligns that geometry while keeping Add separate and leaving desktop unchanged.
 
 | ID | Pri | State | Outcome and acceptance | Start points | Source |
 |---|---|---|---|---|---|
@@ -72,7 +72,7 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 | R14 | P3 | todo | Remove redundant “Net spending across N transactions”/equivalent prose from spending details while retaining useful totals, period and transaction list; preserve a necessary accessible description if removing text loses meaning. | `ReflectScreen.tsx` | C11 |
 | R15 | P2 | todo | Opening Check balance presents one active mobile panel, not account details plus another visible sheet stacked over it. Closing/back returns to the correct account context and focus; preserve drafts and operation guards. Audit similar nested flows rather than only hiding a backdrop. | `AccountDetailsSheet.tsx`, `ui/BottomSheet.tsx`, calling state in `app/page.tsx` | C15 |
 | R16 | P2 | todo | Negative unassigned amount becomes a concise tappable summary consistent with the app's fact/summary pattern, with clear meaning and a relevant review destination. Preserve signed value, currency, scope, and distinction between unassigned budget and account cash/debt. | `AccountDetailsSheet.tsx`, existing summary/fact primitives | C17 |
-| R18 | P2 | todo | Make the three-destination phone navigation narrower while preserving comfortable targets, Add placement and Glisse interactions. User offered a fourth destination as an alternative, not an instruction to invent one; consider it only if existing product structure justifies it, and coordinate with R01/R08. | `BottomNav.tsx`, `.phone-nav-*` and nav layout styles | C20 |
+| R18 | P2 | verify | Make the three-destination phone navigation narrower while preserving comfortable targets, Add placement and Glisse interactions. User offered a fourth destination as an alternative, not an instruction to invent one; consider it only if existing product structure justifies it, and coordinate with R01/R08. | `BottomNav.tsx`, `.phone-nav-*` and nav layout styles | C20 |
 | R19 | P3 | todo | Budget gets a destination-specific icon distinct from the filter sliders used elsewhere. Keep one icon family, accessible tab names and selected states. | `BottomNav.tsx`, `ui/icons.tsx` | C21 |
 
 ## Carried forward
