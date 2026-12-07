@@ -47,13 +47,12 @@ html[data-theme="dark"] {
 .phone-nav-glass { width: 100%; container-type: inline-size; }
 .phone-nav-tabs.lg-tab-bar {
   --lg-tab-width: min(calc((100vw - 110px) / 3), 176.6667px);
-  --lg-tab-height: 52px; --lg-tab-inset: 4px;
+  --lg-tab-height: 48px; --lg-tab-inset: 4px;
   display: flex; width: max-content; font-family: var(--font-body);
 }
 @supports (width: 1cqw) { .phone-nav-tabs.lg-tab-bar { --lg-tab-width: calc((100cqw - 8px) / 3); } }
-.phone-nav-tabs .lg-tab-bar-glass { box-shadow: inset 0 0 0 .5px var(--lg-edge), 0 8px 24px var(--lg-drop); }
 .phone-nav-tabs.lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) { font-size: 12px; font-weight: 600; gap: 4px; }
-.phone-nav-tabs .lg-tab-icon > svg { width: 24px; height: 24px; }
+.phone-nav-tabs .lg-tab-icon svg { display: block; width: 24px; height: 24px; }
 /* Keep the text as each tab's accessible name, including Glisse's lens copy. */
 .phone-nav-tabs .lg-tab-label {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -171,3 +170,64 @@ html[data-theme="dark"] { --menu-glass: rgb(30 32 30 / .84); }
   box-shadow: inset 0 0 0 .5px var(--lg-edge), var(--elevation-float);
 }
 .picker-glass-surface.lg-glass::after { content: none; }
+
+
+/* Savyy 1.0.2: nested data-theme selects stock optics locally. Only Finance's
+   ink and focus tokens are shared here; no extra frost, tint, or rim layer. */
+.finance-mobile-glass[data-finance-glass="glisse"] {
+  --lg-foreground: var(--text);
+  --lg-muted: var(--text2);
+  --lg-fill: var(--text);
+  --lg-ring: var(--focus-ring);
+  /* Unset inherited Finance 0.5 tuning; Glisse 1.0.2 supplies these defaults. */
+  --lg-blur: initial;
+  --lg-glass-bend: initial;
+  --lg-glass-dispersion: initial;
+  --lg-tab-bend: initial;
+  --lg-tab-dispersion: initial;
+}
+.app-nav-wrap .app-nav-add.finance-mobile-glass {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.finance-solid-tabs {
+  display: flex;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.finance-solid-tabs button {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 44px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  color: var(--text2);
+  background: transparent;
+}
+.finance-solid-tabs button[aria-selected="true"] {
+  background: var(--surface2);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--border2);
+}
+.app-nav-add[data-finance-glass="solid"] {
+  border: 1px solid var(--border2);
+  background: var(--surface);
+}
+.finance-solid-tabs button:focus-visible,
+.app-nav-add[data-finance-glass="solid"]:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .finance-solid-tabs button[aria-selected="true"] { outline: 1px solid Highlight; outline-offset: -2px; }
+  .finance-solid-tabs button:focus-visible,
+  .app-nav-add[data-finance-glass="solid"]:focus-visible { outline-color: Highlight; }
+}

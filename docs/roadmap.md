@@ -38,6 +38,8 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 
 ## Shared material and controls
 
+- **R18 mobile material slice, Dec 7** (Marshmallow, `review/savyy-glisse-finance`): port Savyy's Glisse 1.0.2 optics to the mobile dock and Add control without changing navigation destinations or financial content. This is not full R18 acceptance; keep iPhone PWA visual and touch verification open.
+
 | ID | Pri | State | Outcome and acceptance | Start points | Source |
 |---|---|---|---|---|---|
 | R03 | P1 | todo | Audit every calendar, account/category/target picker, menu and other reading panel. Background text must not remain readable or warp across foreground content. Reuse the local large-panel preset, strengthen coverage where needed, avoid nested glass, and verify both themes plus iPhone Safari. Keep compact decorative glass separate from reading surfaces. | `PickerPopover.tsx`, `ui/liquid-glass.css`, picker consumers | C2 |

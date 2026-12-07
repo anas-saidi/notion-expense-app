@@ -8,6 +8,7 @@ import { SettingsSheet } from "./SettingsSheet";
 import { ZakatSheet, type ZakatPaymentDraft } from "./ZakatSheet";
 import { ZakatReminder } from "./ZakatReminder";
 import { ZAKAT_OPEN_EVENT } from "./zakat-status";
+import { useMobileGlass } from "./ui/useMobileGlass";
 import { useAppHaptics } from "./ui/useAppHaptics";
 import { ProgressiveBlur, useScrollEdges } from "./ui/ProgressiveBlur";
 import { BUDGET_SCOPE_LABELS } from "./app-utils";
@@ -60,6 +61,8 @@ export function AppShell({
   children?: ReactNode;
 }) {
   const { haptic } = useAppHaptics();
+  const mobileGlass = useMobileGlass();
+  const MobileAdd = mobileGlass === "solid" ? "button" : LiquidButton;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [zakatOpen, setZakatOpen] = useState(false);
   const [zakatStatusVersion, setZakatStatusVersion] = useState(0);
@@ -170,29 +173,16 @@ export function AppShell({
         </>} />
 
         {showAddButton && (
-          <LiquidButton
-            onClick={() => {
-              haptic("light");
-              onOpenAdd();
-            }}
-            className="fab-add app-nav-add"
+          <MobileAdd
+            type="button"
+            onClick={() => { haptic("light"); onOpenAdd(); }}
+            className="app-nav-add finance-mobile-glass"
+            data-theme={mobileGlass === "solid" ? undefined : mobileGlass}
+            data-finance-glass={mobileGlass === "solid" ? "solid" : "glisse"}
             aria-label="Add transaction"
-            style={{
-              width: 58,
-              height: 58,
-              borderRadius: "50%",
-              border: 0,
-              color: "var(--text)",
-              boxShadow: "var(--elevation-float)",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
           >
-            <PlusIcon size={24} strokeWidth={2.5} />
-          </LiquidButton>
+            <PlusIcon size={24} strokeWidth={2.5} aria-hidden="true" />
+          </MobileAdd>
         )}
       </div>
 

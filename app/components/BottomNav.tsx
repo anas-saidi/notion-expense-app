@@ -1,8 +1,9 @@
 "use client";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import type { AppTab } from "./app-types";
 import { HomeIcon, SlidersIcon, ChartPieIcon, WalletIcon } from "./ui/icons";
 import { LiquidButton, LiquidSurface, LiquidTabBar } from "./ui/LiquidGlass";
+import { useMobileGlass } from "./ui/useMobileGlass";
 import { useAppHaptics } from "./ui/useAppHaptics";
 
 type BottomNavProps = {
@@ -14,6 +15,7 @@ type BottomNavProps = {
 
 export function BottomNav({ tab, onTabChange, desktopPrimaryAction, desktopActions }: BottomNavProps) {
   const { haptic } = useAppHaptics();
+  const material = useMobileGlass();
   const items: { key: AppTab; label: string }[] = [
     { key: "home", label: "Home" },
     { key: "budget", label: "Budget" },
@@ -25,31 +27,63 @@ export function BottomNav({ tab, onTabChange, desktopPrimaryAction, desktopActio
     // Glisse exposes container props but not per-item IDs. Link its focusable
     // tabs to the same panels, using the visible tablist for panel labels.
     const media = window.matchMedia("(max-width: 899px)");
+    const panel = document.getElementById(`panel-${tab}`);
     const syncLabels = () => {
+      panel?.toggleAttribute("data-glisse-backdrop", media.matches && material !== "solid");
       phoneNav.current?.querySelectorAll<HTMLButtonElement>("button[role=tab]").forEach((button, index) => {
         const key = items[index]?.key;
         if (!key) return;
         button.id = `phone-tab-${key}`;
         button.setAttribute("aria-controls", `panel-${key}`);
+        button.setAttribute("aria-label", items[index].label);
       });
       for (const { key } of items) document.getElementById(`panel-${key}`)?.setAttribute("aria-labelledby", `${media.matches ? "phone-tab" : "tab"}-${key}`);
     };
     syncLabels();
     media.addEventListener("change", syncLabels);
-    return () => media.removeEventListener("change", syncLabels);
-  }, [tab]); // The tab items and their order are fixed.
+    return () => {
+      media.removeEventListener("change", syncLabels);
+      panel?.removeAttribute("data-glisse-backdrop");
+    };
+  }, [tab, material]); // The tab items and their order are fixed.
 
+  function selectTab(value: string | null) {
+    if (value !== "home" && value !== "budget" && value !== "history") return;
+    if (tab !== value) haptic("selection");
+    onTabChange(value);
+  }
+
+  function moveSolidTab(event: KeyboardEvent<HTMLDivElement>) {
+    const i = items.findIndex(item => item.key === tab);
+    const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+      : ["ArrowRight", "ArrowDown"].includes(event.key) ? (i + 1) % items.length
+      : ["ArrowLeft", "ArrowUp"].includes(event.key) ? (i + items.length - 1) % items.length : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    selectTab(items[next].key);
+    event.currentTarget.querySelector<HTMLButtonElement>(`#phone-tab-${items[next].key}`)?.focus();
+  }
+
+  const tabIcon = (key: AppTab) => <span aria-hidden="true">{key === "home" ? <HomeIcon size={24} />
+    : key === "budget" ? <SlidersIcon size={24} /> : <ChartPieIcon size={24} />}</span>;
 
   return (
     <nav aria-label="App navigation" className="app-nav">
-      <div ref={phoneNav} className="phone-nav-glass">
-        <LiquidTabBar className="phone-nav-tabs" aria-label="Main screens"
-          items={items.map(item => ({ value: item.key, label: item.label, icon: item.key === "home" ? <HomeIcon size={24} /> : item.key === "budget" ? <SlidersIcon size={24} /> : <ChartPieIcon size={24} /> }))}
-          value={tab} onValueChange={value => {
-            if (value !== "home" && value !== "budget" && value !== "history") return;
-            if (tab !== value) haptic("selection");
-            onTabChange(value);
-          }} />
+      <div ref={phoneNav} className="phone-nav-glass finance-mobile-glass"
+        data-theme={material === "solid" ? undefined : material} data-finance-glass={material === "solid" ? "solid" : "glisse"}>
+        {material === "solid" ? (
+          <div className="finance-solid-tabs" role="tablist" aria-label="Main screens" onKeyDown={moveSolidTab}>
+            {items.map(({ key, label }) => (
+              <button key={key} id={`phone-tab-${key}`} type="button" role="tab" aria-label={label}
+                aria-controls={`panel-${key}`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1}
+                onClick={() => selectTab(key)}>{tabIcon(key)}</button>
+            ))}
+          </div>
+        ) : (
+          <LiquidTabBar className="phone-nav-tabs" aria-label="Main screens"
+            items={items.map(({ key, label }) => ({ value: key, label, icon: tabIcon(key) }))}
+            value={tab} onValueChange={selectTab} />
+        )}
       </div>
       <span className="desktop-nav-brand" role="img" aria-label="Couple Finance" title="Couple Finance"><WalletIcon size={24} /></span>
       {desktopPrimaryAction && <div className="desktop-nav-primary" role="group" aria-label="Add transaction">{desktopPrimaryAction}</div>}
