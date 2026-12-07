@@ -4,6 +4,7 @@ import type { ContributionStatus } from "./contribution-utils";
 import { ScreenHero } from "./ui/ScreenHero";
 import { Button } from "./ui/Button";
 import { CouplePlanHero } from "./CouplePlanHero";
+import { couplePlanOverview, type CouplePlanOverview } from "./couple-hero-model";
 import { fmt } from "./app-utils";
 import { contributionDue } from "./contribution-utils";
 import { useOnline } from "./useOnline";
@@ -20,6 +21,7 @@ type WalletCardSwitcherProps = {
   categoryAvailableByScope?: Record<BudgetScope, number>;
   balanceByScope?: Record<BudgetScope, number>;
   contribStatus?: ContribStatus | null;
+  savedOverview?: CouplePlanOverview | null;
   /** For the pool's top spending categories, shown inside it when tapped. */
   categories?: Category[];
   /** Money spent beyond what categories had (Available below zero), this month only. */
@@ -38,13 +40,16 @@ type WalletCardSwitcherProps = {
   stale?: { reason: string; onRetry: () => void } | null;
 };
 
-export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = false, monthlyError = false, categoryAvailableByScope, contribStatus, overspent: overspentProp = 0, balanceDetail, summary, feedback, stale, onOpenPartner }: WalletCardSwitcherProps) {
+export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = false, monthlyError = false, categoryAvailableByScope, contribStatus, savedOverview, overspent: overspentProp = 0, balanceDetail, summary, feedback, stale, onOpenPartner }: WalletCardSwitcherProps) {
   const online = useOnline();
   const isJoint = value === "joint";
   const available = categoryAvailableByScope?.[value];
   const jointReady = isJoint && !monthlyLoading && !monthlyError && !monthlySummary.contributionError && !!contribStatus;
   const totalDue = jointReady && contribStatus
     ? Math.round(contributionDue(contribStatus, "anas") + contributionDue(contribStatus, "salma")) : null;
+  const liveOverview = jointReady && contribStatus ? couplePlanOverview(contribStatus) : null;
+  const preview = isJoint && monthlyLoading && !liveOverview ? savedOverview : null;
+  const overview = liveOverview ?? preview;
   const heroValue = isJoint ? totalDue : available != null ? Math.round(available) : null;
   const planned = monthlySummary?.totalAssigned ?? 0;
   const spent = monthlySummary?.totalSpent ?? 0;
@@ -52,8 +57,11 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
 
   return <section className="wallet-overview-card home-finance-overview" aria-label="Wallet overview">
     <ScreenHero
-      mascot={jointReady && contribStatus ? <CouplePlanHero status={contribStatus} onOpenPartner={onOpenPartner} /> : undefined}
-      showMetric={!jointReady}
+      mascot={overview ? <div className="home-couple-plan" data-saved-overview={preview ? "" : undefined}>
+        <CouplePlanHero overview={overview} onOpenPartner={preview ? undefined : onOpenPartner} />
+        {preview && <p className="home-finance-status home-saved-overview-status" role="status">Showing last saved figures while updating</p>}
+      </div> : undefined}
+      showMetric={!jointReady && !preview}
       label={isJoint ? "Contributions due" : "Left to spend"}
       value={heroValue}
       done={isJoint && totalDue != null && totalDue <= 0 ? "All contributed" : undefined}

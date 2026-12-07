@@ -11,3 +11,15 @@ export function coupleHeroPartner(status: ContributionStatus, partner: "anas" | 
     ? Math.min(1, Math.max(0, contributed / target)) : null;
   return { due, repayment, progress, confirmed: !!status.agreement };
 }
+
+export type CouplePlanOverview = {
+  jointPlan: number;
+  partners: Record<"anas" | "salma", ReturnType<typeof coupleHeroPartner>>;
+};
+
+export function couplePlanOverview(status: ContributionStatus): CouplePlanOverview {
+  return {
+    jointPlan: status.jointPlan,
+    partners: { anas: coupleHeroPartner(status, "anas"), salma: coupleHeroPartner(status, "salma") },
+  };
+}

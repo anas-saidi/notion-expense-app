@@ -1,3 +1,4 @@
+import type { CouplePlanOverview } from "./couple-hero-model";
 import { CardHeader, CardHeaderAction } from "./ui/CardHeader";
 import { Button } from "./ui/Button";
 import "./screen-components.css";
@@ -39,6 +40,7 @@ type HomeScreenProps = {
   onOpenReceipt?: () => void;
   onOpenHistory?: () => void;
   onClickTransaction?: (txn: Transaction) => void;
+  savedOverview?: CouplePlanOverview | null;
   contribStatus?: ContribStatus | null;
   monthlySummary: MonthlySummary;
   categoryAvailableByScope: Record<BudgetScope, number>;
@@ -89,6 +91,7 @@ export function HomeScreen({
   onOpenReceipt,
   onOpenHistory,
   onClickTransaction,
+  savedOverview,
   contribStatus,
   monthlySummary,
   categoryAvailableByScope,
@@ -244,6 +247,7 @@ export function HomeScreen({
           balanceByScope={balanceByScope}
           personalScope={personalScope}
           contribStatus={contribStatus}
+          savedOverview={savedOverview}
           categories={categories}
           overspent={overspentInCategories}
           balanceDetail={budgetScope === "joint" && !monthlyLoading && !contribStatus ? null : contributions}

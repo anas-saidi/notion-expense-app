@@ -1,5 +1,20 @@
 # Main branch performance improvements
 
+## December 7 startup baseline and follow-up
+
+Baseline: `7df948e`. Medians from three cold/reopen pairs at 390 × 844 in Chromium with identical sample household data, a prewarmed Next dev server, and controlled read delays (900ms essentials, 1.8s monthly summary, 2.5s runway history, 350ms other reads). A compile warm-up was discarded. These are controlled UI measurements, not production or iPhone timings.
+
+| Time until Joint plan | Baseline | Revised |
+|---|---:|---:|
+| First figures on cold open | 3.83 s | 3.22 s |
+| First figures on reopen | 3.88 s | 1.70 s (last saved, display only) |
+| Fresh figures on reopen | 3.88 s | 3.49 s |
+
+The current-month overview can show the authenticated account's own recent saved display values while live data loads. It shows an explicit updating label; partner actions remain disabled until the live overview replaces it. Stale snapshots, account mismatches, old periods and failed reads never masquerade as fresh. The monthly result can render before its independent runway-history read; the API, calculations, saved expenses and authorization are unchanged.
+
+The old documented scheduler destination returned `402 DEPLOYMENT_DISABLED`. The current Vercel deployment builds successfully, but checking the live cron destination, last HTTP response and mirror age requires signed-in production access. No cron, freshness limits, billing, or database settings were changed.
+
+
 Comparison baseline: committed main `2e49daa`. Implemented in the current main working tree. The existing configuration edits and Due Lab work were preserved; production comparisons used clean copies and the committed build configuration.
 
 ## Measured results

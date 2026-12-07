@@ -38,6 +38,8 @@ const SavedPlanReceiptSheet = dynamic(() => import("./components/MonthPlanReceip
 const TransactionDetailsSheet = dynamic(() => import("./components/TransactionDetailsSheet").then(m => m.TransactionDetailsSheet));
 import { getCategoryAllocatedByScope, isSavingsCategory, scopeMonthlySummary } from "./components/wallet-utils";
 import { isJointIncomeAccount, type IncomeUse } from "@/lib/joint-income";
+import { couplePlanOverview, type CouplePlanOverview } from "./components/couple-hero-model";
+import { overviewOwner, readHomeOverview, saveHomeOverview } from "@/lib/saved-home-overview";
 import { calculateContributionStatus, contributionDue } from "./components/contribution-utils";
 import { ContributionDetails, ContributionEntry } from "./components/ContributionDetails";
 import { contributionLedger, contributionLeft as contributionLeftFor, money as contributionMoney } from "../lib/contribution-agreements";
@@ -95,6 +97,8 @@ export default function App() {
   const [showPlanReceipt, setShowPlanReceipt] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
+  const [savedOwner, setSavedOwner] = useState<{ email: string; key: string } | null>(null);
+  const [savedHome, setSavedHome] = useState<{ owner: string; month: string; overview: CouplePlanOverview | null } | null>(null);
   const [withdrawCategory, setWithdrawCategory] = useState<Category | null>(null);
   const [mode, setMode] = useState<"wife" | "husband">("husband");
   const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
@@ -400,17 +404,19 @@ export default function App() {
     try {
       const { start, end } = monthBounds(`${target}-01`);
       const activityUrl = spendingActivityUrl();
-      const [data, activity] = await Promise.all([
-        fetchMonthlyData(target, target, true),
-        target === formatMonthInput(today())
-          ? fetchApiJson<{ transactions: Transaction[] }>(activityUrl).catch(() => null)
-          : Promise.resolve(null),
-      ]);
+      const activityRead = target === formatMonthInput(today())
+        ? fetchApiJson<{ transactions: Transaction[] }>(activityUrl).catch(() => null)
+        : Promise.resolve(null);
+      const data = await fetchMonthlyData(target, target, true);
       if (request !== monthRequest.current) return;
       monthlySnapshot.current = { month: target, data, expires: Date.now() + 15000 };
       applyMonthlyData(target, data);
       shownMonth.current = target;
-      setBudgetTransactions(activity?.transactions ?? []);
+      // The trailing activity history only feeds runway hints. It should not
+      // keep the already verified monthly balances/contributions behind a skeleton.
+      setMonthLoading(false);
+      const activity = await activityRead;
+      if (request === monthRequest.current) setBudgetTransactions(activity?.transactions ?? []);
     } catch (error) {
       if (request === monthRequest.current) setMonthError(true);
       throw error;
@@ -1107,6 +1113,22 @@ export default function App() {
     try { localStorage.setItem("identity", nextMode); } catch { /* private mode */ }
   }, [sessionPartner]);
 
+  // The authenticated account, not just this browser, owns the visual snapshot.
+  const sessionEmail = sessionUser?.email;
+  useEffect(() => {
+    if (!sessionEmail) return;
+    let active = true;
+    void overviewOwner(sessionEmail).then(key => { if (active && key) setSavedOwner({ email: sessionEmail, key }); });
+    return () => { active = false; };
+  }, [sessionEmail]);
+  const snapshotOwner = savedOwner?.email === sessionEmail ? savedOwner?.key : undefined;
+  useEffect(() => {
+    if (!snapshotOwner) return;
+    try { setSavedHome({ owner: snapshotOwner, month: homeMonth, overview: readHomeOverview(localStorage, snapshotOwner, homeMonth) }); }
+    catch { /* Browser storage can be unavailable. */ }
+  }, [snapshotOwner, homeMonth]);
+  const savedOverview = savedHome && savedHome.owner === snapshotOwner && savedHome.month === homeMonth ? savedHome.overview : null;
+
   // Remaining partner contributions reconcile current allocations with account cash.
   const contribStatus = useMemo(() => calculateContributionStatus({
     accounts,
@@ -1116,6 +1138,14 @@ export default function App() {
     debtCategories,
     monthlySummary,
   }), [accounts, categories, frozenCategories, contributionTransactions, jointDebtTransactions, debtCategories, monthlySummary]);
+
+  useEffect(() => {
+    if (!snapshotOwner || !contribStatus || !contribStatus.agreement || secondaryLoading || monthLoading
+      || monthError || loading || refreshState !== "idle" || budgetRefreshing
+      || monthlySummary.start !== monthBounds(`${homeMonth}-01`).start) return;
+    try { saveHomeOverview(localStorage, snapshotOwner, homeMonth, couplePlanOverview(contribStatus)); }
+    catch { /* Browser storage can be unavailable. */ }
+  }, [snapshotOwner, contribStatus, secondaryLoading, monthLoading, monthError, loading, refreshState, budgetRefreshing, monthlySummary.start, homeMonth]);
 
   const readyToAssignByScope = useMemo(() => getLeftToAssignByScope(
     accounts,
@@ -1285,7 +1315,7 @@ export default function App() {
     restartFinancialReads();
     setLoadAttempt(value => value + 1);
   };
-  const recovery = <LoadingRecovery key={tab} loading={screenIsLoading({ tab, core: loading, home: secondaryLoading, month: monthLoading, budget: budgetRefreshing, bills: billsLoading, history: historyLoading, refreshing: refreshState === "updating" || budgetRefreshing })} onRetry={retryLoading} />;
+  const recovery = <LoadingRecovery key={tab} loading={(tab === "home" && !!savedOverview && monthLoading && !monthError) || screenIsLoading({ tab, core: loading, home: secondaryLoading, month: monthLoading, budget: budgetRefreshing, bills: billsLoading, history: historyLoading, refreshing: refreshState === "updating" || budgetRefreshing })} onRetry={retryLoading} />;
 
   // Not yet mounted: server and first client render must match — show a neutral shell
   if (!mounted || loading) return <AppLoadingSkeleton recovery={recovery} />;
@@ -1426,6 +1456,7 @@ export default function App() {
           personalScope={mode === "wife" ? "salma" : "anas"}
           savedWink={savedWink}
           moneyMoved={moneyMoved}
+          savedOverview={savedOverview}
           refreshStale={refreshState === "stale" ? { reason: refreshError ?? "Could not refresh", onRetry: () => setLoadAttempt(value => value + 1) } : null}
           contributions={!monthLoading && !monthError && (monthlySummary.contributionError ? <p role="note" style={{ color: "var(--muted)", fontSize: 13 }}>Confirmed contributions unavailable</p> : null)}
           savingsGap={savingsGap ?? undefined}
