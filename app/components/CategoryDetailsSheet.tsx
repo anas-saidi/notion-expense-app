@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { SheetBody, SheetFooter, SheetHeader } from "./ui/SheetLayout";
 
 import { UndoSavingsDeposit } from "./UndoSavingsDeposit";
@@ -8,7 +9,7 @@ import { EmptyState } from "./ui/EmptyState";
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { BottomSheet } from "./ui/BottomSheet";
-import { FundIcon, FreezeIcon, XIcon, TransferIcon, ScaleIcon, EditIcon, MoreIcon, ReceiptIcon, WalletIcon, ReviveIcon, ArrowUpIcon } from "./ui/icons";
+import { FundIcon, FreezeIcon, TransferIcon, ScaleIcon, EditIcon, MoreIcon, ReceiptIcon, WalletIcon, ReviveIcon, ArrowUpIcon } from "./ui/icons";
 import { Banner } from "./ui/Banner";
 import { Button } from "./ui/Button";
 import "./sheet-components.css";
@@ -208,9 +209,7 @@ export function CategoryDetailsSheet({
             <h2 style={titleStyle}>{details?.name ?? category.name}</h2>
           </div>
           <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-            <button type="button" className="sheet-close-button" onClick={close} aria-label="Close category details">
-              <XIcon size={20} />
-            </button>
+            <SheetCloseButton onClick={close} aria-label="Close category details" />
           </div>
         </SheetHeader>
 
@@ -330,7 +329,7 @@ export function CategoryDetailsSheet({
       <SavingCover saving={save.saving} />
       <BottomSheet open={undoingDeposit !== null} onClose={closeDeposit} label="Savings deposit" detent="content" layered size="compact" zIndex={150} panelStyle={{ background: "var(--surface)", borderRadius: "var(--radius-sheet)" }}>
         {undoingDeposit && <SheetBody style={confirmWrapStyle}>
-          <SheetHeader style={topBarStyle}><h2 style={confirmTitleStyle}>{undoingDeposit.title}</h2><button type="button" aria-label="Close deposit details" onClick={closeDeposit} className="sheet-close-button"><XIcon size={20} /></button></SheetHeader>
+          <SheetHeader style={topBarStyle}><h2 style={confirmTitleStyle}>{undoingDeposit.title}</h2><SheetCloseButton aria-label="Close deposit details" onClick={closeDeposit} /></SheetHeader>
           <span style={depositAmountStyle}><Money value={undoingDeposit.amount} currency /></span>
           <UndoSavingsDeposit key={undoingDeposit.savingsFundingOperation} operationId={undoingDeposit.savingsFundingOperation!} onBusyChange={setDepositBusy} onUndone={async () => { setUndoingDeposit(null); setRefreshKey(value => value + 1); try { await onTransactionsChanged?.(); } catch { setError("Deposit undone. Refresh to update balances."); } }} />
         </SheetBody>}

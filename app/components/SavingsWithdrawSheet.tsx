@@ -1,4 +1,5 @@
 "use client";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { categoryIconSource } from "../../lib/category-icons";
 
 import { SheetBody, SheetFooter, SheetHeader } from "./ui/SheetLayout";
@@ -11,7 +12,6 @@ import { Currency, Money } from "./Money";
 import { Banner } from "./ui/Banner";
 import { BottomSheet } from "./ui/BottomSheet";
 import { CategoryIcon } from "./ui/CategoryIcon";
-import { XIcon } from "./ui/icons";
 import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 
@@ -92,9 +92,7 @@ export function SavingsWithdrawSheet({ savings, destinations, onClose, onSuccess
             <CategoryIcon icon={savings?.icon} categoryName={savings?.name} style={{ fontSize: 28, flexShrink: 0 }} />
             <h2 style={titleStyle}>Take from {savings?.name ?? "savings"}</h2>
           </div>
-          <button type="button" className="sheet-close-button" onClick={close} aria-label="Close">
-            <XIcon size={20} />
-          </button>
+          <SheetCloseButton onClick={close} aria-label="Close" />
         </SheetHeader>
 
         <div style={hintStyle}>

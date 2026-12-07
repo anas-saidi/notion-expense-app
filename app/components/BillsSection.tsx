@@ -1,4 +1,5 @@
 "use client";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { LiquidButton } from "./ui/LiquidGlass";
 import { ChoicePicker } from "./ChoicePicker";
 import { sameText } from "./ui/TransactionRow";
@@ -17,7 +18,7 @@ import { Banner } from "./ui/Banner";
 import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import { CategoryIcon } from "./ui/CategoryIcon";
-import { CalendarIcon, CheckIcon, ChevronLeftIcon, PlusIcon, XIcon, ReceiptIcon, EditIcon, MoreIcon } from "./ui/icons";
+import { CalendarIcon, CheckIcon, ChevronLeftIcon, PlusIcon, ReceiptIcon, EditIcon, MoreIcon } from "./ui/icons";
 import { SkeletonRows } from "./ui/Skeleton";
 import { DatePicker, MonthPicker } from "./DatePicker";
 import { PickerPopover } from "./PickerPopover";
@@ -191,7 +192,7 @@ export function BillsSection({ data, loading, refreshing = false, error, categor
       <div className={`sheet-body bills-sheet${view === "detail" ? " bills-sheet-detail" : ""}`}>
         <header className="sheet-header bills-sheet-header">
           <div className="bills-header-title">{(view === "pay" || view === "edit" || view === "link") && <button type="button" className="bills-icon-action" aria-label="Back to bill" disabled={savedPendingRefresh} onClick={() => move("detail")}><ChevronLeftIcon size={20} /></button>}<h2>{view === "list" ? "Bills" : view === "add" ? "Add bill" : view === "pay" ? "Record payment" : view === "edit" ? "Edit bill" : view === "link" ? "Count an expense" : selected?.name ?? "Bill"}</h2></div>
-          <button type="button" aria-label="Close bills" className="sheet-close-button" onClick={closeSheet}><XIcon size={20} /></button>
+          <SheetCloseButton aria-label="Close bills" onClick={closeSheet} />
         </header>
         {saveError && <Banner role="alert" tone="danger" compact action={savedPendingRefresh ? <Button variant="quiet" size="compact" onClick={retrySaved}>Refresh balances</Button> : undefined}>{saveError}</Banner>}
         {/* Only the list and detail wait on bills data; the forms render straight away. */}

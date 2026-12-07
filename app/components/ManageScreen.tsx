@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { SheetHeader } from "./ui/SheetLayout";
 
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
@@ -59,9 +60,7 @@ export function ManageScreen({ accounts, budgetScope, onClose, onOpenDetails, wi
       <div className="manage-list-pane">
       <SheetHeader style={headerStyle}>
         <h1 style={titleStyle}>Accounts</h1>
-        <button className="sheet-close-button" type="button" onClick={onClose} aria-label="Close accounts">
-          <XIcon size={20} />
-        </button>
+        <SheetCloseButton onClick={onClose} aria-label="Close accounts" />
       </SheetHeader>
 
       <section aria-label="Account totals" style={heroStyle}>

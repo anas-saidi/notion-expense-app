@@ -1,4 +1,5 @@
 "use client";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { accountIconSource } from "../../lib/category-icons";
 import { ChoicePicker } from "./ChoicePicker";
 import { LiquidSegments } from "./ui/LiquidGlass";
@@ -24,7 +25,7 @@ import { CategoryIcon } from "./ui/CategoryIcon";
 import { PickerPopover } from "./PickerPopover";
 import { Banner } from "./ui/Banner";
 import { DateCalendar } from "./DatePicker";
-import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, AlertTriangleIcon, CalendarIcon, BanknoteIcon, ChevronDownIcon, DeleteIcon, XIcon } from "./ui/icons";
+import { ArrowDownIcon, ArrowLeftIcon, ArrowUpIcon, AlertTriangleIcon, CalendarIcon, BanknoteIcon, ChevronDownIcon, DeleteIcon } from "./ui/icons";
 import { AccountOptionList, CategoryOptionList, pickerIconStyle } from "./TransactionPickers";
 import "./sheet-components.css";
 import { useAppHaptics } from "./ui/useAppHaptics";
@@ -296,9 +297,7 @@ export function AddTransactionSheet(props: AddTransactionSheetProps) {
           </div> : isEditMode ? <h2 style={dialogTitleStyle}>{isIncome ? "Edit income" : "Edit expense"}</h2>
             : props.onSaveTyped ? <Button variant="secondary" size="compact" icon={<ArrowLeftIcon />} aria-label={movedLine ? "Back to writing, keeping this line" : "Back to writing"} onClick={backToWriting}>Write</Button>
             : <span aria-hidden="true" />}
-          <button type="button" className="sheet-close-button" disabled={typedBusy} onClick={closeSheet} aria-label="Close">
-            <XIcon size={20} />
-          </button>
+          <SheetCloseButton disabled={typedBusy} onClick={closeSheet} aria-label="Close" />
         </SheetHeader>
 
         {!isEditMode && entryMode === "form" && (

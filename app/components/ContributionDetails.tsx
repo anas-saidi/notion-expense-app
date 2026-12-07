@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { SheetHeader } from "./ui/SheetLayout";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -16,7 +17,7 @@ import { Banner } from "./ui/Banner";
 import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import { DatePicker, MonthPicker } from "./DatePicker";
-import { XIcon, ChevronRightIcon, TransferIcon } from "./ui/icons";
+import { ChevronRightIcon, TransferIcon } from "./ui/icons";
 import { MascotHero, MASCOT_HERO_SIZE } from "./mascot/MascotHero";
 import { useOnceSignal } from "./mascot/MascotSignal";
 import { motion } from "motion/react";
@@ -172,7 +173,7 @@ export function ContributionDetails({ open, month, personalScope, initialPartner
   return <BottomSheet open={open} onClose={close} label="Monthly contributions" size="standard" detent="content">
     <div className="contribution-sheet sheet-body">
       <SheetHeader className="contribution-header"><h2>Contributions</h2>
-        <button type="button" className="sheet-close-button" aria-label="Close contributions" onClick={close}><XIcon size={20} /></button></SheetHeader>
+        <SheetCloseButton aria-label="Close contributions" onClick={close} /></SheetHeader>
       {/* The same month chip as the Budget screen: past months stay reviewable for advances and repayments. */}
       <div className="contribution-toolbar"><MonthPicker value={month} max={today().slice(0, 7)} onChange={event => event.target.value && onMonthChange(event.target.value)} aria-label="Contribution month" variant="chip" /></div>
       {loading ? <SkeletonRows label="Loading contributions" count={4} /> : error || !status ? <Banner tone="danger" role="alert" title="Contributions unavailable" action={<Button variant="quiet" size="compact" onClick={onRetry}>Retry</Button>} /> : <>

@@ -1,10 +1,10 @@
 "use client";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { useCallback, useEffect, useState } from "react";
 import "./sheet-components.css";
 import { BottomSheet } from "./ui/BottomSheet";
 import { SheetHeader } from "./ui/SheetLayout";
 import { Button } from "./ui/Button";
-import { XIcon } from "./ui/icons";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import { fmt } from "./app-utils";
 import type { ZakatResponse } from "../../lib/zakat-data";
@@ -74,7 +74,7 @@ export function ZakatSheet({ open, onClose, onRecordPayment, onStatusChange }: {
     <div className="sheet-body" style={contentStyle}>
       <SheetHeader style={headerStyle}>
         <h2 style={titleStyle}>Zakat</h2>
-        <button type="button" className="sheet-close-button" aria-label="Close zakat" onClick={close}><XIcon size={20} /></button>
+        <SheetCloseButton aria-label="Close zakat" onClick={close} />
       </SheetHeader>
 
       {loading && !data && <p role="status" style={mutedStyle}>Checking your balances against the silver nisab. This can take up to a minute.</p>}

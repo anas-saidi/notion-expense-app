@@ -1,7 +1,7 @@
 "use client";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Save } from "lucide-react";
-import { XIcon } from "./ui/icons";
 import { Money, Currency } from "./Money";
 import { CategoryIcon } from "./ui/CategoryIcon";
 import { Workspace } from "./ui/Workspace";
@@ -230,9 +230,7 @@ export function AllocationFlow({
   const headerEl = (
         <SheetHeader style={sheetHeaderStyle}>
           <h2 style={sheetTitleStyle}>{title}</h2>
-          <button type="button" className="sheet-close-button sheet-close-end" onClick={close} aria-label={`Close ${title.toLowerCase()}`}>
-            <XIcon size={20} />
-          </button>
+          <SheetCloseButton className="sheet-close-end" onClick={close} aria-label={`Close ${title.toLowerCase()}`} />
         </SheetHeader>
   );
   const balanceEl = (

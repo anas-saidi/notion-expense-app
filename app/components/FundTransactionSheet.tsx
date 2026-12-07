@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { SheetBody, SheetFooter, SheetHeader } from "./ui/SheetLayout";
 
 import { useEffect, useState, type CSSProperties } from "react";
@@ -11,7 +12,7 @@ import { Banner } from "./ui/Banner";
 import { BottomSheet } from "./ui/BottomSheet";
 import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
-import { DeleteIcon, XIcon } from "./ui/icons";
+import { DeleteIcon } from "./ui/icons";
 
 export type EditableFundTransaction = {
   id: string;
@@ -106,7 +107,7 @@ export function FundTransactionSheet({ transaction, accounts, onClose, onChanged
       <SheetBody style={wrapStyle}>
         <SheetHeader style={headerStyle}>
           <h2 style={titleStyle}>Edit funding</h2>
-          <button type="button" className="sheet-close-button" onClick={close} aria-label="Close funding editor"><XIcon size={20} /></button>
+          <SheetCloseButton onClick={close} aria-label="Close funding editor" />
         </SheetHeader>
 
         <label style={fieldStyle}>

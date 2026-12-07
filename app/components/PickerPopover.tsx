@@ -2,6 +2,7 @@
 
 import "./ui/sheet-layout.css";
 import { LiquidSurface } from "./ui/LiquidGlass";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { XIcon } from "./ui/icons";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
@@ -182,9 +183,13 @@ export function PickerPopover({
   // On mobile (bottom-pinned), `right` is set so `width` must be "auto"
   const isMobilePinned = "right" in positionStyle;
 
+  const fromSheet = !!anchorRef?.current?.closest(".bottom-sheet-panel, [data-sheet-picker]");
+  const Panel = fromSheet ? "div" : LiquidSurface;
+
   return createPortal(
-    <LiquidSurface
-      className="picker-glass-surface"
+    <Panel
+      className={fromSheet ? "picker-sheet-surface" : "picker-glass-surface"}
+      data-sheet-picker={fromSheet || undefined}
       ref={popoverRef}
       data-picker-popover="true"
       data-pinned={isMobilePinned || undefined}
@@ -203,9 +208,9 @@ export function PickerPopover({
         zIndex,
       }}
     >
-      {showHeader && <div className="picker-heading"><strong>{title}</strong>{onClose && <button type="button" className="sheet-close-button" aria-label={`Close ${title}`} onClick={onClose}><XIcon size={20} /></button>}</div>}
+      {showHeader && <div className="picker-heading"><strong>{title}</strong>{onClose && (fromSheet ? <SheetCloseButton aria-label={`Close ${title}`} onClick={onClose} /> : <button type="button" className="sheet-close-button" aria-label={`Close ${title}`} onClick={onClose}><XIcon size={20} /></button>)}</div>}
       <div className="picker-body">{children}</div>
-    </LiquidSurface>,
+    </Panel>,
     document.body
   );
 }

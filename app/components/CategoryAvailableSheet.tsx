@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { SheetBody, SheetFooter, SheetHeader } from "./ui/SheetLayout";
 
 import { assignableOf, fmt } from "./app-utils";
@@ -8,7 +9,6 @@ import type { Account, Category } from "./app-types";
 import { Money, Currency } from "./Money";
 import { Banner } from "./ui/Banner";
 import { BottomSheet } from "./ui/BottomSheet";
-import { XIcon } from "./ui/icons";
 import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import { CategoryIcon } from "./ui/CategoryIcon";
@@ -77,7 +77,7 @@ export function CategoryAvailableSheet({ open, category, currentAvailable, month
   return (
     <BottomSheet open onClose={close} label={`${category.name} available`} detent="content" layered size="standard" zIndex={120} panelStyle={{ background: "var(--surface)", borderRadius: "var(--radius-sheet)" }}>
       <SheetBody style={wrapStyle}>
-        <SheetHeader style={headerStyle}><h2 style={titleStyle}>{category.name} available</h2><button type="button" className="sheet-close-button" onClick={close} aria-label="Close available editor"><XIcon size={20} /></button></SheetHeader>
+        <SheetHeader style={headerStyle}><h2 style={titleStyle}>{category.name} available</h2><SheetCloseButton onClick={close} aria-label="Close available editor" /></SheetHeader>
         <div style={{ textAlign: "center" }}>
           <span style={labelStyle}>Target available</span>
           <div style={heroStyle}>

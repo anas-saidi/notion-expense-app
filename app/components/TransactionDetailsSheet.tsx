@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { useState } from "react";
 
 import { SheetBody, SheetHeader } from "./ui/SheetLayout";
@@ -8,7 +9,6 @@ import { UndoSavingsDeposit } from "./UndoSavingsDeposit";
 import type { Account, Category, Transaction } from "./app-types";
 import { fmtDate } from "./app-utils";
 import { BottomSheet } from "./ui/BottomSheet";
-import { XIcon } from "./ui/icons";
 import { Money } from "./Money";
 import { SavingCover, guardClose } from "./ui/SavingCover";
 
@@ -41,7 +41,7 @@ export function TransactionDetailsSheet({ transaction, accounts, categories, onC
       {/* Fixed header, one scrolling body (design.md, Sheet overflow). */}
       <SheetHeader style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "8px 24px 0" }}>
         <h2 style={{ margin: 0, fontSize: 20, lineHeight: "24px", fontWeight: 600, color: "var(--text)" }}>{transaction.name || type}</h2>
-        <button type="button" className="sheet-close-button" aria-label="Close transaction details" onClick={close}><XIcon size={20} /></button>
+        <SheetCloseButton aria-label="Close transaction details" onClick={close} />
       </SheetHeader>
       <SheetBody style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", padding: "16px 24px 24px", display: "grid", alignContent: "start", gap: 24 }}>
         <strong style={detailAmountStyle}><Money value={transaction.amount} currency /></strong>

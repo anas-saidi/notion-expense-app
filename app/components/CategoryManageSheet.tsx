@@ -1,4 +1,5 @@
 "use client";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { SheetBody, SheetFooter, SheetHeader } from "./ui/SheetLayout";
 
 import { SavingsFundingTargetPicker } from "./SavingsFundingTargetPicker";
@@ -14,7 +15,7 @@ import { BottomSheet } from "./ui/BottomSheet";
 import { BlurScrollArea } from "./ui/ProgressiveBlur";
 import { Money, Currency } from "./Money";
 import { CategoryIcon } from "./ui/CategoryIcon";
-import { CheckIcon, ChevronDownIcon, FundIcon, PlusIcon, XIcon } from "./ui/icons";
+import { CheckIcon, ChevronDownIcon, FundIcon, PlusIcon } from "./ui/icons";
 import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import type { ContributionAgreement } from "../../lib/contribution-agreements";
@@ -294,9 +295,7 @@ export function CategoryManageSheet({
               <h2 style={titleStyle}>{title}</h2>
             </div>
           </div>
-          <button type="button" className="sheet-close-button" onClick={close} aria-label="Close">
-            <XIcon size={20} />
-          </button>
+          <SheetCloseButton onClick={close} aria-label="Close" />
         </SheetHeader>
 
         <BlurScrollArea style={{ display: "grid", gap: 16, alignContent: "start", overflowY: "auto" }}>

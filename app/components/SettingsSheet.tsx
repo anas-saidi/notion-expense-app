@@ -1,11 +1,12 @@
 "use client";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { useEffect, useState } from "react";
 import { Button } from "./ui/Button";
 import "./sheet-components.css";
 import { SheetHeader } from "./ui/SheetLayout";
 import { ThemeToggle } from "./ui/ThemeToggle";
 import { BottomSheet } from "./ui/BottomSheet";
-import { ChevronRightIcon, XIcon } from "./ui/icons";
+import { ChevronRightIcon } from "./ui/icons";
 type Theme = "system" | "light" | "dark";
 export function SettingsSheet({ open, onClose, theme, onSelectTheme, onOpenAccounts, onOpenZakat, syncTimestamp, syncing = false, onSync }: { open: boolean; onClose: () => void; theme: Theme; onSelectTheme: (theme: Theme) => void; onOpenAccounts?: () => void; onOpenZakat?: () => void; syncTimestamp?: string | null; syncing?: boolean; onSync?: () => void }) {
   const [companion, setCompanion] = useState(false);
@@ -21,7 +22,7 @@ export function SettingsSheet({ open, onClose, theme, onSelectTheme, onOpenAccou
     <div className="sheet-body" style={sheetContentStyle}>
       <SheetHeader style={headerStyle}>
         <h2 style={titleStyle}>Settings</h2>
-        <button type="button" className="sheet-close-button" aria-label="Close settings" onClick={onClose}><XIcon size={20} /></button>
+        <SheetCloseButton aria-label="Close settings" onClick={onClose} />
       </SheetHeader>
       <section aria-label="Preferences" style={sectionStyle}>
         <div style={settingRowStyle}>

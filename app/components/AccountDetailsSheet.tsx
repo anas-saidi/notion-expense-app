@@ -1,4 +1,5 @@
 "use client";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { accountIconSource, categoryIconSource } from "../../lib/category-icons";
 
 import { SheetHeader } from "./ui/SheetLayout";
@@ -434,9 +435,7 @@ export function AccountDetailsSheet({
               {account.type && <p style={acctTypeStyle}>{account.type}</p>}
             </div>
           </div>
-          {!embedIn && <button type="button" className="sheet-close-button" onClick={handleClose} aria-label="Close">
-            <XIcon size={20} />
-          </button>}
+          {!embedIn && <SheetCloseButton onClick={handleClose} aria-label="Close" />}
         </SheetHeader>
 
         <div className="account-desktop-overview">

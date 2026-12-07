@@ -1,5 +1,6 @@
 "use client";
 
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { Skeleton, SkeletonRegion, SkeletonRows } from "./ui/Skeleton";
 import { Button } from "./ui/Button";
 import { EmptyState } from "./ui/EmptyState";
@@ -35,7 +36,7 @@ import { FilterChecklist } from "./FilterChecklist";
 import { CategoryIcon } from "./ui/CategoryIcon";
 import { Fact, Summary, joinClauses } from "./ui/Summary";
 import { TransactionRow } from "./ui/TransactionRow";
-import { SlidersIcon, XIcon } from "./ui/icons";
+import { SlidersIcon } from "./ui/icons";
 import { planKeptMood } from "./light-mood";
 import { scopeMonthlySummary } from "./wallet-utils";
 
@@ -251,7 +252,7 @@ function OverviewMoney({ value, currency = false }: { value: number; currency?: 
 }
 
 /** The shared sheet header (Shared dialog anatomy): a 20/24 semibold title and the shared 44px close, 12px apart. */
-function ReflectSheetHeader({ title, onClose }: { title: string; onClose: () => void }) { return <SheetHeader style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><h2 style={{ fontSize: 20, lineHeight: "24px", fontWeight: 600, margin: 0, color: "var(--text)" }}>{title}</h2><button type="button" className="sheet-close-button" aria-label="Close" onClick={onClose}><XIcon size={20} /></button></SheetHeader>; }
+function ReflectSheetHeader({ title, onClose }: { title: string; onClose: () => void }) { return <SheetHeader style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><h2 style={{ fontSize: 20, lineHeight: "24px", fontWeight: 600, margin: 0, color: "var(--text)" }}>{title}</h2><SheetCloseButton aria-label="Close" onClick={onClose} /></SheetHeader>; }
 /** A flat selected fill: Joint's --select-wash is a gradient. */
 const jarFrameStyle: CSSProperties = { display: "grid", placeItems: "center", width: "100%", minHeight: MASCOT_HERO_SIZE };
 const PERIOD_PRESETS = [["month", "This month"], ["last-month", "Last month"], ["3", "Last 3 months"], ["6", "Last 6 months"], ["12", "Last 12 months"], ["year", "This year"], ["last-year", "Last year"], ["all", "All time"]] as const;

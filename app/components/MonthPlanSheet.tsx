@@ -1,4 +1,5 @@
 "use client";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { PlanPartnerRemaining } from "./PlanPartnerRemaining";
 import { clearUnchangedPlanDraft, parsePlanDraft, planDraftKey, restorePlanDraft, type LocalPlanDraft } from "./month-plan-draft";
 import { MonthPlanReview } from "./MonthPlanReview";
@@ -27,7 +28,7 @@ import { Banner } from "./ui/Banner";
 import { EmptyState } from "./ui/EmptyState";
 import { Fact, Summary, joinClauses } from "./ui/Summary";
 import { CategoryIcon } from "./ui/CategoryIcon";
-import { CheckIcon, FreezeIcon, XIcon } from "./ui/icons";
+import { CheckIcon, FreezeIcon } from "./ui/icons";
 import { SwipeToDelete } from "./ui/SwipeToDelete";
 import { freezeMonthPlanCategory } from "./month-plan-actions";
 import { SlideToConfirm } from "./SlideToConfirm";
@@ -602,7 +603,7 @@ export function MonthPlanSheet({
         <SheetHeader className="plan-desktop-header">
           <h2 className="plan-desktop-title">Plan {planLabel}</h2>
           <GlobalBudgetScopePicker label="Monthly plan wallet" value={scope} onChange={onScopeChange} personalScope={personalScope} />
-          <button type="button" className="sheet-close-button plan-desktop-close" onClick={close} aria-label="Close monthly plan"><XIcon size={20} /></button>
+          <SheetCloseButton className="plan-desktop-close" onClick={close} aria-label="Close monthly plan" />
         </SheetHeader>
         {loading ? <div style={{ padding: "0 var(--dialog-inset)" }}><SkeletonRows label="Loading monthly plan" count={4} iconSize={44} /></div> : loadError ? <Banner role="alert" tone="danger" compact title={loadError} action={<Button variant="quiet" size="compact" onClick={() => void loadPlan()}>Retry</Button>} /> : <div className="plan-desktop-body">
           <main className="plan-desktop-main">
@@ -677,9 +678,7 @@ export function MonthPlanSheet({
       <div style={innerStyle} className="planner-wrap" data-plan-scope={scope}>
         <SheetHeader style={headerStyle}>
           <h2 style={titleStyle}>Plan {planLabel}</h2>
-          <button type="button" className="sheet-close-button" onClick={close} aria-label="Close monthly plan">
-            <XIcon size={20} />
-          </button>
+          <SheetCloseButton onClick={close} aria-label="Close monthly plan" />
         </SheetHeader>
 
         {draftBanner}

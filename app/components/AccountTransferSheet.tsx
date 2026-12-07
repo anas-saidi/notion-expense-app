@@ -1,4 +1,5 @@
 "use client";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { SheetBody, SheetHeader } from "./ui/SheetLayout";
 
 import { DatePicker } from "./DatePicker";
@@ -9,7 +10,7 @@ import type { Account } from "./app-types";
 import { fmtDate, parseAmount, today } from "./app-utils";
 import { BottomSheet } from "./ui/BottomSheet";
 import { Money, Currency } from "./Money";
-import { ChevronDownIcon, TransferIcon, XIcon } from "./ui/icons";
+import { ChevronDownIcon, TransferIcon } from "./ui/icons";
 import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import { accountIconSource } from "../../lib/category-icons";
@@ -120,9 +121,7 @@ export function AccountTransferSheet({ open, account, accounts, initialToAccount
           <div>
             <h2 style={titleStyle}>Move money</h2>
           </div>
-          <button type="button" className="sheet-close-button" onClick={close} aria-label="Close">
-            <XIcon size={20} />
-          </button>
+          <SheetCloseButton onClick={close} aria-label="Close" />
         </SheetHeader>
 
         <section style={balanceGridStyle}>

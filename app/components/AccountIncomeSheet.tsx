@@ -1,4 +1,5 @@
 "use client";
+import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { SheetBody, SheetHeader } from "./ui/SheetLayout";
 
 import { IncomeUseControl } from "./IncomeUseControl";
@@ -9,7 +10,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import type { Account } from "./app-types";
 import { BottomSheet } from "./ui/BottomSheet";
 import { Money, Currency } from "./Money";
-import { BanknoteIcon, ChevronDownIcon, XIcon } from "./ui/icons";
+import { BanknoteIcon, ChevronDownIcon } from "./ui/icons";
 import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import { CategoryIcon } from "./ui/CategoryIcon";
@@ -99,9 +100,7 @@ export function AccountIncomeSheet({ open, account, onClose, onSuccess }: Accoun
               <h2 style={titleStyle}>{account.label}</h2>
             </div>
           </div>
-          <button type="button" className="sheet-close-button" onClick={close} aria-label="Close">
-            <XIcon size={20} />
-          </button>
+          <SheetCloseButton onClick={close} aria-label="Close" />
         </SheetHeader>
 
         <div style={{ minHeight: 0, overflowY: "auto", display: "grid", gap: 16 }}>
