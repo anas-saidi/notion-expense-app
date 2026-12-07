@@ -91,6 +91,17 @@
 
 /* Main screens lead with their financial information. */
 .home-finance-overview .screen-hero { padding-top: 24px; }
+@media (max-width: 899px) {
+  #panel-home .home-finance-overview .screen-hero { padding-block-end: 0; }
+  #panel-home .home-finance-overview .screen-hero-summary:empty { display: none; }
+  #panel-home .home-finance-overview .screen-hero-summary:not(:empty) { min-height: 0; }
+  /* The parent already adds --screen-gap. Use 12px to the section's 44px
+     heading row (about 24–32px to the text), not a second section margin. */
+  #panel-home .home-bills-panel > .bills-section {
+    margin-block-start: calc(12px - var(--screen-gap));
+  }
+}
+
 .home-finance-status { margin: 0; color: var(--text2); font-size: 13px; line-height: 20px; }
 .home-finance-status button { border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .home-partner-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

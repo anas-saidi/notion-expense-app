@@ -283,6 +283,8 @@ Two message surfaces, chosen by how long the message is true. Never both for the
 - **Which one:** if the user can leave the surface and the message would still be true, it is a Banner. If it only reports what just happened, it is a toast. A sheet that closes after a save reports through a toast; a sheet that stays open after a save keeps its result in a success Banner only when the result changes what the user does next ("Balance check saved. Refresh to update other checks."), otherwise nothing.
 - **Copy:** short, factual and in the past tense for results ("Transaction deleted", not "Your transaction has been deleted successfully!"). Name the thing, then the state. Errors say what failed and what is unchanged ("Could not load this period. Records unchanged."). No exclamation marks, no "Oops", no ellipses in final states, no trailing period on one-clause toasts. Retry, Undo and Reset filters are the action words.
 
+On mobile Home, hide the summary slot when it is empty, and let real summaries take only the space they need. Keep roughly 24–32px between the last overview content and the Due bills title in the compact state. Keep the Joint plan artwork, 44px bill-header controls, and bill rows unchanged. Desktop and the other tabs retain their own spacing.
+
 ### Empty and loading states
 
 Every data region has four states in the same place and footprint: loading, error, empty and loaded. Each one shows only when it is true. On cold launch, resolve the saved appearance before the first paint; use quiet static placeholders in the Home shell rather than a full-screen shimmer or a retired mascot glow.

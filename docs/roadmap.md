@@ -98,6 +98,8 @@ Preserved from the previous roadmap. Do not treat old architectural assumptions 
 
 | L14 | P2 | verify | Make tab switching continuous: restore Home, Budget and Reflect scroll; preserve Reflect’s active view and keep last loaded results for the selected period during refresh. Verify cold and warm navigation, slow and failed reads, keyboard navigation and installed iPhone behavior. | Dec 7 Finance navigation feedback. Type check, 46 targeted tests, and sampled Chromium runs at 390/320/1200px passed (including a delayed and failed read and keyboard navigation). Installed iPhone check remains open. No change to dock material. |
 
+| L15 | P2 | verify | Collapse unused space between the mobile Home overview and Due bills. Preserve real summaries, partner controls, artwork, the desktop layout, and bill rows. Verify compact, populated, and loading states and recheck on iPhone. | Dec 7 Home spacing feedback; Mobbin stacked-list reference. |
+
 ## Done
 
 No item from this intake has shipped/accepted completion evidence yet. Move completed rows here with their stable ID, outcome and commit/verification/release references; future agents must not pick them again.
