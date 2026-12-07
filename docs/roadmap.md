@@ -96,6 +96,8 @@ Preserved from the previous roadmap. Do not treat old architectural assumptions 
 
 | L13 | P2 | verify | Production iPhone setup with one-time Scriptable import, authenticated device approval, a read-only weekly spending widget and opt-in due/next-day bill alerts. Verify the approved Vercel project, storage, and device flow before enabling. | December 3 request. Branch `codex/finance-pwa-companion`. Local production build and 758 tests passed. Isolated Chromium verified import, binding, approval, chart, drill-through and revocation. Production configuration and physical iPhone acceptance pending. [Rollout and porting guide](pwa-companion.md). |
 
+| L14 | P2 | verify | Make tab switching continuous: restore Home, Budget and Reflect scroll; preserve Reflect’s active view and keep last loaded results for the selected period during refresh. Verify cold and warm navigation, slow and failed reads, keyboard navigation and installed iPhone behavior. | Dec 7 Finance navigation feedback. Type check, 46 targeted tests, and sampled Chromium runs at 390/320/1200px passed (including a delayed and failed read and keyboard navigation). Installed iPhone check remains open. No change to dock material. |
+
 ## Done
 
 No item from this intake has shipped/accepted completion evidence yet. Move completed rows here with their stable ID, outcome and commit/verification/release references; future agents must not pick them again.

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { AppTab, BudgetScope } from "./app-types";
 import { LiquidButton } from "./ui/LiquidGlass";
 import { BottomNav } from "./BottomNav";
@@ -80,20 +80,28 @@ export function AppShell({
   }, []);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
-  const { below: contentBelow } = useScrollEdges(contentEl);
-  // Mobile scrolls .app-content; desktop (≥900px) scrolls the page — watch both.
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    const measure = () => setScrolled((contentRef.current?.scrollTop ?? 0) > 1 || window.scrollY > 1);
-    const content = contentRef.current;
-    content?.addEventListener("scroll", measure, { passive: true });
-    window.addEventListener("scroll", measure, { passive: true });
-    measure();
-    return () => {
-      content?.removeEventListener("scroll", measure);
-      window.removeEventListener("scroll", measure);
-    };
+  const setContent = useCallback((node: HTMLDivElement | null) => {
+    contentRef.current = node;
+    setContentEl(node);
   }, []);
+  const { below: contentBelow } = useScrollEdges(contentEl);
+  const scrollPositions = useRef<Partial<Record<AppTab, number>>>({});
+  const activeScrollTab = useRef(tab);
+  const [scrolled, setScrolled] = useState(false);
+  const measureScroll = useCallback(() => {
+    const top = window.matchMedia("(min-width: 900px)").matches ? window.scrollY : contentRef.current?.scrollTop ?? 0;
+    scrollPositions.current[activeScrollTab.current] = top;
+    setScrolled(top > 1);
+  }, []);
+  useEffect(() => {
+    contentEl?.addEventListener("scroll", measureScroll, { passive: true });
+    window.addEventListener("scroll", measureScroll, { passive: true });
+    measureScroll();
+    return () => {
+      contentEl?.removeEventListener("scroll", measureScroll);
+      window.removeEventListener("scroll", measureScroll);
+    };
+  }, [contentEl, measureScroll]);
   useEffect(() => {
     const root = document.documentElement;
     const useKeyboardModality = (event: KeyboardEvent) => {
@@ -112,19 +120,19 @@ export function AppShell({
   }, []);
 
   useLayoutEffect(() => {
-    const content = contentRef.current;
-    if (!content) return;
-    content.scrollTop = 0;
-    const frame = requestAnimationFrame(() => {
-      content.scrollTop = 0;
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [tab]);
+    if (activeScrollTab.current === tab) return;
+    activeScrollTab.current = tab;
+    const top = scrollPositions.current[tab] ?? 0;
+    // Restore before paint, once. Don't run a second scroll on the next frame.
+    if (window.matchMedia("(min-width: 900px)").matches) window.scrollTo({ top, behavior: "instant" });
+    else if (contentRef.current) contentRef.current.scrollTop = top;
+    measureScroll();
+  }, [tab, measureScroll]);
 
   return (
     <div className="app-shell-root" style={{ height: "100dvh", position: "relative" }}>
       <div
-        ref={(node) => { contentRef.current = node; setContentEl(node); }}
+        ref={setContent}
         id="app-root-shell"
         className="app-content"
         style={{ height: "100%", overflowY: "auto", overflowAnchor: "none", position: "relative" }}
@@ -163,7 +171,7 @@ export function AppShell({
       />
 
       <div className="app-nav-wrap">
-        <BottomNav tab={tab} onTabChange={onTabChange} onMobileAdd={showAddButton ? () => { haptic("light"); onOpenAdd(); } : undefined} desktopPrimaryAction={showAddButton && <LiquidButton type="button" className="desktop-nav-action desktop-nav-add" onClick={event => { event.currentTarget.focus(); haptic("light"); onOpenAdd(); }} aria-label="Add transaction"><PlusIcon size={20} /><span>Add transaction</span></LiquidButton>} desktopActions={<>
+        <BottomNav tab={tab} onTabChange={next => { if (next !== tab) measureScroll(); onTabChange(next); }} onMobileAdd={showAddButton ? () => { haptic("light"); onOpenAdd(); } : undefined} desktopPrimaryAction={showAddButton && <LiquidButton type="button" className="desktop-nav-action desktop-nav-add" onClick={event => { event.currentTarget.focus(); haptic("light"); onOpenAdd(); }} aria-label="Add transaction"><PlusIcon size={20} /><span>Add transaction</span></LiquidButton>} desktopActions={<>
           {tab !== "home" && <LiquidButton type="button" className="desktop-nav-action" onClick={tab === "budget" ? onBudgetSearch : onReflectSearch} aria-label={tab === "budget" ? "Search categories" : "Search activity"}><SearchIcon size={20} /><span>{tab === "budget" ? "Search categories" : "Search activity"}</span></LiquidButton>}
           {onBudgetRebalance && <LiquidButton type="button" className="desktop-nav-action" onClick={onBudgetRebalance} aria-label="Rebalance"><ShuffleIcon size={20} /><span>Rebalance</span></LiquidButton>}
           {onSelectTheme && <LiquidButton type="button" className="desktop-nav-action" onClick={() => setSettingsOpen(true)} aria-label="Settings"><SettingsIcon size={20} /><span>Settings</span></LiquidButton>}

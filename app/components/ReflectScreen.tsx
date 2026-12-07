@@ -55,6 +55,7 @@ type Props = {
   onViewChange: (view: "spending" | "activity") => void;
   transactionsLoading: boolean;
   error: string | null;
+  refreshFailed?: boolean;
   onRetry: () => void;
   onAddExpense: () => void;
   onClickTransaction: (transaction: Transaction) => void;
@@ -191,6 +192,7 @@ export function ReflectScreen(props: Props) {
         {periodControls}
       </section>
       <section className="reflect-desktop-categories screen-content" aria-label="Reflect results">
+        {props.refreshFailed && <Banner tone="danger" role="alert" title="Could not refresh Reflect" action={<Button variant="quiet" size="compact" onClick={props.onRetry}>Retry</Button>}>Showing the last loaded figures for this period.</Banner>}
         {props.error ? <Banner tone="danger" role="alert" title="Could not load this period" action={<Button variant="quiet" size="compact" onClick={props.onRetry}>Retry</Button>}>Records unchanged. Refresh Reflect to retry.</Banner>
           : props.transactionsLoading ? <SkeletonRows label="Loading spending by category" count={4} />
           : props.view === "activity" ? <ReflectActivity {...props} periodLabel={label} searchOpen={searchOpen} onSearchClose={() => setSearchOpen(false)}

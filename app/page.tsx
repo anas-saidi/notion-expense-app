@@ -69,6 +69,9 @@ import {
 } from "./components/app-utils";
 import { AppLoadingSkeleton, ScreenLoadingSkeleton } from "./components/ui/Skeleton";
 
+type ReflectView = "spending" | "activity";
+type ReflectRead = Awaited<ReturnType<typeof fetchHistoryData>>;
+
 type SessionUser = { email: string | null; name: string | null; avatarUrl: string | null };
 
 const FALLBACK_ACCOUNTS: Account[] = [];
@@ -237,13 +240,25 @@ export default function App() {
   const [lastUsedCatId, setLastUsedCatId] = useState("");
   const [displayedBalance, setDisplayedBalance] = useState<number | null>(null);
   const [historyStartMonth, setHistoryStartMonth] = useState(formatMonthInput(today()));
-  const [reflectView, setReflectView] = useState<"spending" | "activity">("spending");
-  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [reflectView, setReflectView] = useState<ReflectView>("spending");
   const historyRequest = useRef(0);
   const [historyMonth, setHistoryMonth] = useState(formatMonthInput(today()));
-  const [historyTransactions, setHistoryTransactions] = useState<Transaction[]>([]);
-  const [historySummary, setHistorySummary] = useState<MonthlySummary | null>(null);
-  const [historyLoading, setHistoryLoading] = useState(false);
+  // Keep only the last good period for each view, in memory. Different periods
+  // must never show the previous period's figures under the new heading.
+  const [reflectReads, setReflectReads] = useState<Partial<Record<ReflectView, { period: string; data: ReflectRead }>>>({});
+  const [historyIssue, setHistoryIssue] = useState<{ key: string; message: string } | null>(null);
+  const reflectPeriodKey = `${historyStartMonth}:${historyMonth}`;
+  const reflectKey = `${reflectView}:${reflectPeriodKey}`;
+  const lastRead = reflectReads[reflectView];
+  const spendingRead = reflectReads.spending;
+  // Spending has the same ledger rows plus a plan summary; Activity can reuse those
+  // rows, but not the other way around (Spending may need the plan summary).
+  const cachedReflect = lastRead?.period === reflectPeriodKey ? lastRead.data
+    : reflectView === "activity" && spendingRead?.period === reflectPeriodKey ? spendingRead.data : null;
+  const historyTransactions = cachedReflect?.transactions ?? [];
+  const historySummary = cachedReflect?.summary ?? null;
+  const historyError = historyIssue?.key === reflectKey ? historyIssue.message : null;
+  const historyLoading = !cachedReflect && !historyError;
   const [corpus, setCorpus] = useState<{ description: string; categoryId: string }[]>([]);
   const [suggestedCatId, setSuggestedCatId] = useState<string | null>(null);
   const initialAcctApplied = useRef(false);
@@ -354,21 +369,17 @@ export default function App() {
 
   const fetchHistoryTransactions = useCallback(async (startMonth: string, endMonth = startMonth) => {
     const request = ++historyRequest.current;
-    setHistoryLoading(true);
-    setHistoryError(null);
-    setHistoryTransactions([]);
-    setHistorySummary(null);
+    const period = `${startMonth}:${endMonth}`;
+    const key = `${reflectView}:${period}`;
+    setHistoryIssue(previous => previous?.key === key ? null : previous);
     try {
       const result = await fetchHistoryData({ startMonth, endMonth, view: reflectView, snapshot: monthlySnapshot.current });
       if (request === historyRequest.current) {
-        setHistoryTransactions(result.transactions);
-        setHistorySummary(result.summary);
+        setReflectReads(previous => ({ ...previous, [reflectView]: { period, data: result } }));
       }
     } catch (error) {
-      if (request === historyRequest.current) setHistoryError(error instanceof Error ? error.message : "Could not load Reflect");
+      if (request === historyRequest.current) setHistoryIssue({ key, message: error instanceof Error ? error.message : "Could not load Reflect" });
       throw error;
-    } finally {
-      if (request === historyRequest.current) setHistoryLoading(false);
     }
   }, [reflectView]);
 
@@ -703,7 +714,14 @@ export default function App() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not archive transaction");
       setTransactions(prev => prev.filter(item => item.id !== id));
-      setHistoryTransactions(prev => prev.filter(item => item.id !== id));
+      setReflectReads(previous => {
+        const next = { ...previous };
+        for (const view of ["spending", "activity"] as const) {
+          const read = previous[view];
+          if (read) next[view] = { ...read, data: { ...read.data, transactions: read.data.transactions.filter(item => item.id !== id) } };
+        }
+        return next;
+      });
       setArchivedTransaction(transaction);
       setArchiveStatus("archived");
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
@@ -1308,7 +1326,7 @@ export default function App() {
     <AppShell
       scopeAttention={scopeAttention}
       tab={tab}
-      onTabChange={(t) => { if (t === "history") setReflectView("spending"); setTab(t); setShowManageScreen(false); }}
+      onTabChange={(t) => { setTab(t); setShowManageScreen(false); }}
       onOpenAdd={() => {
         setEditingTransactionId(null);
         setTransactionType("Expense");
@@ -1510,7 +1528,8 @@ export default function App() {
           onPeriodChange={period => { setHistoryStartMonth(period.start); setHistoryMonth(period.end); }}
           view={reflectView}
           onViewChange={setReflectView}
-          error={historyError}
+          error={cachedReflect ? null : historyError}
+          refreshFailed={!!cachedReflect && !!historyError}
           onRetry={retryHistory}
           transactionsLoading={historyLoading}
           onAddExpense={() => {
