@@ -1,5 +1,5 @@
 "use client";
-import { useLayoutEffect, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { AppTab } from "./app-types";
 import { HomeIcon, SlidersIcon, ChartPieIcon, PlusIcon, WalletIcon } from "./ui/icons";
 import { LiquidButton, LiquidSurface } from "./ui/LiquidGlass";
@@ -17,6 +17,13 @@ type BottomNavProps = {
 export function BottomNav({ tab, onTabChange, onMobileAdd, desktopPrimaryAction, desktopActions }: BottomNavProps) {
   const { haptic } = useAppHaptics();
   const material = useMobileGlass();
+  const [pendingTab, setPendingTab] = useState<AppTab | null>(null);
+  const selectedTab = pendingTab ?? tab;
+  const scheduledMobileSwitch = useRef<number | null>(null);
+
+  useLayoutEffect(() => () => {
+    if (scheduledMobileSwitch.current !== null) cancelAnimationFrame(scheduledMobileSwitch.current);
+  }, []);
   const items: { key: AppTab; label: string }[] = [
     { key: "home", label: "Home" },
     { key: "budget", label: "Budget" },
@@ -33,14 +40,24 @@ export function BottomNav({ tab, onTabChange, onMobileAdd, desktopPrimaryAction,
     return () => media.removeEventListener("change", syncLabels);
   }, [tab]); // Re-label the active panel when first visited.
 
-  function selectTab(value: string | null) {
-    if (value !== "home" && value !== "budget" && value !== "history") return;
-    if (tab !== value) haptic("selection");
-    onTabChange(value);
+  function selectTab(value: AppTab) {
+    if (value === selectedTab) return;
+    if (scheduledMobileSwitch.current !== null) cancelAnimationFrame(scheduledMobileSwitch.current);
+    setPendingTab(value);
+    // Commit feedback in the dock without rendering the destination. Two frames
+    // give the pending selection a paint before the heavier screen update.
+    scheduledMobileSwitch.current = requestAnimationFrame(() => {
+      scheduledMobileSwitch.current = requestAnimationFrame(() => {
+        scheduledMobileSwitch.current = null;
+        onTabChange(value);
+        setPendingTab(null);
+      });
+    });
+    haptic("selection");
   }
 
   function moveMobileTab(event: KeyboardEvent<HTMLDivElement>) {
-    const i = items.findIndex(item => item.key === tab);
+    const i = items.findIndex(item => item.key === selectedTab);
     const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
       : ["ArrowRight", "ArrowDown"].includes(event.key) ? (i + 1) % items.length
       : ["ArrowLeft", "ArrowUp"].includes(event.key) ? (i + items.length - 1) % items.length : -1;
@@ -60,10 +77,10 @@ export function BottomNav({ tab, onTabChange, onMobileAdd, desktopPrimaryAction,
         {material !== "solid" && <LiquidSurface variant="regular" className="finance-dock-material" data-glisse-refraction="off" aria-hidden="true" />}
         <div className="finance-mobile-tabs" role="tablist" aria-label="Main screens" onKeyDown={moveMobileTab}>
           {material !== "solid" && <span className="finance-tab-indicator" aria-hidden="true"
-            style={{ "--dock-index": items.findIndex(item => item.key === tab) } as CSSProperties} />}
+            style={{ "--dock-index": items.findIndex(item => item.key === selectedTab) } as CSSProperties} />}
           {items.map(({ key, label }) => (
             <button key={key} id={`phone-tab-${key}`} type="button" role="tab" aria-label={label}
-              aria-controls={`panel-${key}`} aria-selected={tab === key} tabIndex={tab === key ? 0 : -1}
+              aria-controls={`panel-${key}`} aria-selected={selectedTab === key} tabIndex={selectedTab === key ? 0 : -1}
               onClick={() => selectTab(key)}>{tabIcon(key)}</button>
           ))}
         </div>
