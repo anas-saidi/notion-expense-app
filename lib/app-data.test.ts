@@ -234,3 +234,17 @@ describe("device-saved reads", () => {
     expect(storage.getItem("theme")).toBe("dark");
   });
 });
+
+it("starts the monthly read alongside essentials without making its failure fatal", async () => {
+  let done!: () => void;
+  const essential = new Promise<void>(resolve => { done = resolve; });
+  const onReady = vi.fn();
+  const monthly = vi.fn(async () => { throw new Error("monthly unavailable"); });
+  const loaded = loadHomeData({ essentials: [() => essential], parallel: [monthly], secondary: [], onReady });
+  await Promise.resolve();
+  expect(monthly).toHaveBeenCalledOnce();
+  expect(onReady).not.toHaveBeenCalled();
+  done();
+  await expect(loaded).resolves.toMatchObject([{ status: "rejected" }]);
+  expect(onReady).toHaveBeenCalledOnce();
+});

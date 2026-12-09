@@ -66,6 +66,8 @@ type Props = {
   onMoveContribution: () => void;
   onOpenNewCategory?: (defaultType: string) => void;
   monthError?: boolean;
+  contributionLoading?: boolean;
+  contributionFailed?: boolean;
   onRetryMonth: () => void;
   loading?: boolean;
   /** Partners' contributions to Joint: shown as their jars beside the Joint pool, as on Home. */
@@ -113,6 +115,8 @@ export function CategoriesScreen({
   monthError = false,
   onRetryMonth,
   loading = false,
+  contributionLoading = false,
+  contributionFailed = !!monthlySummary.contributionError,
   contribStatus = null,
   planMonth,
   onOpenPlan,
@@ -247,7 +251,9 @@ export function CategoriesScreen({
   // Budget asks how the joint plan is holding: Left to spend, lit by spending pace like personal Home.
   const jointBudget = budgetScope === "joint";
   const jointSpent = useMemo(() => jointBudget ? scopeMonthlySummary(monthlySummary, categories, accounts, "joint").totalSpent : 0, [jointBudget, monthlySummary, categories, accounts]);
-  const planning = loading || monthError || monthlySummary.contributionError ? null
+  const allocationLoading = loading || contributionLoading;
+  const allocationReady = !allocationLoading && !monthError && !contributionFailed;
+  const planning = !allocationReady ? null
     : jointBudget ? spendingMood(availableInCategories, jointSpent, progress) : planningMood(availableInCategories, leftToAllocate);
   const lightLevel = planning?.level ?? 0.35;
   const poolWarn = planning?.warn ?? null;
@@ -259,7 +265,7 @@ export function CategoriesScreen({
   const monthFailed = !loading && !!monthError;
   const budgetJar = (
     <MascotSpill size={MASCOT_HERO_SIZE} label={jarDetails} details={jarDetails} onOpenChange={setJarOpen}>
-      <MascotHero look="light" variant="pool" scope={budgetScope} level={lightLevel} warn={poolWarn} items={jarOpen && !monthFailed ? jarItems : undefined} spentPct={monthFailed ? null : jarSpentPct} unassigned={monthlySummary.contributionError || monthFailed ? undefined : leftToAllocate} once={moneyMoved} pending={loading}
+      <MascotHero look="light" variant="pool" scope={budgetScope} level={lightLevel} warn={poolWarn} items={jarOpen && !monthFailed ? jarItems : undefined} spentPct={monthFailed ? null : jarSpentPct} unassigned={allocationReady ? leftToAllocate : undefined} once={moneyMoved} pending={allocationLoading}
         signal={monthFailed ? { kind: "alert", label: "Monthly details unavailable" } : undefined} />
     </MascotSpill>
   );
@@ -273,17 +279,17 @@ export function CategoriesScreen({
             <section className="budget-desktop-overview grain-stage" aria-label="Category allocation overview">
               {/* The jar's light fills the hero, as bright as what's left of the plan (design.md, Light). */}
 
-              <ScreenHero label={jointBudget ? "Left to spend" : "To assign"} loading={loading}
-                value={loading || monthError || monthlySummary.contributionError ? null : jointBudget ? availableShown : Math.round(leftToAllocate)}
-                done={!jointBudget && !loading && !monthError && !monthlySummary.contributionError && Math.round(leftToAllocate) === 0 ? "All assigned" : undefined}
-                tone={!loading && jointBudget && availableShown < 0 ? "danger" : undefined}
-                summary={loading ? null : savingsGap ? <Summary><Fact>{savingsGap.account.label}</Fact> is <Fact tone="danger" onClick={savingsGap.onFix} label={savingsGap.source ? `Move money from ${savingsGap.source.label} to ${savingsGap.account.label}` : `Review ${savingsGap.account.label}`}>{fmt(savingsGap.gap)} short</Fact>.</Summary>
+              <ScreenHero label={jointBudget ? "Left to spend" : "To assign"} loading={allocationLoading}
+                value={!allocationReady ? null : jointBudget ? availableShown : Math.round(leftToAllocate)}
+                done={!jointBudget && allocationReady && Math.round(leftToAllocate) === 0 ? "All assigned" : undefined}
+                tone={allocationReady && jointBudget && availableShown < 0 ? "danger" : undefined}
+                summary={!allocationReady ? null : savingsGap ? <Summary><Fact>{savingsGap.account.label}</Fact> is <Fact tone="danger" onClick={savingsGap.onFix} label={savingsGap.source ? `Move money from ${savingsGap.source.label} to ${savingsGap.account.label}` : `Review ${savingsGap.account.label}`}>{fmt(savingsGap.gap)} short</Fact>.</Summary>
                   : shortBy > 0 ? <Summary><Fact tone="danger" onClick={() => setShowWhyShort(open => !open)} label={`${fmt(shortBy)} MAD short. ${showWhyShort ? "Hide" : "Show"} why`}>{fmt(shortBy)} short</Fact>.</Summary>
                   : firstLow ? <Summary>{runningLow.length === 1 ? <><Fact>{firstLow.category.name}</Fact> has <Fact tone="warning" onClick={onOpenRebalance} label={`Rebalance ${firstLow.category.name}`}>{runwayLabel(firstLow.daysCovered).toLowerCase()}</Fact></> : <><Fact>{runningLow.length} categories</Fact> are <Fact tone="warning" onClick={onOpenRebalance} label="Rebalance running low categories">running low</Fact></>}.</Summary>
                   : !monthlySummary.contributionError && Math.round(leftToAllocate) > 0 ? <Summary>{jointBudget ? <><Fact onClick={onOpenRebalance} label="Assign unassigned money">{fmt(Math.round(leftToAllocate))}</Fact> is <Fact>unassigned</Fact></> : <><Fact onClick={onOpenRebalance} label={`Assign ${fmt(Math.round(leftToAllocate))} MAD to categories`}>Assign it</Fact> to your categories</>}.</Summary>
                   : budgetScope !== "joint" && contributionRemaining > 0 ? <Summary><Fact onClick={onMoveContribution} label={`Contribute ${fmt(Math.round(contributionRemaining))} MAD to Couple`}>{fmt(Math.round(contributionRemaining))} due to Couple</Fact>.</Summary>
                   : null}
-                actions={monthlySummary.contributionError ? <Banner tone="neutral" compact>Confirmed contributions and repayment reserves unavailable</Banner>
+                actions={contributionFailed && !monthError ? <Banner tone="neutral" compact action={<Button variant="quiet" size="compact" onClick={onRetryMonth}>Retry</Button>}>Confirmed contributions and repayment reserves unavailable</Banner>
                   : shortBy > 0 && showWhyShort && !savingsGap && shortfallParts ? <ShortfallBreakdown id="budget-why-short" parts={shortfallParts} fixes={shortfallFixes} /> : null}
               />
             </section>
@@ -296,13 +302,13 @@ export function CategoriesScreen({
               />
               {/* Next month's plan sits with the month it follows, and only appears in the month's last week. */}
               {planMonth && onOpenPlan && !past && (planMonth === homeMonth || nextMonthPlanningOpen()) && (
-                <ScreenChip mode="action" icon={<CalendarIcon size={16} />} disabled={!!monthlySummary.contributionError} title={monthlySummary.contributionError ? "Planning needs confirmed contributions" : undefined} onClick={onOpenPlan} ariaLabel={`Plan ${new Intl.DateTimeFormat("en", { month: "long" }).format(new Date(`${planMonth}-01T00:00:00`))}`}>
+                <ScreenChip mode="action" icon={<CalendarIcon size={16} />} disabled={!allocationReady} title={!allocationReady ? "Planning needs confirmed contributions" : undefined} onClick={onOpenPlan} ariaLabel={`Plan ${new Intl.DateTimeFormat("en", { month: "long" }).format(new Date(`${planMonth}-01T00:00:00`))}`}>
                   {/* The month picker beside it already names this month. */}
                   {planMonth === homeMonth ? "Plan" : `Plan ${new Intl.DateTimeFormat("en", { month: "long" }).format(new Date(`${planMonth}-01T00:00:00`))}`}
                 </ScreenChip>
               )}
               </div>
-              <LiquidButton type="button" className="app-top-action budget-rebalance-control" onClick={onOpenRebalance} aria-label="Rebalance budget" title="Rebalance budget" style={topActionStyle}><ShuffleIcon size={20} aria-hidden="true" /></LiquidButton>
+              <LiquidButton type="button" className="app-top-action budget-rebalance-control" onClick={onOpenRebalance} disabled={!allocationReady} aria-label="Rebalance budget" title="Rebalance budget" style={topActionStyle}><ShuffleIcon size={20} aria-hidden="true" /></LiquidButton>
             </ScreenToolbar>
             </div>
             <div className="budget-category-workspace screen-content">

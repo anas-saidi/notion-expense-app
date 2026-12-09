@@ -18,6 +18,9 @@ type WalletCardSwitcherProps = {
   monthlySummary: MonthlySummary;
   monthlyLoading?: boolean;
   monthlyError?: boolean;
+  spendingSummary?: MonthlySummary;
+  spendingLoading?: boolean;
+  spendingError?: boolean;
   categoryAvailableByScope?: Record<BudgetScope, number>;
   balanceByScope?: Record<BudgetScope, number>;
   contribStatus?: ContribStatus | null;
@@ -40,7 +43,7 @@ type WalletCardSwitcherProps = {
   stale?: { reason: string; onRetry: () => void } | null;
 };
 
-export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = false, monthlyError = false, categoryAvailableByScope, contribStatus, savedOverview, overspent: overspentProp = 0, balanceDetail, summary, feedback, stale, onOpenPartner }: WalletCardSwitcherProps) {
+export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = false, monthlyError = false, spendingSummary = monthlySummary, spendingLoading = monthlyLoading, spendingError = monthlyError, categoryAvailableByScope, contribStatus, savedOverview, overspent: overspentProp = 0, balanceDetail, summary, feedback, stale, onOpenPartner }: WalletCardSwitcherProps) {
   const online = useOnline();
   const isJoint = value === "joint";
   const available = categoryAvailableByScope?.[value];
@@ -51,8 +54,8 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
   const preview = isJoint && monthlyLoading && !liveOverview ? savedOverview : null;
   const overview = liveOverview ?? preview;
   const heroValue = isJoint ? totalDue : available != null ? Math.round(available) : null;
-  const planned = monthlySummary?.totalAssigned ?? 0;
-  const spent = monthlySummary?.totalSpent ?? 0;
+  const planned = spendingSummary.totalAssigned ?? 0;
+  const spent = spendingSummary.totalSpent;
   const remaining = planned > 0 ? Math.round(Math.max(0, Math.min(100, 100 * (1 - spent / planned)))) : null;
 
   return <section className="wallet-overview-card home-finance-overview" aria-label="Wallet overview">
@@ -69,7 +72,9 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
       unavailable={!monthlyLoading && heroValue == null ? (isJoint ? "Contributions unavailable" : "Amount unavailable") : undefined}
       tone={heroValue != null && heroValue < 0 ? "danger" : undefined}
       summary={summary}
-      supporting={!isJoint && !monthlyLoading && !monthlyError && remaining != null ? <span>{remaining}% of monthly budget remaining{overspentProp > 0 ? ` · ${fmt(Math.round(overspentProp))} MAD overspent` : ""}</span> : undefined}
+      supporting={isJoint
+        ? (!spendingLoading && !spendingError && (planned > 0 || spent > 0) ? <span className="home-phone-month-spending">{fmt(spent)} MAD spent{planned > 0 ? ` of ${fmt(planned)} MAD assigned` : ""}</span> : undefined)
+        : !spendingLoading && !spendingError && remaining != null ? <span>{remaining}% of monthly budget remaining{overspentProp > 0 ? ` · ${fmt(Math.round(overspentProp))} MAD overspent` : ""}</span> : undefined}
       actions={<>
         {stale && <p className="home-finance-status" role="status">{stale.reason} <Button variant="quiet" size="compact" onClick={stale.onRetry}>Retry</Button></p>}
         {!online && <p className="home-finance-status" role="status">Offline, showing the last figures.</p>}

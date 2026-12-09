@@ -138,12 +138,18 @@ export function restartFinancialReads(matches: (url: string) => boolean = () => 
 }
 
 /** Financial essentials first; failures in a secondary section cannot hide Home. */
-export async function loadHomeData({ essentials, onReady, secondary }: {
+export async function loadHomeData({ essentials, onReady, secondary, parallel = [] }: {
   essentials: (() => Promise<unknown>)[];
   onReady: () => void;
   secondary: (() => Promise<unknown>)[];
+  parallel?: (() => Promise<unknown>)[];
 }) {
+  // Monthly data is independent of the account and category reads. Start it
+  // alongside them, but keep failures non-fatal and settle all launched reads.
+  const parallelResults = Promise.allSettled(parallel.map(load => Promise.resolve().then(load)));
   await Promise.all(essentials.map(load => load()));
   onReady();
-  return Promise.allSettled(secondary.map(load => load()));
+  const secondaryResults = Promise.allSettled(secondary.map(load => Promise.resolve().then(load)));
+  const [early, later] = await Promise.all([parallelResults, secondaryResults]);
+  return [...early, ...later];
 }

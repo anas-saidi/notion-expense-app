@@ -33,6 +33,9 @@ type HomeScreenProps = {
   categories: Category[];
   monthlyLoading?: boolean;
   monthlyError?: boolean;
+  spendingSummary?: MonthlySummary;
+  spendingLoading?: boolean;
+  spendingError?: boolean;
   secondaryLoading?: boolean;
   planningReady?: boolean;
   planningMonth?: string;
@@ -94,6 +97,9 @@ export function HomeScreen({
   savedOverview,
   contribStatus,
   monthlySummary,
+  spendingSummary = monthlySummary,
+  spendingLoading = monthlyLoading,
+  spendingError = monthlyError,
   categoryAvailableByScope,
   balanceByScope,
   personalScope,
@@ -243,6 +249,9 @@ export function HomeScreen({
           monthlyLoading={monthlyLoading}
           monthlyError={monthlyError}
           monthlySummary={monthlySummary}
+          spendingSummary={spendingSummary}
+          spendingLoading={spendingLoading}
+          spendingError={spendingError}
           categoryAvailableByScope={categoryAvailableByScope}
           balanceByScope={balanceByScope}
           personalScope={personalScope}
@@ -263,7 +272,7 @@ export function HomeScreen({
 
       </div>
       <div className="home-budget-context">
-      <DesktopMonthBudget scope={budgetScope} categories={categories} summary={monthlySummary} month={homeMonth} loading={monthlyLoading} error={monthlyError} showPlanAction={!showPlanningPrompt && !showMonthEndAlert} onOpenPlan={onOpenPlan} onOpenReceipt={onOpenReceipt} />
+      <DesktopMonthBudget scope={budgetScope} categories={categories} summary={spendingSummary} month={homeMonth} loading={spendingLoading} error={spendingError} showPlanAction={!monthlyLoading && !monthlyError && !showPlanningPrompt && !showMonthEndAlert} onOpenPlan={onOpenPlan} onOpenReceipt={onOpenReceipt} />
       {(showPlanningPrompt || showMonthEndAlert) && <Button variant="quiet" size="compact" className="desktop-planning-action" disabled={!!monthlySummary.contributionError} onClick={onOpenPlan}>{plannedCount > 0 ? "Resume" : "Plan"} {planningLabel} <ChevronRightIcon size={16} aria-hidden="true" style={{ verticalAlign: "middle" }} /></Button>}
       </div>
       </div>
@@ -335,7 +344,7 @@ export function HomeScreen({
           </section>
 
       </div>
-      <DesktopTopSpending summary={monthlySummary} categories={categories} loading={monthlyLoading} error={monthlyError} />
+      <DesktopTopSpending summary={spendingSummary} categories={categories} loading={spendingLoading} error={spendingError} />
       </div>
     </div>
   );

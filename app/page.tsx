@@ -125,6 +125,7 @@ export default function App() {
     assignedByCategory: [],
     spentByCategory: [],
   });
+  const [earlyMonthly, setEarlyMonthly] = useState<{ month: string; summary: MonthlySummary } | null>(null);
   const [loading, setLoading] = useState(true);
   const [monthLoading, setMonthLoading] = useState(true);
   const [secondaryLoading, setSecondaryLoading] = useState(true);
@@ -401,14 +402,24 @@ export default function App() {
     const target = month ?? formatMonthInput(today());
     if (shownMonth.current !== target) setMonthLoading(true);
     setMonthError(false);
+    let fullReceived = false;
+    if (shownMonth.current !== target) {
+      // The month-only read never populates funding, contribution or repayment state.
+      void fetchMonthlyData(target).then(({ summary }) => {
+        if (request === monthRequest.current && !fullReceived && summary.start === monthBounds(`${target}-01`).start) {
+          setEarlyMonthly({ month: target, summary });
+        }
+      }).catch(() => { /* The full read remains the fallback and owns errors. */ });
+    }
     try {
-      const { start, end } = monthBounds(`${target}-01`);
       const activityUrl = spendingActivityUrl();
       const activityRead = target === formatMonthInput(today())
         ? fetchApiJson<{ transactions: Transaction[] }>(activityUrl).catch(() => null)
         : Promise.resolve(null);
       const data = await fetchMonthlyData(target, target, true);
       if (request !== monthRequest.current) return;
+      fullReceived = true;
+      setEarlyMonthly(null);
       monthlySnapshot.current = { month: target, data, expires: Date.now() + 15000 };
       applyMonthlyData(target, data);
       shownMonth.current = target;
@@ -529,8 +540,9 @@ export default function App() {
         setSecondaryLoading(true);
         const results = await loadHomeData({
           essentials: [fetchCategoryCatalog, fetchAccounts],
+          parallel: [() => fetchMonthlySummary(homeMonth)],
           onReady: () => { if (cancelled) return; coreReady.current = true; initialLoadComplete.current = true; setLoading(false); },
-          secondary: [fetchTransactions, fetchPending, fetchBills, () => fetchMonthlySummary(homeMonth), fetchNextMonthFunds],
+          secondary: [fetchTransactions, fetchPending, fetchBills, fetchNextMonthFunds],
         });
         if (cancelled) return;
         const failure = results.find(result => result.status === "rejected");
@@ -962,7 +974,7 @@ export default function App() {
     : [...(shortfallAction?.label === "Review" ? [shortfallAction] : []), { label: "Plan", onClick: () => openMonthlyPlan() }];
 
   const openMonthlyPlan = () => {
-    if (monthlySummary.contributionError) { showToast("Planning is paused until confirmed contributions are available.", 4000); return; }
+    if (monthLoading || monthError || monthlySummary.contributionError) { showToast("Planning is paused until confirmed contributions are available.", 4000); return; }
     if (!monthStartPlannerMonth) return;
     setOpenedPlanningMonth(monthStartPlannerMonth);
     // Saving this month's first allocations updates live balances. Keep the
@@ -1048,6 +1060,22 @@ export default function App() {
   const scopedMonthlySummary = useMemo(() => {
     return getMonthlySummaryForScope(budgetScope);
   }, [budgetScope, getMonthlySummaryForScope]);
+
+  const earlySpending = earlyMonthly?.month === homeMonth ? earlyMonthly.summary : null;
+  const categoryTotals = earlySpending ?? monthlySummary;
+  const spendingSummary = useMemo(() => scopeMonthlySummary(categoryTotals, categories, accounts, budgetScope),
+    [categoryTotals, categories, accounts, budgetScope]);
+  const currentSummaryReady = monthlySummary.start === monthBounds(`${homeMonth}-01`).start;
+  const spendingLoading = loading || (!monthError && !earlySpending && (monthLoading || !currentSummaryReady));
+  const spendingError = !earlySpending && monthError;
+  const allocationVerified = !loading && !monthLoading && !monthError && currentSummaryReady && !monthlySummary.contributionError;
+  const openVerifiedRebalance = () => {
+    if (!allocationVerified) {
+      showToast("Rebalance needs verified contribution balances.", 3500);
+      return;
+    }
+    setShowRebalance(true);
+  };
 
   const categoryAvailableByScope = useMemo<Record<BudgetScope, number>>(() => {
     if (isPastMonth(homeMonth)) return { joint: 0, anas: 0, salma: 0 };
@@ -1389,7 +1417,7 @@ export default function App() {
       personalScope={mode === "wife" ? "salma" : "anas"}
       onBudgetSearch={() => window.dispatchEvent(new Event("open-budget-search"))}
       onReflectSearch={() => window.dispatchEvent(new Event("open-reflect-search"))}
-      onBudgetRebalance={() => setShowRebalance(true)}
+      onBudgetRebalance={openVerifiedRebalance}
       theme={theme}
       onSelectTheme={selectTheme}
       toast={microToast ?? archiveToast}
@@ -1468,12 +1496,15 @@ export default function App() {
           billsSection={<BillsSection data={billsData} loading={billsLoading && !billsData} refreshing={billsLoading || refreshState === "updating"} error={billsError} categories={[...categories, ...frozenCategories]} accounts={checkedAccounts} scope={budgetScope} onRetry={() => { void refreshAffectedData().catch(error => showToast(error.message)); }} onChanged={refreshAffectedData} />}
           monthlyLoading={!monthError && (monthLoading || monthlySummary.start !== monthBounds(`${homeMonth}-01`).start)}
           monthlyError={monthError}
+          spendingSummary={spendingSummary}
+          spendingLoading={spendingLoading}
+          spendingError={spendingError}
           secondaryLoading={secondaryLoading}
           planningReady={!monthlySummary.contributionError && currentMonthFunds !== null && (monthStartPlannerMonth === calendarMonth || planningReady)}
           planningMonth={monthStartPlannerMonth ?? undefined}
           categories={homeCategories}
           onOpenPlan={openMonthlyPlan}
-          onOpenReceipt={() => setShowPlanReceipt(true)}
+          onOpenReceipt={monthLoading || monthError || !currentSummaryReady ? undefined : () => setShowPlanReceipt(true)}
           contribStatus={contribStatus}
           monthlySummary={scopedMonthlySummary}
           categoryAvailableByScope={categoryAvailableByScope}
@@ -1491,7 +1522,7 @@ export default function App() {
           onOpenHistory={() => { setReflectView("activity"); setTab("history"); }}
           onClickTransaction={editTransaction}
           jointUnassigned={jointUnassigned}
-          onOpenAssign={() => setShowRebalance(true)}
+          onOpenAssign={openVerifiedRebalance}
         />
       </KeptScreen>)}
 
@@ -1509,7 +1540,7 @@ export default function App() {
           shortfallParts={settledShortfall?.parts}
           shortfallFixes={shortfallFixes}
           contributionRemainingByScope={contributionRemainingByScope}
-          monthlySummary={monthlySummary}
+          monthlySummary={categoryTotals}
           budgetTransactions={budgetTransactions}
           homeMonth={homeMonth}
           onHomeMonthChange={(month) => {
@@ -1520,12 +1551,14 @@ export default function App() {
             setMonthError(false);
             setHomeMonth(month);
           }}
-          monthError={monthError}
+          monthError={spendingError}
+          contributionLoading={monthLoading || !currentSummaryReady && !monthError}
+          contributionFailed={monthError || !!monthlySummary.contributionError}
           onRetryMonth={() => { void fetchMonthlySummary(homeMonth).catch(() => {}); }}
           contribStatus={contribStatus}
           budgetScope={budgetScope}
           onOpenCategoryDetails={openCategoryDetails}
-          onOpenRebalance={() => setShowRebalance(true)}
+          onOpenRebalance={openVerifiedRebalance}
           shortfallAction={shortfallAction}
           savingsGap={savingsGap ?? undefined}
           onReviveCategory={reviveCategory}
@@ -1548,7 +1581,7 @@ export default function App() {
           planMonth={monthStartPlannerMonth ?? undefined}
           onOpenPlan={openMonthlyPlan}
           // A refresh after a save keeps the rows on screen; placeholders only when there's nothing to show yet.
-          loading={monthLoading || ((budgetRefreshing || refreshState === "updating") && categories.length === 0)}
+          loading={spendingLoading || ((budgetRefreshing || refreshState === "updating") && categories.length === 0)}
         />
       </KeptScreen>)}
 
@@ -1661,6 +1694,7 @@ export default function App() {
           setErrorMsg("");
         }}
         onOpenRebalance={() => {
+          if (!allocationVerified) { openVerifiedRebalance(); return; }
           rebalanceReturnToAdd.current = true;
           setShowAddModal(false);
           setShowRebalance(true);
@@ -1778,7 +1812,7 @@ export default function App() {
       <DeferredMount active={showCategoryDetails}>      <CategoryDetailsSheet
         open={showCategoryDetails}
         category={detailsCategory}
-        month={(monthlySummary.start || today()).slice(0, 7)}
+        month={homeMonth}
         accounts={displayAccounts}
         onClose={() => setShowCategoryDetails(false)}
         onOpenAdd={() => {
