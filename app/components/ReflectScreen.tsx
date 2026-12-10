@@ -16,14 +16,14 @@ import { DatePickerTrigger, MonthPicker } from "./DatePicker";
 import { ReflectActivity } from "./ReflectActivity";
 import { ReflectFlowChart } from "./ReflectFlowChart";
 import { LiquidButton } from "./ui/LiquidGlass";
-import { ReflectViewChips } from "./ui/ReflectViewChips";
+import { Tabs } from "@base-ui/react/tabs";
+import { REFLECT_VIEWS, ReflectViewTabs } from "./ui/ReflectViewChips";
 import { ScreenToolbar } from "./ui/ScreenLayout";
 import { SCREEN_HERO_CHART_HEIGHT } from "./ui/hero-tokens";
 import { ScreenHero } from "./ui/ScreenHero";
 import { MASCOT_HERO_SIZE, MascotHero } from "./mascot/MascotHero";
 import { GrainGlow } from "./grain/GrainGlow";
 import { PALETTES } from "./grain/palettes";
-import { motion, useReducedMotion } from "motion/react";
 import { spendingJarItems } from "./mascot/budgetJar";
 
 import { BottomSheet } from "./ui/BottomSheet";
@@ -67,7 +67,6 @@ const monthName = (month: string) => new Date(`${month}-01T12:00:00`).toLocaleDa
 const periodName = ({ start, end }: ReflectPeriod) => !start ? "All time" : start === end ? monthName(start) : `${monthName(start)} – ${monthName(end)}`;
 
 export function ReflectScreen(props: Props) {
-  const reducedMotion = useReducedMotion();
   const [showPeriod, setShowPeriod] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [customPeriod, setCustomPeriod] = useState(props.period);
@@ -159,8 +158,6 @@ export function ReflectScreen(props: Props) {
     </LiquidButton>}
   </ScreenToolbar>;
 
-  const viewControls = <ReflectViewChips value={props.view} onChange={props.onViewChange} />;
-
   const flowTotals = flow[flow.length - 1] ?? { spent: 0, moneyIn: 0 };
   const flowDifference = Math.round((flowTotals.moneyIn - flowTotals.spent) * 100) / 100;
   const activitySummary = flowTotals.spent === 0 && flowTotals.moneyIn === 0
@@ -168,18 +165,13 @@ export function ReflectScreen(props: Props) {
     : flowDifference === 0 ? <Summary>Money in matched spending this period.</Summary>
     : <Summary>{flowDifference > 0 ? "Money in exceeded spending" : "Spending exceeded money in"} by <Fact><Money value={Math.abs(flowDifference)} currency /></Fact> this period.</Summary>;
 
-  const heroVisual = <div className="reflect-hero-visual" data-view={props.view}>
-    {viewControls}
-    <motion.div key={props.view} initial={{ opacity: 0.65 }} animate={{ opacity: 1 }} transition={{ duration: reducedMotion ? 0 : 0.22 }} style={{ width: "100%", height: "100%", display: "grid", placeItems: "center", minWidth: 0 }}>
-    {props.view === "activity"
-      ? <section className="reflect-hero-chart" aria-label="Spending and money in over this period">{props.transactionsLoading
-        ? <SkeletonRegion label="Loading activity chart" style={{ height: SCREEN_HERO_CHART_HEIGHT, display: "grid", gridTemplateRows: "16px 1fr", gap: 16 }}><Skeleton style={{ width: "60%", height: 16, marginInline: "auto" }} /><Skeleton style={{ height: "100%", borderRadius: "var(--radius-control)" }} /></SkeletonRegion>
-        : <ReflectFlowChart points={flow} height={SCREEN_HERO_CHART_HEIGHT} />}</section>
-      : null}
-    </motion.div>
-  </div>;
+  const heroVisual = props.view === "activity" ? <div className="reflect-hero-visual" data-view="activity">
+    <section className="reflect-hero-chart" aria-label="Spending and money in over this period">{props.transactionsLoading
+      ? <SkeletonRegion label="Loading activity chart" style={{ height: SCREEN_HERO_CHART_HEIGHT, display: "grid", gridTemplateRows: "16px 1fr", gap: 16 }}><Skeleton style={{ width: "60%", height: 16, marginInline: "auto" }} /><Skeleton style={{ width: "100%", borderRadius: "var(--radius-control)" }} /></SkeletonRegion>
+      : <ReflectFlowChart points={flow} height={SCREEN_HERO_CHART_HEIGHT} />}</section>
+  </div> : null;
 
-  return <div id="panel-history" className="screen-layout screen-nav-clearance" role="tabpanel" aria-labelledby="tab-history" style={{ display: "grid", gap: 24, minWidth: 0 }}>
+  const panel = <>
     <div className="reflect-desktop-panels">
       <section className="reflect-desktop-overview screen-overview grain-stage" aria-label="Spending breakdown">
         {/* The jar's light fills the hero, as bright as the period kept to its plan (design.md, Light). */}
@@ -207,6 +199,18 @@ export function ReflectScreen(props: Props) {
       {breakdown.inflows.length > 0 && <section aria-label="Positive category inflows"><h2 style={sectionTitleStyle}>More came back than went out</h2><p style={mutedStyle}>Net inflows in these categories are separate from the spending chart.</p><ul style={listStyle}>{breakdown.inflows.map((row, index) => categoryRow(row, index, true))}</ul></section>}
       {breakdown.settled.length > 0 && <section aria-label="Fully offset categories"><h2 style={sectionTitleStyle}>Balanced out</h2><p style={mutedStyle}>Category inflows covered the spending.</p><ul style={listStyle}>{breakdown.settled.map((row, index) => categoryRow(row, index))}</ul></section>}
     </>}
+
+  </>;
+
+  return <div id="panel-history" className="screen-layout screen-nav-clearance" role="tabpanel" aria-labelledby="tab-history" style={{ minWidth: 0 }}>
+    <Tabs.Root className="reflect-view-root" value={props.view} onValueChange={(view) => {
+      if (view === "spending" || view === "activity") props.onViewChange(view);
+    }}>
+      <ReflectViewTabs />
+      {REFLECT_VIEWS.map(([key]) => <Tabs.Panel key={key} value={key} className="reflect-view-panel" keepMounted>
+        {key === props.view && panel}
+      </Tabs.Panel>)}
+    </Tabs.Root>
 
     <BottomSheet open={showOverBudget} onClose={() => setShowOverBudget(false)} label="Over-budget categories" size="compact" contentStyle={sheetContentStyle}>
       <ReflectSheetHeader title="Over-budget categories" onClose={() => setShowOverBudget(false)} />

@@ -1,15 +1,16 @@
 "use client";
 
-const views = [["spending", "Spending"], ["activity", "Activity"]] as const;
-type View = (typeof views)[number][0];
+import { Tabs } from "@base-ui/react/tabs";
 
-export function ReflectViewChips({ value, onChange }: { value: View; onChange: (view: View) => void }) {
+export const REFLECT_VIEWS = [["spending", "Spending"], ["activity", "Activity"]] as const;
+
+/** shadcn/ui's line-tab pattern, with Finance's existing Base UI primitive and tokens. */
+export function ReflectViewTabs() {
   return (
-    <div className="reflect-hero-switch" role="group" aria-label="Reflect view">
-      {views.map(([key, label]) => (
-        <button key={key} type="button" className="reflect-view-chip" aria-pressed={value === key}
-          onClick={() => { if (key !== value) onChange(key); }}>{label}</button>
+    <Tabs.List className="reflect-hero-switch" aria-label="Reflect view" activateOnFocus>
+      {REFLECT_VIEWS.map(([key, label]) => (
+        <Tabs.Tab key={key} value={key} className="reflect-view-tab">{label}</Tabs.Tab>
       ))}
-    </div>
+    </Tabs.List>
   );
 }

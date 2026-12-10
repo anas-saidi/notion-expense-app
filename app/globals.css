@@ -1713,7 +1713,6 @@ textarea.typed-entry-line::placeholder { color: var(--muted); opacity: 1; }
   .app-content .app-header { grid-template-columns: minmax(0, 1fr) auto; }
   .app-header .couple-picker { grid-column: 1; justify-self: start; }
   .app-header .app-header-actions { grid-column: 2; }
-  .screen-layout .reflect-hero-switch { top: -16px; }
 }
 
 .budget-rebalance-control { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex-shrink: 0; border: 1px solid color-mix(in srgb, var(--border) 44%, transparent); border-radius: 50%; padding: 0; background: transparent; color: var(--text2); cursor: pointer; }

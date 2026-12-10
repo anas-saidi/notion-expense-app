@@ -51,6 +51,8 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 
 ## Shared material and controls
 
+- **R18 Reflect follow-up, Dec 10 (verify):** Owner approved fixed underline tabs for Spending and Activity. Preserve the dock, period picker, filters and financial data; verify both tab states, keyboard activation and the iPhone safe area. Confirm production before closing; no change to full R18 status.
+
 - **R03/R04 sheet-material pass, Dec 7**: standardize the visible close action with the Savyy glass material and opacity fallback. Sheet controls, attached pickers, camera, and primary actions stay matte/solid. Preserve decisions, focus, activation, and dismissal; installed iPhone verification remains open.
 
 - **R18 mobile material slice, Dec 7** (Marshmallow, `review/savyy-glisse-finance`): port Savyy's Glisse 1.0.2 optics to the mobile dock and Add control without changing navigation destinations or financial content. This is not full R18 acceptance; keep iPhone PWA visual and touch verification open. The owner confirmed the upgraded material on iPhone and requested a compact, centered icon-only dock; the follow-up aligns that geometry while leaving desktop unchanged. Latest iPhone feedback: include Add in the same centered material as a button, not a tab, and restore compact matte Spending/Activity chips. Follow-up: keep the genuine frosted Glisse capsule but replace the phone dock’s magnifying/drag lens with a constant-size 150ms selection. Disable ledger refraction only for that capsule; keep keyboard, touch, Add, and the opaque fallback.
