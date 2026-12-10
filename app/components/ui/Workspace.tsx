@@ -37,9 +37,9 @@ export function Workspace({ open, onClose, label, children }: { open: boolean; o
     const release = app ? lockModalBackground(app) : null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    // Focus the first control after the enter frame, so the slide isn't interrupted by a scroll.
+    // Focus the dialog, not Close; Tab still reaches the first action.
     const frame = requestAnimationFrame(() => {
-      panel.current?.querySelector<HTMLElement>("[data-autofocus], button, [href], input, select, textarea")?.focus({ preventScroll: true });
+      panel.current?.focus({ preventScroll: true });
     });
     // Escape closes from anywhere while open (focus may be on the page after an input blurs),
     // unless a control inside already used it, e.g. an input cancelling its draft.
@@ -61,6 +61,7 @@ export function Workspace({ open, onClose, label, children }: { open: boolean; o
         ref={panel}
         className="workspace-panel"
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-label={label}
       >

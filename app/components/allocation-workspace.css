@@ -1,50 +1,52 @@
-/*
- * Rebalance as a workspace (AllocationFlow workspace): the mascot and To assign sit in a room lit by
- * the number's mood; the categories sit on a solid content sheet below; slider and Apply stay in the
- * thumb zone. Desktop: the room is the left pane, the category rows the right, a footer bar across.
- */
-.ws-alloc { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; min-height: 0; background: var(--bg); }
+/* Rebalance: a plain task header, followed by one scrolling editing surface. */
+.ws-alloc { display:grid; grid-template-rows:auto minmax(0,1fr) auto; height:100%; min-height:0; background:var(--surface); }
+.ws-head { min-width:0; padding:env(safe-area-inset-top,0px) var(--space-4) 0; }
+.ws-head .sheet-header { padding:12px 4px 0 !important; }
+.ws-balance { display:grid; gap:4px; padding:var(--space-3) 4px; }
+.ws-context { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; color:var(--muted); font-size:var(--type-label); }
+.ws-context strong { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
+.ws-context strong[data-danger] { color:var(--danger); }
+.ws-balance .rebalance-short { text-align:start; }
 
-.workspace .ws-alloc .ws-room.grain-stage { position: relative; isolation: isolate; overflow: hidden; padding: env(safe-area-inset-top, 0px) var(--space-4) 48px; }
-.workspace .ws-room.grain-stage > * { transform: none; will-change: auto; }
-.ws-room .sheet-header { padding: 12px 4px 0 !important; }
-.ws-balance { display: grid; justify-items: center; margin-top: 12px; }
-
-/* The room inside its own surface: no lift behind the app header, no full bleed, no sheet edge. */
-.grain-glow[data-direction="room"][data-contained] {
-  inset: 0; top: 0; right: 0; bottom: 0; left: 0;
-  --room-centre: 170px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 70%, rgba(0,0,0,.4) 90%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0, #000 70%, rgba(0,0,0,.4) 90%, transparent 100%);
-}
-
-/* The content sheet rises over the bottom of the room, as on the main screens. */
 .ws-main {
-  position: relative; z-index: 3; margin-top: calc(-1 * var(--space-8)); min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  display: grid; align-content: start; gap: 12px; padding: 16px 16px 12px;
-  background: var(--bg); border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  box-shadow: var(--elevation-sheet);
+  min-height:0; min-width:0; overflow:auto; overscroll-behavior:contain;
+  display:grid; align-content:start; gap:var(--space-3); padding:var(--space-3) var(--space-4);
 }
-.ws-footer { position: relative; z-index: 3; background: var(--bg); }
-.ws-footer .sheet-footer { background: var(--bg) !important; }
+.ws-amount-canvas { display:grid; gap:var(--space-2); min-width:0; }
+.ws-amount-editor { position:relative; display:grid; place-items:center; min-width:0; }
+.ws-amount-display {
+  grid-area:1/1; display:inline-flex; align-items:baseline; gap:4px; white-space:nowrap;
+  pointer-events:none; z-index:1;
+}
+.ws-amount-digits, .ws-amount-input {
+  font-family:var(--font-body); font-size:clamp(2rem,11vw,3.5rem); line-height:1.25;
+  font-weight:500; font-variant-numeric:tabular-nums; letter-spacing:-.022em; color:var(--text);
+}
+.ws-amount-digits[data-danger], .ws-amount-input[data-danger] { color:var(--danger); }
+.ws-amount-input {
+  grid-area:1/1; width:100%; min-width:0; min-height:68px; padding:0; margin:0;
+  border:0; background:transparent; text-align:center; border-radius:var(--radius-control);
+}
+.ws-amount-input[data-overlay] { color:transparent; caret-color:transparent; }
+.ws-amount-input:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }
+.ws-footer { background:var(--surface); }
 
-/* Desktop: two panes and a footer bar, in a panel beside the sidebar (the app's navigation stays in view). */
-@media (min-width: 900px) {
-  .ws-alloc { grid-template-columns: minmax(320px, 40%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-  .workspace .ws-alloc .ws-room.grain-stage { grid-column: 1; grid-row: 1; padding: 24px 24px 32px; display: flex; flex-direction: column; }
-  .ws-room .sheet-header { padding: 0 !important; }
-  /* The mascot and number sit in the middle of the room, and the light is centred on the mascot. */
-  .ws-balance { margin-block: auto; padding-bottom: 24px; }
-  .grain-glow[data-direction="room"][data-contained] { --room-centre: calc(50% - 40px); }
-  .ws-main { grid-column: 2; grid-row: 1; margin-top: 0; border-radius: 0; box-shadow: none; padding: 24px 32px; border-left: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }
-  .ws-footer { grid-column: 1 / -1; grid-row: 2; display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 12px 24px; border-top: 1px solid color-mix(in srgb, var(--border) 50%, transparent); }
-  /* The footer's parts join the bar: slider on the left, then Cancel, then Apply. */
-  .ws-footer .sheet-footer { display: contents !important; }
-  /* The slider lives under the category list on desktop. */
-  .ws-footer .sheet-footer > div:first-child { display: none; }
-  .ws-footer .sheet-footer > [role="alert"], .ws-footer .sheet-footer > [role="status"] { order: 1; }
-  .ws-cancel { order: 2; }
-  .ws-footer .ws-apply { order: 3; width: auto; min-width: 160px; }
+/* Phone: one scroll flow, with Apply immediately after the editor. */
+@media (max-width:899px) {
+  .ws-alloc { grid-template-rows:auto auto auto; align-content:start; overflow:auto; overscroll-behavior:contain; }
+  .ws-main { overflow:visible; padding-bottom:0; }
+}
+
+/* Desktop keeps the wide editor and editable category rows. */
+@media (min-width:900px) {
+  .ws-alloc { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; }
+  .ws-head { padding:16px 28px 0; }
+  .ws-main { padding:12px 32px; }
+  .ws-footer { display:flex; align-items:center; justify-content:flex-end; gap:12px; padding:12px 24px; }
+  .ws-footer .sheet-footer { display:contents !important; }
+  .ws-footer .sheet-footer > [role="alert"], .ws-footer .sheet-footer > [role="status"] { order:1; }
+  .ws-cancel { order:2; }
+  .ws-footer .ws-apply { order:3; width:auto; min-width:160px; }
 }
 
 /* Desktop rows: one per category, amount typed inline. */

@@ -158,7 +158,6 @@ export function RebalanceSheet({
   const [allocations, setAllocations] = useState<Record<string, number>>({});
   const [usedSuggestion, setUsedSuggestion] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
-  const [thinking, setThinking] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -306,8 +305,6 @@ export function RebalanceSheet({
   return (
     <AllocationFlow
       jarScope={budgetScope}
-      jarShowsAssigned
-      jarSignal={thinking ? { kind: "thinking", label: "Finding moves" } : null}
       open={open}
       selectedMonth={homeMonth}
       onCancel={onClose}
@@ -316,7 +313,7 @@ export function RebalanceSheet({
       poolOverride={poolForGroup}
       poolLabel={poolLabel}
       title="Rebalance"
-      balancedNote={shortfall && shortfall.amount >= 0.5 ? <Summary className="rebalance-short">Still <Fact tone="danger" onClick={shortfall.onOpen} label={`${fmt(Math.ceil(shortfall.amount - 0.005))} MAD short outside this pool. Open what fixes it.`}>{fmt(Math.ceil(shortfall.amount - 0.005))} short</Fact></Summary> : undefined}
+      balancedNote={shortfall && shortfall.amount >= 0.5 ? <Summary className="rebalance-short"><Fact tone="danger" onClick={shortfall.onOpen} label={`Review overall shortfall of ${fmt(Math.ceil(shortfall.amount - 0.005))} MAD`}>{fmt(Math.ceil(shortfall.amount - 0.005))} MAD short overall</Fact></Summary> : undefined}
       saveButtonLabel="Apply"
       readOnly={isReadOnly}
       readOnlyBanner={readOnlyBanner}
@@ -324,7 +321,7 @@ export function RebalanceSheet({
       editorHidden={assistantOpen}
       flowPreview={<>{!isReadOnly && open && <>
         <Button variant="quiet" size="compact" style={assistantToggleStyle} aria-expanded={assistantOpen} onClick={() => setAssistantOpen(value => !value)}>{assistantOpen ? "Edit by hand" : "Suggest moves"}</Button>
-        {assistantOpen && <ReallocationAssistant scope={budgetScope} month={homeMonth} onBusyChange={setThinking}
+        {assistantOpen && <ReallocationAssistant scope={budgetScope} month={homeMonth}
           suggestions={rebalanceSuggestions({ categories: visibleItems.map(item => ({ id: item.id, name: catById.get(item.id)!.name, available: item.original })), bills: dueBills, today: today(), formatAmount: fmt })}
           categories={visibleItems.map(item => ({ id: item.id, name: catById.get(item.id)!.name, available: item.original, reserved: billHolds.get(item.id.replace(/-/g, "").toLowerCase()) ?? 0 }))}
           onUse={suggestion => {
@@ -489,4 +486,4 @@ const flowMoreStyle: CSSProperties = {
   textAlign: "center",
 };
 
-const assistantToggleStyle: CSSProperties = { justifySelf: "center" };
+const assistantToggleStyle: CSSProperties = { justifySelf: "start" };

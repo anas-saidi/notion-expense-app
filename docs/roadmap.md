@@ -39,6 +39,8 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 
 - Dec 10 iPhone follow-up (preview only): Contributions now follows one amount and one action; payment details house line items and agreement editing. Shortfall puts resolution before the calculation. Both mobile sheets fit their collapsed content, preserve their existing data/transfer flow, and use the approved matte content and glass close button. Sample Chrome: 390px light and 320px dark, disclosure keyboard controls, partner retained across months, and focus returned from transfer. Private physical iPhone review and production approval remain open.
 
+- Rebalance follow-up: use the simple title/close treatment and a flat scope/pool summary. Keep the editable amount and slider in the same scrolling region, with Apply directly below on phones, not pinned away from its controls. This is a local candidate; other screens and financial behavior are unchanged.
+
 ## Core access and capture
 
 | ID | Pri | State | Outcome and acceptance | Start points | Source |
