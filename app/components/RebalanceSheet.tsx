@@ -13,6 +13,7 @@ import { Fact, Summary } from "./ui/Summary";
 import { CategoryIcon } from "./ui/CategoryIcon";
 import { Banner } from "./ui/Banner";
 import { Button } from "./ui/Button";
+import type { JointRebalanceImpact } from "../../lib/rebalance-impact";
 import type { PlanningAllocationItem } from "./app-types";
 
 type RebalanceSheetProps = {
@@ -32,6 +33,7 @@ type RebalanceSheetProps = {
   /** The scope is short outside this pool (over-assigned savings, advances owed back): never call that balanced. */
   shortfall?: { amount: number; onOpen?: () => void };
   jointUnassigned?: number;
+  estimateJointRebalance?: (releases: number[], topUp: number) => JointRebalanceImpact | null;
 };
 
 type MonthContext = "past" | "current" | "future";
@@ -116,6 +118,7 @@ export function RebalanceSheet({
   readyToAssignByScope,
   jointUnassigned = 0,
   shortfall,
+  estimateJointRebalance,
   dueBills = [],
 }: RebalanceSheetProps) {
   const monthCtx = useMemo(() => getMonthContext(homeMonth), [homeMonth]);
@@ -241,6 +244,35 @@ export function RebalanceSheet({
     [allItems, allocations],
   );
 
+  const hasJointChanges = budgetScope === "joint" && (liveReleases.length > 0 || liveTopUps.length > 0 || liveTransfers.length > 0);
+  const jointImpact = useMemo(() => hasJointChanges && estimateJointRebalance
+    ? estimateJointRebalance(liveReleases.map(r => r.amount), liveTopUps.reduce((sum, t) => sum + t.amount, 0))
+    : null, [hasJointChanges, estimateJointRebalance, liveReleases, liveTopUps]);
+  const showShort = (amount: number) => Math.ceil(amount - 0.005);
+  const impactDetail = jointImpact
+    ? [
+        jointImpact.lessDue > 0 && `${fmt(jointImpact.lessDue)} MAD less due in contributions`,
+        jointImpact.extraReserve > 0 && `${fmt(jointImpact.extraReserve)} MAD more set aside for repayments`,
+        jointImpact.extraReserve < 0 && `${fmt(-jointImpact.extraReserve)} MAD less set aside for repayments`,
+      ].filter(Boolean).join(" and ")
+    : "";
+  const confirmation = jointImpact ? {
+    title: showShort(jointImpact.afterShort) > 0
+      ? showShort(jointImpact.beforeShort) === showShort(jointImpact.afterShort)
+        ? `Shortfall stays at ${fmt(showShort(jointImpact.afterShort))} MAD`
+        : `After rebalance: ${fmt(showShort(jointImpact.afterShort))} MAD short`
+      : "After rebalance: no joint shortfall",
+    detail: impactDetail ? <>{fmt(jointImpact.released)} MAD comes out of jars, but there’s {impactDetail}.</>
+      : liveReleases.length === 0 && liveTopUps.length === 0
+        ? "Moving money between joint jars doesn’t add money to Joined."
+        : "Estimate based on the current plan and contributions.",
+  } : hasJointChanges ? {
+    title: "Joint shortfall not estimated",
+    detail: liveReleases.length > 0
+      ? "Reducing joint jars can lower contributions and increase repayments. It may not reduce the shortfall."
+      : "Check the joint shortfall after saving.",
+  } : undefined;
+
   type FlowRow = { key: string; fromLabel: string; fromIcon: string | null; toLabel: string; toIcon: string | null; amount: number };
 
   const flowRows = useMemo<FlowRow[]>(() => {
@@ -315,6 +347,8 @@ export function RebalanceSheet({
       title="Rebalance"
       balancedNote={shortfall && shortfall.amount >= 0.5 ? <Summary className="rebalance-short"><Fact tone="danger" onClick={shortfall.onOpen} label={`Review overall shortfall of ${fmt(Math.ceil(shortfall.amount - 0.005))} MAD`}>{fmt(Math.ceil(shortfall.amount - 0.005))} MAD short overall</Fact></Summary> : undefined}
       saveButtonLabel="Apply"
+      confirmation={confirmation}
+      unassignedLabel={budgetScope === "joint" && liveReleases.length > 0 ? "Unassigned in draft" : undefined}
       readOnly={isReadOnly}
       readOnlyBanner={readOnlyBanner}
       // One way to move money at a time: the prompt replaces the editor, and Use moves brings it back loaded.

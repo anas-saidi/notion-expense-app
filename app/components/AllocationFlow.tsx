@@ -40,6 +40,8 @@ type AllocationFlowProps = {
   readOnly?: boolean;
   readOnlyBanner?: ReactNode;
   flowPreview?: ReactNode;
+  confirmation?: { title: string; detail: ReactNode };
+  unassignedLabel?: string;
   /** Hide the category pills, amount and slider (e.g. while Suggest moves is open): one way to move money at a time. */
   editorHidden?: boolean;
   title?: string;
@@ -77,6 +79,8 @@ export function AllocationFlow({
   readOnly = false,
   readOnlyBanner,
   flowPreview,
+  confirmation,
+  unassignedLabel = "Unassigned",
   editorHidden = false,
   title = "Rebalance",
   balancedNote,
@@ -191,7 +195,7 @@ export function AllocationFlow({
     <section className="ws-balance" aria-label="Allocation pool">
       <div className="ws-context">
         <span>{scopeLabel}</span>
-        <span>{readOnly ? poolLabel : isOver ? "Over-assigned" : "Unassigned"} <strong data-danger={isOver || undefined}><Money value={readOnly ? availablePool : Math.abs(Math.round(leftToAssign))} currency /></strong></span>
+        <span>{readOnly ? poolLabel : isOver ? "Over-assigned" : unassignedLabel} <strong data-danger={isOver || undefined}><Money value={readOnly ? availablePool : Math.abs(Math.round(leftToAssign))} currency /></strong></span>
       </div>
       {isBalanced && balancedNote}
     </section>
@@ -284,10 +288,10 @@ export function AllocationFlow({
               tone="neutral"
               role="status"
               compact
-              title="Apply this rebalance?"
+              title={confirmation?.title ?? "Apply this rebalance?"}
               action={<Button variant="secondary" size="compact" onClick={() => setConfirming(false)}>Back</Button>}
             >
-              {isBalanced ? "All available money stays assigned." : <><Money value={Math.abs(Math.round(leftToAssign))} currency /> will remain unassigned.</>}
+              {confirmation?.detail ?? (isBalanced ? "All available money stays assigned." : <><Money value={Math.abs(Math.round(leftToAssign))} currency /> will remain unassigned.</>)}
             </Banner>
           )}
           <Button variant="primary" block className="ws-apply" onClick={() => confirming ? savePlan() : setConfirming(true)} disabled={!canSave}>
@@ -339,7 +343,7 @@ export function AllocationFlow({
     </section>
   );
   return (
-    <Workspace open={open} onClose={close} label={title}>
+    <Workspace open={open} onClose={close} label={title} compact>
       <div className="ws-alloc" data-wide={wide || undefined}>
         <div className="ws-head">
           {headerEl}

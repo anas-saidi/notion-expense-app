@@ -14,7 +14,7 @@ const EXIT_MS = 200;
  * fading and scaling in from 0.98. A dialog: the app behind is inert, focus moves in and comes back
  * on close, and Escape closes unless a control inside already used it (an input cancelling a draft).
  */
-export function Workspace({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
+export function Workspace({ open, onClose, label, children, compact = false }: { open: boolean; onClose: () => void; label: string; children: ReactNode; compact?: boolean }) {
   const [mounted, setMounted] = useState(open);
   const [leaving, setLeaving] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
@@ -56,7 +56,7 @@ export function Workspace({ open, onClose, label, children }: { open: boolean; o
 
   if (!mounted || typeof document === "undefined") return null;
   return createPortal(
-    <div className="workspace" data-leaving={leaving || undefined}>
+    <div className="workspace" data-compact={compact || undefined} data-leaving={leaving || undefined}>
       <div
         ref={panel}
         className="workspace-panel"

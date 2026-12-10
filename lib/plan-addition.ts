@@ -57,6 +57,15 @@ export async function addToPlan(input: PlanAdditionInput, deps: PlanAdditionDepe
   } catch (error) { throw Object.assign(error instanceof Error ? error : new Error("Could not finish the plan addition."), { pending: true }); }
 }
 
+/** Keep the estimate and the saved release on the same per-release rounding rules. */
+export function planReleaseTargets(targets: PartnerAmounts, shares: PartnerAmounts, amount: number): PartnerAmounts {
+  const cut = planAdditionAmounts(amount, shares);
+  return {
+    anas: Math.max(0, Math.round((targets.anas - cut.anas) * 100) / 100),
+    salma: Math.max(0, Math.round((targets.salma - cut.salma) * 100) / 100),
+  };
+}
+
 export type PlanReleaseInput = { fundId: string; month: string; categoryId: string; amount: number };
 export interface PlanReleaseDependencies {
   load(): Promise<ContributionAgreement | undefined>;
@@ -73,8 +82,7 @@ export async function releaseFromPlan(input: PlanReleaseInput, deps: PlanRelease
     const current = await deps.load();
     if (!current) return null;
     if (current.planAdditions?.[key]) return current;
-    const cut = planAdditionAmounts(input.amount, current.shares);
-    const targets = { anas: Math.max(0, Math.round((current.targets.anas - cut.anas) * 100) / 100), salma: Math.max(0, Math.round((current.targets.salma - cut.salma) * 100) / 100) };
+    const targets = planReleaseTargets(current.targets, current.shares, input.amount);
     const release: PlanAddition = { categoryId: input.categoryId, amount: -input.amount, shares: current.shares, state: "completed" };
     const saved = await deps.save(current, targets, { ...current.planAdditions, [key]: release });
     if (saved) return saved;

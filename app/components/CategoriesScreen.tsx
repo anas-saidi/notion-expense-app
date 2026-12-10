@@ -323,7 +323,7 @@ export function CategoriesScreen({
                 </ScreenChip>
               )}
               </div>
-              <LiquidButton type="button" className="app-top-action budget-rebalance-control" onClick={onOpenRebalance} disabled={!allocationReady} aria-label="Rebalance budget" title="Rebalance budget" style={topActionStyle}><ShuffleIcon size={20} aria-hidden="true" /></LiquidButton>
+              <LiquidButton type="button" className="app-top-action budget-rebalance-control" onClick={onOpenRebalance} aria-label="Rebalance budget" title="Rebalance budget" style={topActionStyle}><ShuffleIcon size={20} aria-hidden="true" /></LiquidButton>
             </ScreenToolbar>
             </div>
             {showWhyShort && shortBy > 0 && !savingsGap && shortfallParts && <ShortfallBreakdown open onClose={() => setShowWhyShort(false)} restoreFocusTo={restoreShortfallFocus} month={homeMonth} amount={shortBy} parts={shortfallParts} fixes={[{ label: jointBudget ? "Review joint jars" : "Review your jars", kind:"jars", onClick:reviewJars }, ...shortfallFixes]} />}

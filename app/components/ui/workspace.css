@@ -26,3 +26,16 @@
 @media (prefers-reduced-motion: reduce) {
   .workspace-panel, .workspace[data-leaving] .workspace-panel { transform: none; transition: none; }
 }
+
+.workspace-pending { padding:16px 20px max(20px, env(safe-area-inset-bottom)); display:grid; gap:14px; align-content:start; background:var(--surface); }
+.workspace-pending-header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.workspace-pending h2 { margin:0; font:600 20px/28px var(--font-body); }
+.workspace-pending p { margin:0; color:var(--muted); }
+@media (max-width:899px) {
+  .workspace[data-compact] { background:color-mix(in srgb, var(--text) 28%, transparent); }
+  .workspace[data-compact] .workspace-panel {
+    inset:auto 0 0; max-height:calc(100dvh - env(safe-area-inset-top, 0px) - 12px);
+    border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;
+    overflow:hidden; background:var(--surface);
+  }
+}

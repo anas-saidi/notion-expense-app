@@ -2,7 +2,7 @@
 import { screenIsLoading } from "../lib/screen-loading";
 import { runwayWindow } from "./components/category-runway";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import { fetchApiJson, fetchMonthlyData, monthlyDataUrl, readSavedApiJson, fetchHistoryData, historyReadUrls, invalidateFinancialReads, restartFinancialReads, loadHomeData, type MonthlyData } from "@/lib/app-data";
 import { getPlanningMonth, getNextMonth, type PlanningFund } from "@/lib/planning-month";
@@ -31,7 +31,8 @@ const CategoryManageSheet = dynamic(() => import("./components/CategoryManageShe
 const SavingsWithdrawSheet = dynamic(() => import("./components/SavingsWithdrawSheet").then(m => m.SavingsWithdrawSheet));
 const ManageScreen = dynamic(() => import("./components/ManageScreen").then(m => m.ManageScreen));
 const AccountDetailsSheet = dynamic(() => import("./components/AccountDetailsSheet").then(m => m.AccountDetailsSheet));
-const RebalanceSheet = dynamic(() => import("./components/RebalanceSheet").then(m => m.RebalanceSheet));
+const RebalanceSheet = lazy(() => import("./components/RebalanceSheet").then(m => ({ default: m.RebalanceSheet })));
+import { RebalancePending, rebalanceGate } from "./components/RebalancePending";
 import { calculateMonthPlanCapacity, getPlanningSplit, planCost, type PlanAmounts } from "./components/month-plan-capacity";
 const MonthPlanSheet = dynamic(() => import("./components/MonthPlanSheet").then(m => m.MonthPlanSheet));
 const SavedPlanReceiptSheet = dynamic(() => import("./components/MonthPlanReceipt").then(m => m.SavedPlanReceiptSheet));
@@ -42,6 +43,7 @@ import { couplePlanOverview, type CouplePlanOverview } from "./components/couple
 import { overviewOwner, readHomeOverview, saveHomeOverview } from "@/lib/saved-home-overview";
 import { calculateContributionStatus, contributionDue } from "./components/contribution-utils";
 import { ContributionDetails, ContributionEntry } from "./components/ContributionDetails";
+import { projectJointRebalance } from "../lib/rebalance-impact";
 import { contributionLedger, contributionLeft as contributionLeftFor, money as contributionMoney } from "../lib/contribution-agreements";
 import { fmt, scopeFromAccountLabel, withDisplayNames } from "./components/app-utils";
 import { refreshZakatAfterPayment } from "./components/zakat-status";
@@ -1082,14 +1084,20 @@ export default function App() {
   const currentSummaryReady = monthlySummary.start === monthBounds(`${homeMonth}-01`).start;
   const spendingLoading = loading || (!monthError && !earlySpending && (monthLoading || !currentSummaryReady));
   const spendingError = !earlySpending && monthError;
-  const allocationVerified = !loading && !monthLoading && !monthError && currentSummaryReady && !monthlySummary.contributionError;
-  const openVerifiedRebalance = () => {
-    if (!allocationVerified) {
-      showToast("Rebalance needs verified contribution balances.", 3500);
-      return;
+  const rebalanceStatus = rebalanceGate({
+    loading: loading || monthLoading,
+    monthMatches: currentSummaryReady,
+    error: monthError || !!monthlySummary.contributionError,
+  });
+  const openVerifiedRebalance = () => setShowRebalance(true);
+  function closeRebalance() {
+    setShowRebalance(false);
+    if (rebalanceReturnToAdd.current) {
+      rebalanceReturnToAdd.current = false;
+      setAddInForm(true);
+      setShowAddModal(true);
     }
-    setShowRebalance(true);
-  };
+  }
 
   const categoryAvailableByScope = useMemo<Record<BudgetScope, number>>(() => {
     if (isPastMonth(homeMonth)) return { joint: 0, anas: 0, salma: 0 };
@@ -1222,6 +1230,16 @@ export default function App() {
     parts: shortfallBreakdown(budgetScope, accounts, contribStatus ? { anas: contributionDue(contribStatus, "anas"), salma: contributionDue(contribStatus, "salma") } : undefined, budgetScope === "joint" ? advanceReserve : 0),
   }), [assignBalanceByScope, budgetScope, accounts, contribStatus, advanceReserve]);
   const settledShortfall = useSettled(shortfallNow, shortfallSettling);
+  const estimateJointRebalance = useCallback((releases: number[], topUp: number) => {
+    if (homeMonth !== calendarMonth || monthlySummary.start.slice(0, 7) !== homeMonth ||
+        !contribStatus?.agreement || !monthlySummary.contributionAgreements || !currentAdvances ||
+        !readsAgree || shortfallSettling || secondaryLoading || monthLoading || monthError) return null;
+    return projectJointRebalance({
+      balance: assignBalanceByScope.joint, releases, topUp, agreements: monthlySummary.contributionAgreements,
+      month: homeMonth, accounts, categories: debtCategories, transactions: jointDebtTransactions, advanceReserve,
+    });
+  }, [homeMonth, calendarMonth, monthlySummary, contribStatus, currentAdvances, readsAgree, shortfallSettling,
+    secondaryLoading, monthLoading, monthError, assignBalanceByScope.joint, accounts, debtCategories, jointDebtTransactions, advanceReserve]);
   // A live cash gap must not link to next month's planner. Open the current contribution ledger
   // or a real transfer form; never silently submit money or increase the agreed contribution.
   const joinedForShortfall = accounts.find(a => !isSavingsAccount(a) && scopeFromAccountLabel(a.label) === "joint");
@@ -1741,7 +1759,6 @@ export default function App() {
           setErrorMsg("");
         }}
         onOpenRebalance={() => {
-          if (!allocationVerified) { openVerifiedRebalance(); return; }
           rebalanceReturnToAdd.current = true;
           setShowAddModal(false);
           setShowRebalance(true);
@@ -1960,13 +1977,21 @@ export default function App() {
         }}
       /></DeferredMount>
 
-      <DeferredMount active={showRebalance}>      <RebalanceSheet
-        open={showRebalance}
-        shortfall={settledShortfall && settledShortfall.balance[budgetScope] < -0.5 ? { amount: -settledShortfall.balance[budgetScope], onOpen: shortfallAction ? () => { setShowRebalance(false); shortfallAction.onClick(); } : undefined } : undefined}
-        onClose={() => {
-          setShowRebalance(false);
-          rebalanceReturnToAdd.current = false;
+      {showRebalance && rebalanceStatus !== "ready" && <RebalancePending
+        failed={rebalanceStatus === "retry"}
+        onClose={closeRebalance}
+        onRetry={() => {
+          setMonthLoading(true);
+          restartFinancialReads(url => url.startsWith("/api/monthly-summary"));
+          void fetchMonthlySummary(homeMonth).catch(() => {});
         }}
+      />}
+      <DeferredMount active={showRebalance && rebalanceStatus === "ready"}>
+        <Suspense fallback={showRebalance && <RebalancePending onClose={closeRebalance} />}>
+          <RebalanceSheet
+        open={showRebalance && rebalanceStatus === "ready"}
+        shortfall={settledShortfall && settledShortfall.balance[budgetScope] < -0.5 ? { amount: -settledShortfall.balance[budgetScope], onOpen: shortfallAction ? () => { setShowRebalance(false); shortfallAction.onClick(); } : undefined } : undefined}
+        onClose={closeRebalance}
         categories={categories}
         accounts={accounts}
         homeMonth={homeMonth}
@@ -1974,6 +1999,7 @@ export default function App() {
         budgetScope={budgetScope}
         readyToAssignByScope={readyToAssignByScope}
         jointUnassigned={jointUnassigned}
+        estimateJointRebalance={estimateJointRebalance}
         dueBills={dueBills}
         onSuccess={() => {
           refreshBudgetData("Rebalance applied");
@@ -1984,7 +2010,9 @@ export default function App() {
             setShowAddModal(true);
           }
         }}
-      /></DeferredMount>
+      />
+        </Suspense>
+      </DeferredMount>
 
       {draftOffer && !showAddModal && (
         <div role="dialog" aria-modal="true" aria-label="Restore expense draft" className="draft-restore-overlay">

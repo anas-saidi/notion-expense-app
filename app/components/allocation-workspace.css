@@ -31,10 +31,14 @@
 .ws-amount-input:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }
 .ws-footer { background:var(--surface); }
 
-/* Phone: one scroll flow, with Apply immediately after the editor. */
+/* Mobile sheet: content sizes the panel; only the body scrolls if space runs out.
+   Apply belongs to the final action area, never to the slider's scroll flow. */
 @media (max-width:899px) {
-  .ws-alloc { grid-template-rows:auto auto auto; align-content:start; overflow:auto; overscroll-behavior:contain; }
-  .ws-main { overflow:visible; padding-bottom:0; }
+  .ws-alloc { height:auto; grid-template-rows:auto minmax(0,1fr) auto; }
+  .ws-head { padding-top:var(--space-1); }
+  .ws-main { padding-bottom:var(--space-2); }
+  .ws-footer { flex:none; }
+  .ws-footer .sheet-footer { padding-top:var(--space-2); }
 }
 
 /* Desktop keeps the wide editor and editable category rows. */
