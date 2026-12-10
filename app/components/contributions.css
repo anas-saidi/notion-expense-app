@@ -25,54 +25,28 @@
 
 
 
-/* What's left, then where what's already in went. */
-.contribution-left { display:grid; justify-items:center; gap:4px; padding:8px 0; text-align:center; }
-.contribution-left > span { font-size:13px; color:var(--muted); }
-.contribution-left > strong { font-family:var(--font-body); font-size:34px; line-height:40px; font-weight:500; font-variant-numeric:tabular-nums; }
-.contribution-left > .contribution-due { color:var(--danger); }
-.contribution-in { display:grid; gap:8px; }
-.contribution-in h3 { display:flex; justify-content:space-between; gap:16px; font-variant-numeric:tabular-nums; }
-.contribution-in ul { display:grid; margin:0; padding:0; list-style:none; }
-.contribution-in li { display:grid; grid-template-columns:24px minmax(0,1fr) auto; align-items:center; gap:12px; min-height:44px; font-size:15px; font-variant-numeric:tabular-nums; }
-.contribution-in-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text2); }
-.contribution-advance { display:flex; flex-wrap:wrap; align-items:center; gap:12px; font-size:13px; color:var(--text2); }
-.contribution-advance > span { margin-right:auto; font-variant-numeric:tabular-nums; }
-.contribution-in > .contribution-note { margin:0; }
-.contribution-left .contribution-agreement { margin:0; display:grid; justify-items:center; }
-.contribution-left .contribution-advance { justify-content:center; margin-top:8px; }
-.contribution-left .contribution-advance > span { margin-right:0; }
-.contribution-summary { margin:4px 0 0; text-align:center; }
-.contribution-in-icon { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--surface2); color:var(--text2); }
-.contribution-in li.contribution-in-group { display:block; min-height:0; padding:12px 0 4px; font-size:12px; color:var(--muted); }
-.contribution-left .contribution-agreement { width:100%; }
-
-/* Reveal: the row grows open (accordion, the one place height is fair game) while the content fades and settles.
-   Opening takes --motion-standard; closing is quicker (--motion-fast) because the system is just responding. */
-.contribution-reveal { display:grid; grid-template-rows:0fr; transition:grid-template-rows var(--motion-fast) var(--ease-standard); }
-.contribution-reveal[data-open] { grid-template-rows:1fr; transition-duration:var(--motion-standard); }
-.contribution-reveal-inner { min-height:0; overflow:hidden; opacity:0; transform:translateY(-4px); transition:opacity var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard); }
-.contribution-reveal[data-open] > .contribution-reveal-inner { opacity:1; transform:none; transition-duration:var(--motion-standard); }
-/* A new month's figures fade in instead of popping in after the skeleton. */
-.contribution-left, .contribution-in { transition:opacity var(--motion-standard) var(--ease-standard); }
-@starting-style { .contribution-left, .contribution-in { opacity:0; } }
-@media (prefers-reduced-motion: reduce) {
-  .contribution-reveal, .contribution-reveal[data-open] { transition:none; }
-  .contribution-reveal-inner { transform:none; }
-}
-
-
-/* One small control names each wallet; no second pair of hero mascots. */
+/* Amount first, one action, details on demand. */
 .contribution-sheet { gap:16px; }
-.contribution-toolbar { flex-wrap:wrap; align-items:center; gap:8px 16px; }
-.contribution-left { justify-items:start; gap:4px; padding:4px 0 0; text-align:start; }
-.contribution-left > strong { font-size:clamp(34px,10vw,48px); line-height:1.12; }
-.contribution-left .contribution-agreement { justify-items:start; }
-.contribution-left .contribution-advance { justify-content:flex-start; }
-.contribution-paid { margin:4px 0 0; color:var(--text2); font-size:var(--type-label); line-height:1.4; }
-.contribution-paid strong { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
-.contribution-left > button { min-height:44px; }
-.contribution-left > .contribution-reveal { width:100%; }
-
-.contribution-primary-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
-/* Closed editor contents should neither paint nor participate in layout/selection. */
-.contribution-reveal:not([data-open]) .contribution-reveal-inner { visibility:hidden; }
+.contribution-toolbar { flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0 16px; }
+.contribution-partners { display:flex; flex-wrap:wrap; gap:12px; }
+.contribution-partners > [aria-pressed="true"] { color:var(--text); font-weight:600; text-decoration:underline; text-underline-offset:5px; }
+.contribution-left { display:grid; justify-items:start; gap:4px; }
+.contribution-left > span { color:var(--text2); font-size:var(--type-label); }
+.contribution-left > strong {
+  font-family:var(--font-body); font-size:clamp(34px,10vw,48px); line-height:1.12;
+  font-weight:500; font-variant-numeric:tabular-nums;
+}
+.contribution-left > strong:not(.contribution-due) { font-size:var(--type-title, 22px); }
+.contribution-left > .contribution-due { color:var(--text); }
+.contribution-paid { margin:6px 0 0; color:var(--muted); font-size:var(--type-label); line-height:1.4; font-variant-numeric:tabular-nums; }
+.contribution-left > .ui-button { margin-top:12px; }
+.contribution-in ul { display:grid; margin:0; padding:0; list-style:none; }
+.contribution-in li {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+  gap:8px; min-height:40px; font-size:var(--type-label); font-variant-numeric:tabular-nums;
+}
+.contribution-in li.contribution-direct-row { grid-template-columns:20px minmax(0,1fr) auto; }
+.contribution-in-name { color:var(--text2); overflow-wrap:anywhere; }
+.contribution-in li.contribution-in-group { display:block; min-height:0; padding:8px 0 4px; font-size:var(--type-caption, 12px); color:var(--muted); }
+.contribution-advance { display:flex; flex-wrap:wrap; align-items:center; gap:8px; width:100%; margin-top:8px; font-size:var(--type-label); color:var(--text2); }
+.contribution-advance > span { margin-inline-end:auto; font-variant-numeric:tabular-nums; }

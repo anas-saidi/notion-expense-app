@@ -326,7 +326,7 @@ export function CategoriesScreen({
               <LiquidButton type="button" className="app-top-action budget-rebalance-control" onClick={onOpenRebalance} disabled={!allocationReady} aria-label="Rebalance budget" title="Rebalance budget" style={topActionStyle}><ShuffleIcon size={20} aria-hidden="true" /></LiquidButton>
             </ScreenToolbar>
             </div>
-            {showWhyShort && shortBy > 0 && !savingsGap && shortfallParts && <ShortfallBreakdown open onClose={() => setShowWhyShort(false)} restoreFocusTo={restoreShortfallFocus} month={homeMonth} amount={shortBy} parts={shortfallParts} fixes={[...shortfallFixes, { label: jointBudget ? "Review joint jars" : "Review your jars", detail:"See where money is assigned.", onClick:reviewJars }]} />}
+            {showWhyShort && shortBy > 0 && !savingsGap && shortfallParts && <ShortfallBreakdown open onClose={() => setShowWhyShort(false)} restoreFocusTo={restoreShortfallFocus} month={homeMonth} amount={shortBy} parts={shortfallParts} fixes={[{ label: jointBudget ? "Review joint jars" : "Review your jars", kind:"jars", onClick:reviewJars }, ...shortfallFixes]} />}
             <div ref={jarsHeading} tabIndex={-1} role="region" aria-label={jointBudget ? "Joint jars" : "Your jars"} className="budget-category-workspace screen-content" style={{ scrollMarginTop: "76px" }}>
       {hasScopedCategories && searchOpen && (
         <SearchField

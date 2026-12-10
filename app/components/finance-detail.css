@@ -1,0 +1,19 @@
+/* Quiet, matte detail controls. Only the shared dismiss button floats as glass. */
+.finance-detail-context {
+  display:inline-flex; align-items:center; gap:4px; min-height:44px; min-width:44px;
+  border:0; padding:0; background:none; color:var(--muted); font:inherit;
+  font-size:var(--type-label); line-height:1.25; text-align:start;
+}
+.finance-detail-context svg { flex:none; }
+.finance-detail-context:focus-visible, .finance-detail-disclosure > summary:focus-visible { outline:2px solid var(--focus-ring); outline-offset:3px; }
+.finance-detail-disclosure { min-width:0; border-top:1px solid var(--track); }
+.finance-detail-disclosure > summary {
+  display:flex; list-style:none; justify-content:space-between; align-items:center;
+  gap:12px; min-height:44px; padding:4px 0; color:var(--text2); cursor:pointer;
+  font-size:var(--type-label); font-weight:500; line-height:1.35;
+}
+.finance-detail-disclosure > summary::-webkit-details-marker { display:none; }
+.finance-detail-disclosure > summary svg { flex:none; color:var(--muted); }
+.finance-detail-disclosure[open] > summary svg { transform:rotate(180deg); }
+.finance-detail-content { display:grid; align-items:start; padding:4px 0 8px; }
+.finance-detail-content > .ui-button[data-variant="quiet"] { justify-self:start; }

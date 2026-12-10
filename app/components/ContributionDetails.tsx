@@ -17,22 +17,10 @@ import { Banner } from "./ui/Banner";
 import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import { DatePicker, MonthPicker } from "./DatePicker";
-import { ChevronRightIcon, TransferIcon } from "./ui/icons";
-import { WalletScopeSwitch } from "./ui/WalletScopeSwitch";
+import { ChevronDownIcon, ChevronRightIcon } from "./ui/icons";
 import { SkeletonRows } from "./ui/Skeleton";
 import "./contributions.css";
-
-/**
- * Opens content in place: the space grows while the content fades and settles 4px down.
- * Always mounted so closing can animate too; closed content is inert (no focus, no screen reader).
- */
-function Reveal({ open, children, label }: { open: boolean; children: ReactNode; label?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (open) ref.current?.removeAttribute("inert"); else ref.current?.setAttribute("inert", ""); }, [open]);
-  return <div ref={ref} className="contribution-reveal" data-open={open || undefined} aria-label={label} aria-hidden={!open}>
-    <div className="contribution-reveal-inner">{children}</div>
-  </div>;
-}
+import "./finance-detail.css";
 
 export const contributionMonthName = (month: string) => new Date(`${month}-01T12:00:00`).toLocaleDateString("en", { month: "long", year: "numeric" });
 const person = (partner: Partner) => partner === "anas" ? "Anas" : "Salma";
@@ -122,7 +110,8 @@ export function ContributionDetails({ open, month, personalScope, initialPartner
   const [shown, setShown] = useState<Partner>(initialPartner ?? personalScope);
   const [editingAgreement, setEditingAgreement] = useState(false);
   const applyIds = useRef<Partial<Record<Partner, string>>>({});
-  useEffect(() => { if (open) { setShown(initialPartner ?? personalScope); setEditingAgreement(false); setRepaying(null); setSaveError(""); setUncertain(false); } }, [open, month, initialPartner, personalScope]);
+  useEffect(() => { if (open) setShown(initialPartner ?? personalScope); }, [open, initialPartner, personalScope]);
+  useEffect(() => { if (open) { setEditingAgreement(false); setRepaying(null); setSaveError(""); setUncertain(false); } }, [open, month]);
   const ledger = currentAdvances;
   const outstanding = ledger?.outstanding ?? { anas: 0, salma: 0 };
   // An advance comes off this month's contribution: the offset is dated today, so only the current month can take it.
@@ -162,15 +151,16 @@ export function ContributionDetails({ open, month, personalScope, initialPartner
     proposed={{ anas: Math.max(0, money(status.anasPlan - status.anasPersonalDebt)), salma: Math.max(0, money(status.salmaPlan - status.salmaPersonalDebt)) }}
     shares={status.agreement?.shares ?? { anas: .65, salma: .35 }} disabled={!!repaying} onBusyChange={setAgreementSaving} onSaved={onChanged} /> : null;
   const close = guardClose(saving, onClose);
-  return <BottomSheet open={open} onClose={close} label="Monthly contributions" size="standard" detent="content" lockBackground restoreFocusTo={restoreFocusTo}>
+  return <BottomSheet open={open} onClose={close} label="Monthly contributions" size="standard" layered detent="content" lockBackground restoreFocusTo={restoreFocusTo}>
     <div className="contribution-sheet sheet-body">
       <SheetHeader className="contribution-header"><h2>Contributions</h2>
         <SheetCloseButton aria-label="Close contributions" onClick={close} /></SheetHeader>
-      {/* The same month chip as the Budget screen: past months stay reviewable for advances and repayments. */}
       <div className="contribution-toolbar">
-        <MonthPicker value={month} max={today().slice(0, 7)} onChange={event => event.target.value && onMonthChange(event.target.value)} aria-label="Contribution month" variant="chip" />
-        {!loading && !error && status && <WalletScopeSwitch label="Contribution partner" value={shown} scopes={["anas","salma"]} disabled={saving || !!repaying}
-          onChange={partner => { if(partner === "joint") return; setShown(partner); setEditingAgreement(false); }} />}
+        {!loading && !error && status && <div className="contribution-partners" role="group" aria-label="Contribution partner">
+          {(["anas", "salma"] as const).map(partner => <button className="finance-detail-context" type="button" key={partner} aria-pressed={shown === partner} disabled={saving || !!repaying}
+            onClick={() => { setShown(partner); setEditingAgreement(false); }}>{person(partner)}</button>)}
+        </div>}
+        <MonthPicker value={month} max={today().slice(0, 7)} onChange={event => event.target.value && onMonthChange(event.target.value)} aria-label="Contribution month" variant="text" align="right" />
       </div>
       {loading ? <SkeletonRows label="Loading contributions" count={4} /> : error || !status ? <Banner tone="danger" role="alert" title="Contributions unavailable" action={<Button variant="quiet" size="compact" onClick={onRetry}>Retry</Button>} /> : <>
         {(() => {
@@ -217,30 +207,32 @@ function ContributionSummary({ partner, target, agreed, contributed, sent, left,
   return <>
     <section className="contribution-left" aria-label={`${person(partner)}’s contribution`}>
       {left >= 0.5 ? <>
-        <span>Left to cover</span>
         <strong className="contribution-due"><Money value={Math.round(left)} currency /></strong>
+        <span>Left to contribute</span>
       </> : <strong>{target > 0 ? "All covered" : "Nothing due"}</strong>}
-      <p className="contribution-paid">Paid <strong>{whole$(contributed)}</strong> of <strong>{whole$(target)} MAD</strong>{agreed ? " agreed" : " planned"}</p>
-      <div className="contribution-primary-actions">
-        {onRecord && <Button ref={recordButton} size="compact" disabled={busy} onClick={onRecord}>Record contribution</Button>}
-        <Button variant="quiet" size="compact" disabled={busy} aria-expanded={editingAgreement} onClick={onEditAgreement}>
-          {editingAgreement ? "Close contribution editor" : agreed ? "Change agreed amounts" : "Set contributions"}
-        </Button>
-      </div>
-      <Reveal open={editingAgreement}>{agreementAction}</Reveal>
-      {/* Advances change what's left, so their actions sit with it. */}
+      <p className="contribution-paid">{whole$(contributed)} of {whole$(target)} MAD paid{!agreed && " (planned)"}</p>
+      {onRecord && <Button ref={recordButton} block disabled={busy} onClick={onRecord}>Record contribution</Button>}
       {(advance > 0 || applicable > 0) && <div className="contribution-advance">
         {advance > 0 && <span>Advance {whole$(advance)}</span>}
-        {applicable > 0 && <Button variant="primary" size="compact" disabled={busy} aria-label={`Apply ${fmt(applicable)} MAD of ${person(partner)}'s advance to this month`} onClick={onApply}>Apply <Money value={applicable} /></Button>}
+        {applicable > 0 && <Button variant="secondary" size="compact" disabled={busy} aria-label={`Apply ${fmt(applicable)} MAD of ${person(partner)}'s advance to this month`} onClick={onApply}>Apply <Money value={applicable} /></Button>}
         {advance > 0 && <Button variant="quiet" size="compact" disabled={busy} onClick={onRepay}>Record repayment</Button>}
       </div>}
     </section>
-    {contributed >= 0.5 && <section className="contribution-in" aria-label="Payments counted">
-      <ul>
-        {sent >= 0.5 && <li><span className="contribution-in-icon" aria-hidden="true"><TransferIcon size={16} /></span><span className="contribution-in-name">Sent to Joined</span><span>{whole$(sent)}</span></li>}
-        {categories.length > 0 && <li className="contribution-in-group">Paid directly</li>}
-        {categories.map(category => <li key={category.categoryId}><CategoryIcon icon={category.icon} categoryName={category.name} size={24} /><span className="contribution-in-name">{category.name}</span><span>{whole$(category.amount)}</span></li>)}
-      </ul>
-    </section>}
+    <details className="finance-detail-disclosure" onToggle={event => { if (!event.currentTarget.open && editingAgreement) onEditAgreement(); }}>
+      <summary tabIndex={0}>Payment details <ChevronDownIcon size={16} aria-hidden="true" /></summary>
+      <div className="finance-detail-content">
+        {contributed >= 0.5 && <section className="contribution-in" aria-label="Payments counted">
+          <ul>
+            {sent >= 0.5 && <li><span>Sent to Joined</span><span>{whole$(sent)}</span></li>}
+            {categories.length > 0 && <li className="contribution-in-group">Paid directly</li>}
+            {categories.map(category => <li className="contribution-direct-row" key={category.categoryId}><CategoryIcon icon={category.icon} categoryName={category.name} size={20} /><span className="contribution-in-name">{category.name}</span><span>{whole$(category.amount)}</span></li>)}
+          </ul>
+        </section>}
+        <Button variant="quiet" size="compact" disabled={busy} aria-expanded={editingAgreement} onClick={onEditAgreement}>
+          {editingAgreement ? "Close contribution editor" : agreed ? "Change agreed amounts" : "Set contributions"}
+        </Button>
+        <div hidden={!editingAgreement}>{agreementAction}</div>
+      </div>
+    </details>
   </>;
 }

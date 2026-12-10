@@ -1241,10 +1241,10 @@ export default function App() {
     });
     setTransferAccount(payer);
   };
-  const shortfallFixes: { label: string; detail?: string; onClick: () => void }[] = budgetScope === "joint"
+  const shortfallFixes: import("./components/ShortfallBreakdown").ShortfallFix[] = budgetScope === "joint"
     ? [
-      ...(dueAnas + dueSalma >= .5 ? [{ label: "Check contributions still due", detail: "These are already counted toward the gap.", onClick: () => openContributions(dueAnas > 0 && dueSalma <= 0 ? "anas" : dueSalma > 0 && dueAnas <= 0 ? "salma" : undefined, true) }] : []),
-      ...(joinedForShortfall && sourceForShortfall ? [{ label: "Record a transfer to Joined", detail: "To add funds, transfer in your bank first.", onClick: () => {
+      ...(dueAnas + dueSalma >= .5 ? [{ label: "View expected contributions", kind: "contributions" as const, onClick: () => openContributions(dueAnas > 0 && dueSalma <= 0 ? "anas" : dueSalma > 0 && dueAnas <= 0 ? "salma" : undefined, true) }] : []),
+      ...(joinedForShortfall && sourceForShortfall ? [{ label: "Record transfer to Joined", kind: "transfer" as const, onClick: () => {
         resumeContribution.current = null;
         shortfallAnchor.current = findShortfallAnchor();
         setTransferPreset({ toAccountId:joinedForShortfall.id, amount:0, note:"Account transfer",

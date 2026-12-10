@@ -1,19 +1,16 @@
+/* Keep math available without giving it the first read. */
 .shortfall-sheet { display:grid; gap:16px; padding:16px var(--dialog-inset, 20px) calc(16px + env(safe-area-inset-bottom)); color:var(--text); }
-.shortfall-sheet h2 { font-family:var(--font-body); font-size:20px; line-height:1.2; font-weight:600; margin:0; }
+.shortfall-summary { display:grid; gap:8px; }
+.shortfall-period { font-size:var(--type-label); color:var(--muted); }
 .shortfall-metric { display:grid; gap:4px; margin:0; }
-.shortfall-metric strong { font-family:var(--font-body); font-size:clamp(36px, 11vw, 52px); line-height:1; font-weight:500; color:var(--danger); font-variant-numeric:tabular-nums; }
-.shortfall-metric > span { font-size:var(--type-label); color:var(--muted); }
+.shortfall-metric strong { font-family:var(--font-body); font-size:clamp(36px, 11vw, 52px); line-height:1.1; font-weight:500; color:var(--danger); font-variant-numeric:tabular-nums; }
+.shortfall-metric > span { font-size:var(--type-label); line-height:1.35; color:var(--text2); }
 .shortfall-ledger { display:grid; gap:8px; margin:0; font-size:var(--type-label); line-height:1.35; }
 .shortfall-ledger > div { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:baseline; }
 .shortfall-ledger dt { color:var(--text2); }
 .shortfall-ledger dd { margin:0; font-variant-numeric:tabular-nums; font-weight:500; }
-.shortfall-options { display:grid; }
-button.shortfall-option { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:12px; align-items:center; width:100%; min-height:48px; border:0; padding:12px 0; background:none; color:var(--text); text-align:start; }
-button.shortfall-option + button.shortfall-option { border-top:1px solid var(--track); }
-.shortfall-option strong,.shortfall-option small { display:block; }
-.shortfall-option strong { font-size:var(--type-label); line-height:1.3; font-weight:600; }
-.shortfall-option small { margin-top:4px; font-size:13px; line-height:1.35; color:var(--muted); }
-.shortfall-option svg { color:var(--muted); }
+.shortfall-options { display:grid; justify-items:start; gap:4px; }
+.shortfall-options > [data-variant="quiet"], .finance-detail-content > [data-variant="quiet"] { padding-inline:0; }
 /* Real focus outline in addition to the shared inline fact treatment. */
 button.budget-shortfall-trigger[data-action]:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
 .budget-category-workspace[tabindex="-1"]:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }

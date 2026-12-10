@@ -18,11 +18,11 @@ export function DateCalendar({ value, onChange, max }: { value: string; onChange
   </div>;
 }
 /**
- * Two looks, one icon. "field": a date inside a form, full width with a chevron.
+ * "field": a date inside a form, full width with a chevron.
  * "chip": a screen-level filter (which month am I looking at), a compact pill without a chevron.
- * Screens pick a variant; they don't restyle the trigger.
+ * "text": quiet month context in a detail sheet.
  */
-export type PickerVariant = "field" | "chip";
+export type PickerVariant = "field" | "chip" | "text";
 type PickerInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "style"> & { placement?: "top" | "bottom"; align?: "left" | "right"; variant?: PickerVariant };
 type MonthPickerProps = PickerInputProps & { floatingGlass?: boolean };
 export function DatePicker({value,onChange,max,placement="bottom",align="left",variant="field",...rest}: PickerInputProps) {
@@ -59,12 +59,13 @@ export function MonthPicker({value,onChange,max,min,placement="bottom",align="le
     onChange?.({ target: { value: next }, currentTarget: { value: next } } as ChangeEvent<HTMLInputElement>);
     setOpen(false);
   };
-  return <span ref={anchor} className="date-picker-anchor"><PickerTrigger label={label} open={open} variant={variant} ariaLabel={String(rest["aria-label"] ?? "Choose month")} onClick={() => setOpen(!open)} /><PickerPopover open={open} anchorRef={anchor} title="Choose month" floatingGlass={floatingGlass} onClose={() => setOpen(false)} placement={placement} align={align} zIndex={180} size="calendar"><MonthCalendar value={selected} min={min ? String(min) : undefined} max={max ? String(max) : undefined} onChange={selectMonth} /></PickerPopover></span>;
+  return <span ref={anchor} className="date-picker-anchor"><PickerTrigger label={label} open={open} variant={variant} ariaLabel={variant === "text" ? `${String(rest["aria-label"] ?? "Choose month")}: ${label}` : String(rest["aria-label"] ?? "Choose month")} onClick={() => setOpen(!open)} /><PickerPopover open={open} anchorRef={anchor} title="Choose month" floatingGlass={floatingGlass} onClose={() => setOpen(false)} placement={placement} align={align} zIndex={180} size="calendar"><MonthCalendar value={selected} min={min ? String(min) : undefined} max={max ? String(max) : undefined} onChange={selectMonth} /></PickerPopover></span>;
 }
 
 export function DatePickerTrigger({ label, open, ariaLabel, onClick, variant = "field" }: { label: string; open: boolean; ariaLabel: string; onClick: () => void; variant?: PickerVariant }) {
   // The chip look is the shared action chip (design.md: composer pickers use ScreenChip mode="action").
   if (variant === "chip") return <ScreenChip mode="action" icon={<CalendarIcon size={16} />} ariaLabel={ariaLabel} ariaHasPopup="dialog" ariaExpanded={open} onClick={onClick}>{label}</ScreenChip>;
+  if (variant === "text") return <button type="button" className="finance-detail-context" aria-label={ariaLabel} aria-haspopup="dialog" aria-expanded={open} onClick={onClick}>{label}<ChevronDownIcon size={14} aria-hidden="true" /></button>;
   return <LiquidButton type="button" className="choice-trigger date-picker-trigger" aria-label={ariaLabel} aria-haspopup="dialog" aria-expanded={open} onClick={onClick}><CalendarIcon size={16} aria-hidden="true" /><span>{label}</span><ChevronDownIcon size={16} aria-hidden="true" className={open ? "date-picker-chevron date-picker-chevron--open" : "date-picker-chevron"} /></LiquidButton>;
 }
 

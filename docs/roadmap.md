@@ -37,6 +37,8 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 - Dec 10 candidate, `fix/shortfall-workflow`: live joint coverage is labeled as assignments, not cash available. A dedicated month/scope sheet explains the amount and routes to the same month’s contributions, a blank-amount transfer form, or the actual category workspace. The mobile planner prioritizes capacity and the separate save prerequisite; Contributions keeps compact named partner selectors and a separate record/edit path. No funding formulas or storage changes. Keep physical iPhone and deployment verification open.
 - R03/R04 follow-up: opt in only the compact Bills month popover and the short More actions menu to the existing frosted Glisse preset with solid reduction/failure fallback. Inputs, filters, list content, and the sheet stay matte. Both popovers stayed in bounds at 320px in sample Chrome. This is not a full-app material audit.
 
+- Dec 10 iPhone follow-up (preview only): Contributions now follows one amount and one action; payment details house line items and agreement editing. Shortfall puts resolution before the calculation. Both mobile sheets fit their collapsed content, preserve their existing data/transfer flow, and use the approved matte content and glass close button. Sample Chrome: 390px light and 320px dark, disclosure keyboard controls, partner retained across months, and focus returned from transfer. Private physical iPhone review and production approval remain open.
+
 ## Core access and capture
 
 | ID | Pri | State | Outcome and acceptance | Start points | Source |
