@@ -136,3 +136,13 @@
 .plan-mobile-actions > button { flex:1; width:auto; }
 .planner-wrap .plan-partner-remaining dl { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .planner-wrap .plan-partner-remaining dl > div { display:grid; gap:4px; }
+
+/* The capacity is the task. On a short sheet it comes before decorative art. */
+.plan-mobile-scroll-area { container: plan-scroll / size; }
+.plan-mobile-capacity { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
+@container plan-scroll (max-height: 400px) {
+  .plan-mobile-capacity { order:-1; padding-top:12px; }
+}
+/* The jar's glow and tilt may paint beyond its box; keep that decorative
+   overflow from introducing sideways scrolling in the planning list. */
+.plan-mobile-hero-art { width:100%; min-width:0; display:grid; justify-items:center; overflow-x:clip; }

@@ -28,6 +28,10 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 
 - Main Home, Budget and Reflect overviews put financial information first and omit the large mascot. Partner scope artwork remains in the header. Home exposes partner contribution controls as named buttons and reports unavailable contributions explicitly. Reflect keeps its view switch and activity chart. Verify loaded contribution states, narrow/wide layouts, dark theme and real iPhone behavior before acceptance; shared database access is unavailable in this local session. The Couple total combines both contributions due; named controls show each partner. Verify after deployment before marking accepted.
 
+## January planner capacity (verify)
+
+- Keep the signed capacity amount and currency readable above the fade on short phones. Local branch `fix/plan-capacity-legibility` based on `3532eee`; preserve the mascots, approved spacing on taller screens, and all funding logic. Chrome fixture: 390×672 baseline clipped the amount; candidate showed the complete `−881 MAD`; 320×620 dark and 430×860 light passed without sideways overflow. Real iPhone and production release remain unverified.
+
 ## Core access and capture
 
 | ID | Pri | State | Outcome and acceptance | Start points | Source |

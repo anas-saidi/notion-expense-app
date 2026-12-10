@@ -683,7 +683,7 @@ export function MonthPlanSheet({
 
         {draftBanner}
         <div className="plan-mobile-scope"><GlobalBudgetScopePicker label="Monthly plan wallet" value={scope} onChange={onScopeChange} personalScope={personalScope} /></div>
-        <div style={scrollAreaStyle}>
+        <div className="plan-mobile-scroll-area" style={scrollAreaStyle}>
           {/* The compact bar floats over the list on a blur that thins out below it — no hard bottom edge. */}
           <ProgressiveBlur
             position="top"
@@ -726,18 +726,20 @@ export function MonthPlanSheet({
             <SkeletonRows label="Loading planned categories" count={4} iconSize={60} />
           </SkeletonRegion> : loadError ? <Banner role="alert" tone="danger" compact title={loadError} action={<Button variant="quiet" size="compact" onClick={() => void loadPlan()}>Retry</Button>} /> : <>
           {/* Hero: the jar fills with the categories you plan; the number is what's still unassigned. */}
-          <section aria-label={capacityLabel} style={heroStyle}>
-            <MascotFrame><MascotHero look="light" variant="split" scope={scope} items={jarItems} spentPct={null} remember={false} mood={jarMood} style={{ marginBottom: -4 }} /></MascotFrame>
-            <span style={heroLabelStyle}>{capacityLabel}</span>
-            <span ref={setHeroTarget} style={{ ...heroAmountStyle, color: left < 0 ? "var(--danger)" : "var(--text)" }}>
-              {left < 0 ? "−" : ""}
-              <Money value={Math.abs(shownLeft)} currency animated />
-            </span>
-            {plannedTotal > 0 && (
-              <span style={heroSubStyle}>
-                {fmt(Math.round(plannedTotal))} planned{savedTotal !== plannedTotal ? " (not saved)" : ""}
+          <section aria-label={capacityLabel} className="plan-mobile-hero" style={heroStyle}>
+            <div className="plan-mobile-hero-art"><MascotFrame><MascotHero look="light" variant="split" scope={scope} items={jarItems} spentPct={null} remember={false} mood={jarMood} style={{ marginBottom: -4 }} /></MascotFrame></div>
+            <div className="plan-mobile-capacity">
+              <span style={heroLabelStyle}>{capacityLabel}</span>
+              <span ref={setHeroTarget} style={{ ...heroAmountStyle, color: left < 0 ? "var(--danger)" : "var(--text)" }}>
+                {left < 0 ? "−" : ""}
+                <Money value={Math.abs(shownLeft)} currency animated />
               </span>
-            )}
+              {plannedTotal > 0 && (
+                <span style={heroSubStyle}>
+                  {fmt(Math.round(plannedTotal))} planned{savedTotal !== plannedTotal ? " (not saved)" : ""}
+                </span>
+              )}
+            </div>
           </section>
 
           {partnerRemaining}
@@ -792,7 +794,7 @@ export function MonthPlanSheet({
           </>}
         </div>
           {/* Rows melt into the footer rather than stopping at a hairline. */}
-          <ProgressiveBlur position="bottom" height={28} maxBlur={4} tint={SHEET_BG} visible={rowsBelow} reduceMotion={!!reduceMotion} />
+          <ProgressiveBlur position="bottom" height={28} maxBlur={4} tint={SHEET_BG} visible={rowsBelow && heroHidden} reduceMotion={!!reduceMotion} />
         </div>
 
         <footer className="sheet-footer" style={footerStyle}>
@@ -803,7 +805,7 @@ export function MonthPlanSheet({
             {hasCurrentPlan && <Button variant="secondary" size="compact" onClick={copyCurrentPlan}>Copy last month</Button>}
             {(hasLocalDraft || changed.length > 0 || Object.keys(expressions).length > 0) && <Button variant="secondary" size="compact" onClick={saveDraft}>Save draft</Button>}
           </div>}
-          <div style={footerRowStyle} className="planner-footer-row">
+          {(loading || (!loadError && (changed.length > 0 || saving || savedTotal > 0))) && <div style={footerRowStyle} className="planner-footer-row">
             {/* A month's plan is a big commitment: slide to save, so a stray tap never does. */}
             {loading ? <SkeletonRegion label="Loading plan status"><Skeleton style={{ width: 140, height: 18 }} /></SkeletonRegion> : loadError ? null : changed.length || saving ? (
               <SlideToConfirm label={confirmingAgreement ? "Save plan and contributions" : "Slide to save plan"} busy={saving} busyLabel="Saving" disabled={loading || !!loadError || !!capacityError || !contributionsReady} onConfirm={() => void save()} />
@@ -812,7 +814,7 @@ export function MonthPlanSheet({
                 <CheckIcon size={16} aria-hidden="true" /> Plan saved
               </span>
             ) : null}
-          </div>
+          </div>}
         </footer>
       </div>
       <SavingCover saving={saving} scope={scope} />
