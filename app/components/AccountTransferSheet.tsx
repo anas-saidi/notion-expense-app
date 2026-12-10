@@ -24,11 +24,13 @@ type AccountTransferSheetProps = {
   initialToAccountId?: string;
   initialAmount?: number;
   initialNote?: string;
+  context?: { title:string; detail:string };
+  restoreFocusTo?: () => HTMLElement | null;
   onClose: () => void;
   onSuccess: (message: string) => void;
 };
 
-export function AccountTransferSheet({ open, account, accounts, initialToAccountId, initialAmount, initialNote, onClose, onSuccess }: AccountTransferSheetProps) {
+export function AccountTransferSheet({ open, account, accounts, initialToAccountId, initialAmount, initialNote, context, restoreFocusTo, onClose, onSuccess }: AccountTransferSheetProps) {
   const [fromAccountId, setFromAccountId] = useState("");
   const [toAccountId, setToAccountId] = useState("");
   const [amount, setAmount] = useState("");
@@ -109,7 +111,9 @@ export function AccountTransferSheet({ open, account, accounts, initialToAccount
     <BottomSheet
       open={open}
       onClose={close}
-      label="Move money between accounts"
+      label={context?.title ?? "Move money between accounts"}
+      lockBackground={Boolean(context)}
+      restoreFocusTo={restoreFocusTo}
       size="standard"
       detent="content"
       maxHeight="calc(100dvh - 20px)"
@@ -119,10 +123,11 @@ export function AccountTransferSheet({ open, account, accounts, initialToAccount
       <SheetBody style={innerStyle}>
         <SheetHeader style={headerStyle}>
           <div>
-            <h2 style={titleStyle}>Move money</h2>
+            <h2 style={titleStyle}>{context?.title ?? "Move money"}</h2>
           </div>
           <SheetCloseButton onClick={close} aria-label="Close" />
         </SheetHeader>
+        {context && <p style={{margin:0,fontSize:"var(--type-label)",lineHeight:1.4,color:"var(--text2)"}}>{context.detail}</p>}
 
         <section style={balanceGridStyle}>
           <BalanceTile label="From" account={fromAccount} amountTyped={amountTyped} nextBalance={fromAccount?.balance != null && amountTyped ? fromAccount.balance - parsedAmount : null}>
@@ -191,7 +196,7 @@ export function AccountTransferSheet({ open, account, accounts, initialToAccount
         {error && <Banner role="alert" tone="danger" compact>{error}</Banner>}
 
         <Button variant="primary" block onClick={submit} disabled={!canSubmit} icon={<TransferIcon />}>
-          Move money
+          {context ? "Record transfer" : "Move money"}
         </Button>
       </SheetBody>
       <SavingCover saving={save.saving} />
@@ -219,7 +224,9 @@ const sheetStyle: CSSProperties = {
 };
 
 const innerStyle: CSSProperties = {
-  padding: "16px 24px 24px",
+  padding: "16px clamp(16px, 6vw, 24px) 24px",
+  boxSizing:"border-box", minWidth:0, width:"100%",
+  gridTemplateColumns:"minmax(0, 1fr)",
   display: "grid",
   gap: 24,
 };
@@ -242,7 +249,7 @@ const titleStyle: CSSProperties = {
 
 const balanceGridStyle: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))",
   gap: 12,
 };
 
@@ -270,11 +277,13 @@ const balanceAmountStyle: CSSProperties = {
 };
 
 const formStyle: CSSProperties = {
+  minWidth:0, gridTemplateColumns:"minmax(0, 1fr)",
   display: "grid",
   gap: 12,
 };
 
 const fieldStyle: CSSProperties = {
+  minWidth:0, gridTemplateColumns:"minmax(0, 1fr)",
   display: "grid",
   gap: 8,
 };

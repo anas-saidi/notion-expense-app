@@ -32,6 +32,11 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 
 - Keep the signed capacity amount and currency readable above the fade on short phones. Local branch `fix/plan-capacity-legibility` based on `3532eee`; preserve the mascots, approved spacing on taller screens, and all funding logic. Chrome fixture: 390×672 baseline clipped the amount; candidate showed the complete `−881 MAD`; 320×620 dark and 430×860 light passed without sideways overflow. Real iPhone and production release remain unverified.
 
+## Joint shortfall workflow (verify)
+
+- Dec 10 candidate, `fix/shortfall-workflow`: live joint coverage is labeled as assignments, not cash available. A dedicated month/scope sheet explains the amount and routes to the same month’s contributions, a blank-amount transfer form, or the actual category workspace. The mobile planner prioritizes capacity and the separate save prerequisite; Contributions keeps compact named partner selectors and a separate record/edit path. No funding formulas or storage changes. Keep physical iPhone and deployment verification open.
+- R03/R04 follow-up: opt in only the compact Bills month popover and the short More actions menu to the existing frosted Glisse preset with solid reduction/failure fallback. Inputs, filters, list content, and the sheet stay matte. Both popovers stayed in bounds at 320px in sample Chrome. This is not a full-app material audit.
+
 ## Core access and capture
 
 | ID | Pri | State | Outcome and acceptance | Start points | Source |

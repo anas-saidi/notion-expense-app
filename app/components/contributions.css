@@ -60,23 +60,19 @@
   .contribution-reveal-inner { transform:none; }
 }
 
-/* The partner whose figures show sits closer; the other steps back. State indication, so transform + opacity only.
-   will-change keeps each jar on its own layer: the switch scales the drawn light instead of re-running its blur filters every frame.
-   Selectors repeat button and :hover/:active so the app-wide button lift (translateY on hover) can't replace the depth. */
-button.contribution-jar { display:grid; place-items:center; padding:0; border:0; background:transparent; color:inherit; cursor:pointer; border-radius:24px; transform-origin:50% 90%; -webkit-tap-highlight-color:transparent; outline:none; will-change:transform;
-  transition:transform var(--motion-standard) var(--ease-standard), opacity var(--motion-standard) var(--ease-standard); }
-button.contribution-jar, button.contribution-jar:not(:disabled):hover, button.contribution-jar:not(:disabled):active { transform:scale(.84) translateY(6px); opacity:.6; }
-button.contribution-jar[data-front], button.contribution-jar[data-front]:not(:disabled):hover, button.contribution-jar[data-front]:not(:disabled):active { transform:scale(1.06); opacity:1; cursor:default; }
-@media (hover: hover) and (pointer: fine) {
-  /* The back jar answers hover by coming forward a little, so it reads as tappable. */
-  button.contribution-jar:not([data-front]):not(:disabled):hover { transform:scale(.88) translateY(4px); opacity:.85; }
-}
-button.contribution-jar:not([data-front]):not(:disabled):active { transform:scale(.8) translateY(6px); transition-duration:var(--motion-fast); }
-button.contribution-jar:focus-visible { outline:3px solid var(--focus-ring); outline-offset:2px; }
-.contribution-who { font-size:15px; font-weight:600; color:var(--text); margin-bottom:-2px; }
-@media (prefers-reduced-motion: reduce) {
-  button.contribution-jar, button.contribution-jar:not(:disabled):hover, button.contribution-jar:not(:disabled):active,
-  button.contribution-jar[data-front], button.contribution-jar[data-front]:not(:disabled):hover { transform:none; transition:opacity var(--motion-standard) ease; }
-}
-.contribution-pair { cursor: grab; touch-action: pan-y; }
-.contribution-pair:active { cursor: grabbing; }
+
+/* One small control names each wallet; no second pair of hero mascots. */
+.contribution-sheet { gap:16px; }
+.contribution-toolbar { flex-wrap:wrap; align-items:center; gap:8px 16px; }
+.contribution-left { justify-items:start; gap:4px; padding:4px 0 0; text-align:start; }
+.contribution-left > strong { font-size:clamp(34px,10vw,48px); line-height:1.12; }
+.contribution-left .contribution-agreement { justify-items:start; }
+.contribution-left .contribution-advance { justify-content:flex-start; }
+.contribution-paid { margin:4px 0 0; color:var(--text2); font-size:var(--type-label); line-height:1.4; }
+.contribution-paid strong { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
+.contribution-left > button { min-height:44px; }
+.contribution-left > .contribution-reveal { width:100%; }
+
+.contribution-primary-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+/* Closed editor contents should neither paint nor participate in layout/selection. */
+.contribution-reveal:not([data-open]) .contribution-reveal-inner { visibility:hidden; }

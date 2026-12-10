@@ -1,0 +1,7 @@
+.wallet-scope-switch { display:flex; align-items:center; flex-wrap:wrap; gap:4px; min-width:0; }
+.wallet-scope-switch > button { display:flex; align-items:center; gap:4px; min-width:44px; min-height:44px; padding:0 8px; border:0; border-radius:var(--radius-control); background:transparent; color:var(--text2); font-size:var(--type-label); font-weight:500; cursor:pointer; }
+.wallet-scope-switch > button[aria-pressed=true] { background:var(--surface2); color:var(--text); font-weight:600; box-shadow:inset 0 -2px var(--text); }
+.wallet-scope-switch > button > span { display:flex; align-items:center; justify-content:center; width:21px; height:21px; }
+.wallet-scope-switch > button > span[data-joint] { width:29px; }
+.wallet-scope-switch > button > span[data-joint] > * + * { margin-inline-start:-8px; }
+.wallet-scope-switch > button:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }

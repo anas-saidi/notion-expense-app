@@ -2,6 +2,7 @@
 
 import "./ui/sheet-layout.css";
 import { LiquidSurface } from "./ui/LiquidGlass";
+import { useMobileGlass } from "./ui/useMobileGlass";
 import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { XIcon } from "./ui/icons";
 
@@ -19,6 +20,7 @@ type PickerPopoverProps = {
   zIndex?: number;
   anchorRef?: RefObject<HTMLElement | null>;
   showHeader?: boolean;
+  floatingGlass?: boolean;
 };
 
 
@@ -33,7 +35,9 @@ export function PickerPopover({
   zIndex = 80,
   anchorRef,
   showHeader = false,
+  floatingGlass = false,
 }: PickerPopoverProps) {
+  const material = useMobileGlass();
   const width = `min(var(--popover-width-${size}), calc(100vw - 32px))`;
   const popoverRef = useRef<HTMLDivElement>(null);
   // Placement direction is locked on first open so the popover doesn't jump
@@ -184,11 +188,15 @@ export function PickerPopover({
   const isMobilePinned = "right" in positionStyle;
 
   const fromSheet = !!anchorRef?.current?.closest(".bottom-sheet-panel, [data-sheet-picker]");
-  const Panel = fromSheet ? "div" : LiquidSurface;
+  // Keep typed, bottom-pinned and dense pickers matte. Opt in only for short, anchored overlays.
+  const enabledGlass = floatingGlass ? material !== "solid" && !isMobilePinned : !fromSheet;
+  const Panel = enabledGlass ? LiquidSurface : "div";
 
   return createPortal(
     <Panel
-      className={fromSheet ? "picker-sheet-surface" : "picker-glass-surface"}
+      className={enabledGlass ? "picker-glass-surface" : "picker-sheet-surface"}
+      data-theme={floatingGlass && enabledGlass ? material : undefined}
+      data-finance-popover={floatingGlass ? (enabledGlass ? "glisse" : "solid") : undefined}
       data-sheet-picker={fromSheet || undefined}
       ref={popoverRef}
       data-picker-popover="true"

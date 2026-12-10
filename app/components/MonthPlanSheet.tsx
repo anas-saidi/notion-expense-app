@@ -5,7 +5,6 @@ import { clearUnchangedPlanDraft, parsePlanDraft, planDraftKey, restorePlanDraft
 import { MonthPlanReview } from "./MonthPlanReview";
 import { MonthPlanReceipt } from "./MonthPlanReceipt";
 import { createPlanReceipt, confirmPlanReceipt, persistMonthPlan, type PlanReceipt } from "./month-plan-receipt";
-import { categoryIconSource } from "../../lib/category-icons";
 
 import { Skeleton, SkeletonRegion, SkeletonRows } from "./ui/Skeleton";
 
@@ -18,10 +17,6 @@ import { BUDGET_SCOPE_LABELS, categoryMatchesScope, getCategoryScope, fmt, month
 import { isSavingsCategory } from "./wallet-utils";
 import { calculateMonthPlanCapacity, getPlanningSplit, planCost, type PlanAmounts } from "./month-plan-capacity";
 import { Money } from "./Money";
-import { MascotHero } from "./mascot/MascotHero";
-import { MascotFrame } from "./mascot/MascotFrame";
-import { allocationJarItems } from "./mascot/budgetJar";
-import type { Mood } from "./mascot/poses";
 import { BottomSheet } from "./ui/BottomSheet";
 import { ProgressiveBlur, useScrollEdges } from "./ui/ProgressiveBlur";
 import { Banner } from "./ui/Banner";
@@ -38,6 +33,7 @@ import { ScreenChip } from "./ui/ScreenChip";
 import { SheetHeader } from "./ui/SheetLayout";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import { GlobalBudgetScopePicker } from "./ui/ScopeChipBar";
+import { WalletScopeSwitch } from "./ui/WalletScopeSwitch";
 import "./month-plan-desktop.css";
 import "./sheet-components.css";
 import { ContributionAgreementEditor } from "./ContributionDetails";
@@ -100,7 +96,7 @@ type MonthPlanSheetProps = {
   /** The opening wallet. Further wallet changes remain local to this planning session. */
   scope: BudgetScope;
   /** Opens the partner's over-assigned account, where the commitment behind a blocker can actually be fixed. */
-  onOpenOverAssigned?: (partner: "anas" | "salma") => void;
+  onOpenOverAssigned?: (partner: "anas" | "salma") => boolean;
   /** Opens Contributions, where each person's advance and its repayment live. */
   onOpenContributions?: (partner?: "anas" | "salma") => void;
   personalScope: Exclude<BudgetScope, "joint">;
@@ -133,6 +129,7 @@ export function MonthPlanSheet({
   planningCapacity,
 }: MonthPlanSheetProps) {
   const [scope, onScopeChange] = useState<BudgetScope>(openingScope);
+  const focusCapacity = useRef(false);
   const reduceMotion = useReducedMotion();
   const [desktop, setDesktop] = useState(false);
   const [expressions, setExpressions] = useState<Record<string, string>>({});
@@ -191,20 +188,29 @@ export function MonthPlanSheet({
   // Once the hero number scrolls away, a compact bar keeps the jar and number in view.
   const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
   const [heroTarget, setHeroTarget] = useState<HTMLSpanElement | null>(null);
+  const [heroSection, setHeroSection] = useState<HTMLElement | null>(null);
   const [heroHidden, setHeroHidden] = useState(false);
+  useEffect(() => {
+    if (!scrollRoot) return;
+    scrollRoot.scrollTo({ top:0, behavior:"instant" });
+    setHeroHidden(false);
+    if (!focusCapacity.current || !heroTarget) return;
+    focusCapacity.current = false;
+    heroTarget.focus({ preventScroll: true });
+  }, [scope, scrollRoot, heroTarget]);
   const { below: rowsBelow } = useScrollEdges(scrollRoot);
 
   useEffect(() => {
     if (!open) return;
     const root = scrollRoot;
-    const target = heroTarget;
+    const target = heroSection;
     if (!root || !target) return;
     const observer = new IntersectionObserver(([entry]) => {
       setHeroHidden(!entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? root.getBoundingClientRect().top));
-    }, { root, threshold: 0, rootMargin: `-${STICKY_BAR_H}px 0px 0px 0px` });
+    }, { root, threshold:0 });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [open, scrollRoot, heroTarget]);
+  }, [open, scrollRoot, heroSection]);
 
   const loadPlan = async () => {
     const request = ++planRead.current;
@@ -317,7 +323,6 @@ export function MonthPlanSheet({
   }
   const capacity = calculateMonthPlanCapacity(planningCapacity, costs, split);
   const confirmingAgreement = !agreement && totals.joint > 0;
-  const notAssigned = capacity.pool[scope];
   const left = capacity.left[scope];
   const shortPartners = (["anas", "salma"] as const).filter((partner) => capacity.left[partner] < -0.005);
   const capacityError = shortPartners.length ? "short" : "";
@@ -370,15 +375,6 @@ export function MonthPlanSheet({
     </div>)}
   </div>;
 
-
-  const jarItems = useMemo(
-    () => allocationJarItems(
-      scopeCategories.map((c) => ({ categoryId: c.id, icon: categoryIconSource(c.icon, c.name), amount: amountFor(c) })),
-      Math.max(notAssigned, plannedTotal),
-    ),
-    [scopeCategories, draft, saved, notAssigned, plannedTotal], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-  const jarMood: Mood = left < 0 ? "worried" : plannedTotal > 0 && Math.round(left) === 0 ? "happy" : left > 0 ? "curious" : "idle";
 
   const setAmount = (cat: Category, value: number) =>
     setDraft((prev) => ({ ...prev, [normId(cat.id)]: Math.max(0, Math.round(value * 100) / 100) }));
@@ -682,8 +678,8 @@ export function MonthPlanSheet({
         </SheetHeader>
 
         {draftBanner}
-        <div className="plan-mobile-scope"><GlobalBudgetScopePicker label="Monthly plan wallet" value={scope} onChange={onScopeChange} personalScope={personalScope} /></div>
-        <div className="plan-mobile-scroll-area" style={scrollAreaStyle}>
+        <div className="plan-mobile-scope"><WalletScopeSwitch label="Monthly plan wallet" value={scope} onChange={onScopeChange} scopes={[personalScope,"joint",personalScope === "anas" ? "salma" : "anas"]} /></div>
+        <div style={scrollAreaStyle}>
           {/* The compact bar floats over the list on a blur that thins out below it — no hard bottom edge. */}
           <ProgressiveBlur
             position="top"
@@ -695,21 +691,20 @@ export function MonthPlanSheet({
             reduceMotion={!!reduceMotion}
           />
           <div
-            aria-hidden={!heroHidden || loading || !!loadError}
+            aria-hidden="true"
             style={{
               ...stickyBarStyle,
               opacity: heroHidden && !loading && !loadError ? 1 : 0,
+              visibility: heroHidden && !loading && !loadError ? "visible" : "hidden",
               transform: heroHidden ? "translateY(0)" : "translateY(-4px)",
               transition: reduceMotion ? "none" : "opacity var(--motion-standard) var(--ease-standard), transform var(--motion-standard) var(--ease-standard)",
               pointerEvents: "none",
             }}
           >
-            <MascotFrame style={{ margin: 0 }}><MascotHero look="light" variant="split" scope={scope} items={jarItems} spentPct={null} remember={false} mood={jarMood} size={52} style={{ margin: 0, flexShrink: 0 }} /></MascotFrame>
             <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
               <span style={stickyLabelStyle}>{capacityLabel}</span>
               <span style={{ ...stickyAmountStyle, color: left < 0 ? "var(--danger)" : "var(--text)" }}>
-                {left < 0 ? "−" : ""}
-                <Money value={Math.abs(shownLeft)} currency animated />
+                <Money value={Math.abs(shownLeft)} currency />
               </span>
             </div>
             {plannedTotal > 0 && (
@@ -720,30 +715,39 @@ export function MonthPlanSheet({
           </div>
         <div ref={setScrollRoot} style={scrollStyle}>
           {loading ? <SkeletonRegion label="Loading monthly plan">
-            {/* The light itself, empty, in place of a glass skeleton blob. */}
-            <MascotHero look="light" variant="split" scope={scope} items={[]} spentPct={null} remember={false} style={{ marginBottom: -4, marginInline: "auto" }} />
-            <Skeleton style={{ width: 160, height: 44, margin: "16px auto 32px" }} />
+            <Skeleton style={{ width: 160, height: 44, margin: "8px 0 16px" }} />
             <SkeletonRows label="Loading planned categories" count={4} iconSize={60} />
           </SkeletonRegion> : loadError ? <Banner role="alert" tone="danger" compact title={loadError} action={<Button variant="quiet" size="compact" onClick={() => void loadPlan()}>Retry</Button>} /> : <>
-          {/* Hero: the jar fills with the categories you plan; the number is what's still unassigned. */}
-          <section aria-label={capacityLabel} className="plan-mobile-hero" style={heroStyle}>
-            <div className="plan-mobile-hero-art"><MascotFrame><MascotHero look="light" variant="split" scope={scope} items={jarItems} spentPct={null} remember={false} mood={jarMood} style={{ marginBottom: -4 }} /></MascotFrame></div>
+          <section ref={setHeroSection} aria-label={capacityLabel} className="plan-mobile-hero">
             <div className="plan-mobile-capacity">
               <span style={heroLabelStyle}>{capacityLabel}</span>
-              <span ref={setHeroTarget} style={{ ...heroAmountStyle, color: left < 0 ? "var(--danger)" : "var(--text)" }}>
-                {left < 0 ? "−" : ""}
-                <Money value={Math.abs(shownLeft)} currency animated />
+              <span ref={setHeroTarget} tabIndex={-1} className="plan-mobile-value" style={{ color: left < 0 ? "var(--danger)" : "var(--text)" }}>
+                <Money value={Math.abs(shownLeft)} currency />
               </span>
-              {plannedTotal > 0 && (
-                <span style={heroSubStyle}>
-                  {fmt(Math.round(plannedTotal))} planned{savedTotal !== plannedTotal ? " (not saved)" : ""}
-                </span>
-              )}
+              {plannedTotal > 0 && <span style={heroSubStyle}>{fmt(Math.round(plannedTotal))} planned{savedTotal !== plannedTotal ? " (not saved)" : ""}</span>}
             </div>
+            {blockers.length > 0 ? (
+              <div className="plan-mobile-blockers" aria-label="Before you can save">
+                {blockers.map(partner => <div key={partner} className="plan-mobile-blocker">
+                  <p><strong>{name(partner)}</strong> needs to free up <strong>{roundUp(-planningCapacity[partner])} MAD</strong> before you can save.</p>
+                  <Button variant="quiet" size="compact" onClick={() => {
+                    if (onOpenOverAssigned?.(partner) !== true) {
+                      focusCapacity.current = true; onScopeChange(partner);
+                    }
+                  }}>Review {name(partner)}’s shortfall</Button>
+                </div>)}
+              </div>
+            ) : shortfallSummary}
           </section>
 
-          {partnerRemaining}
+          {partnerRemaining && <details className="plan-partner-disclosure">
+            <summary>Partner balances after this plan</summary>
+            <p>After each partner’s share. These are not extra joint charges.</p>
+            {partnerRemaining}
+          </details>}
+          {settleList}
           {contributionReservation}
+          {hasCurrentPlan && <div className="plan-mobile-copy"><Button variant="quiet" size="compact" onClick={copyCurrentPlan}>Copy last month</Button></div>}
           {!agreement && totals.joint > 0 && contributionAgreement}
           {[
             ...(savingsCategories.length ? [{ key: "savings", label: "Savings", items: savingsCategories, savings: true }] : []),
@@ -799,11 +803,8 @@ export function MonthPlanSheet({
 
         <footer className="sheet-footer" style={footerStyle}>
           {!loading && !loadError && saveError && <Banner role="alert" tone="danger" compact>{saveError}</Banner>}
-          {!loading && !loadError && shortfallSummary}
-          {!loading && !loadError && settleList}
-          {!loading && !loadError && (hasCurrentPlan || hasLocalDraft || changed.length > 0) && <div className="plan-mobile-actions">
-            {hasCurrentPlan && <Button variant="secondary" size="compact" onClick={copyCurrentPlan}>Copy last month</Button>}
-            {(hasLocalDraft || changed.length > 0 || Object.keys(expressions).length > 0) && <Button variant="secondary" size="compact" onClick={saveDraft}>Save draft</Button>}
+          {!loading && !loadError && (hasLocalDraft || changed.length > 0 || Object.keys(expressions).length > 0) && <div className="plan-mobile-actions">
+            <Button variant="secondary" size="compact" onClick={saveDraft}>Save draft</Button>
           </div>}
           {(loading || (!loadError && (changed.length > 0 || saving || savedTotal > 0))) && <div style={footerRowStyle} className="planner-footer-row">
             {/* A month's plan is a big commitment: slide to save, so a stray tap never does. */}
@@ -1045,13 +1046,6 @@ const scrollStyle: CSSProperties = {
   gap: 16,
 };
 
-const heroStyle: CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  gap: 4,
-  paddingBottom: 4,
-};
 
 /** Metric label of the shared screen hero (ui/screen-hero.css): 13/20 semibold muted. */
 const heroLabelStyle: CSSProperties = {
@@ -1062,16 +1056,6 @@ const heroLabelStyle: CSSProperties = {
 };
 
 /** The shared screen hero number (ui/screen-hero.css), so the plan matches Home, Budget and Reflect. */
-const heroAmountStyle: CSSProperties = {
-  fontFamily: "var(--font-body)",
-  fontSize: "clamp(44px, 14vw, 72px)",
-  fontWeight: 400,
-  lineHeight: 0.9,
-  letterSpacing: "-0.022em",
-  fontVariantNumeric: "tabular-nums",
-  fontFeatureSettings: '"tnum"',
-  transition: "color var(--motion-standard) var(--ease-standard)",
-};
 
 const heroSubStyle: CSSProperties = { fontSize: 13, color: "var(--text2)", fontVariantNumeric: "tabular-nums" };
 

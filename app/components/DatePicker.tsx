@@ -24,7 +24,7 @@ export function DateCalendar({ value, onChange, max }: { value: string; onChange
  */
 export type PickerVariant = "field" | "chip";
 type PickerInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "style"> & { placement?: "top" | "bottom"; align?: "left" | "right"; variant?: PickerVariant };
-type MonthPickerProps = PickerInputProps;
+type MonthPickerProps = PickerInputProps & { floatingGlass?: boolean };
 export function DatePicker({value,onChange,max,placement="bottom",align="left",variant="field",...rest}: PickerInputProps) {
   const [open,setOpen] = useState(false); const anchor = useRef<HTMLSpanElement>(null);
   const selected = String(value || today());
@@ -49,7 +49,7 @@ export function MonthCalendar({ value, onChange, min, max }: { value: string; on
   </div>;
 }
 
-export function MonthPicker({value,onChange,max,min,placement="bottom",align="left",variant="field",...rest}: MonthPickerProps) {
+export function MonthPicker({value,onChange,max,min,placement="bottom",align="left",variant="field",floatingGlass=false,...rest}: MonthPickerProps) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
   const selected = String(value || today().slice(0, 7));
@@ -59,7 +59,7 @@ export function MonthPicker({value,onChange,max,min,placement="bottom",align="le
     onChange?.({ target: { value: next }, currentTarget: { value: next } } as ChangeEvent<HTMLInputElement>);
     setOpen(false);
   };
-  return <span ref={anchor} className="date-picker-anchor"><PickerTrigger label={label} open={open} variant={variant} ariaLabel={String(rest["aria-label"] ?? "Choose month")} onClick={() => setOpen(!open)} /><PickerPopover open={open} anchorRef={anchor} title="Choose month" onClose={() => setOpen(false)} placement={placement} align={align} zIndex={180} size="calendar"><MonthCalendar value={selected} min={min ? String(min) : undefined} max={max ? String(max) : undefined} onChange={selectMonth} /></PickerPopover></span>;
+  return <span ref={anchor} className="date-picker-anchor"><PickerTrigger label={label} open={open} variant={variant} ariaLabel={String(rest["aria-label"] ?? "Choose month")} onClick={() => setOpen(!open)} /><PickerPopover open={open} anchorRef={anchor} title="Choose month" floatingGlass={floatingGlass} onClose={() => setOpen(false)} placement={placement} align={align} zIndex={180} size="calendar"><MonthCalendar value={selected} min={min ? String(min) : undefined} max={max ? String(max) : undefined} onChange={selectMonth} /></PickerPopover></span>;
 }
 
 export function DatePickerTrigger({ label, open, ariaLabel, onClick, variant = "field" }: { label: string; open: boolean; ariaLabel: string; onClick: () => void; variant?: PickerVariant }) {

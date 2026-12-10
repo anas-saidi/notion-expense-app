@@ -27,6 +27,7 @@ type BottomSheetProps = {
   open: boolean;
   /** Own the whole viewport, including the mobile header, while this modal is open. */
   lockBackground?: boolean;
+  restoreFocusTo?: () => HTMLElement | null;
   onClose: () => void;
   children: ReactNode;
   label?: string;
@@ -70,6 +71,7 @@ type BottomSheetProps = {
 export function BottomSheet({
   open,
   lockBackground = false,
+  restoreFocusTo,
   onClose,
   children,
   label,
@@ -97,6 +99,8 @@ export function BottomSheet({
   const maxWidth = `var(--dialog-width-${size})`;
   const [mounted, setMounted] = useState(false);
   const localPanelRef = useRef<HTMLDivElement>(null);
+  const restoreFocusToRef = useRef(restoreFocusTo);
+  restoreFocusToRef.current = restoreFocusTo;
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const reduceMotion = useReducedMotion();
@@ -190,7 +194,10 @@ export function BottomSheet({
       document.removeEventListener("keydown", onKeyDown);
       const opener = returnFocusRef.current;
       requestAnimationFrame(() => {
-        if (opener?.isConnected) opener.focus({ preventScroll: true });
+        const target = restoreFocusToRef.current?.() ?? opener;
+        // A sheet can hand off to another sheet during the closing render.
+        const currentPanel = openPanels.at(-1);
+        if (target?.isConnected && (!currentPanel || currentPanel.contains(target))) target.focus({ preventScroll: true });
       });
     };
   }, [open, panelRef, mounted, isDesktop, isInspector, lockBackground]);

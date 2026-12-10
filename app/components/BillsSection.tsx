@@ -189,7 +189,7 @@ export function BillsSection({ data, loading, refreshing = false, error, categor
         </> : <EmptyState>No bills due.</EmptyState>}
       </>}
     <BottomSheet open={open} onClose={closeSheet} label={view === "list" ? "Bills" : view === "add" ? "Add bill" : view === "pay" ? "Record payment" : view === "edit" ? "Edit bill" : view === "link" ? "Count an expense" : selected?.name ?? "Bill"} size="standard" contentStyle={{ paddingTop: 0 }}>
-      <div className={`sheet-body bills-sheet${view === "detail" ? " bills-sheet-detail" : ""}`}>
+      <div className={`sheet-body bills-sheet${view === "detail" ? " bills-sheet-detail" : ""}`} data-glisse-backdrop="">
         <header className="sheet-header bills-sheet-header">
           <div className="bills-header-title">{(view === "pay" || view === "edit" || view === "link") && <button type="button" className="bills-icon-action" aria-label="Back to bill" disabled={savedPendingRefresh} onClick={() => move("detail")}><ChevronLeftIcon size={20} /></button>}<h2>{view === "list" ? "Bills" : view === "add" ? "Add bill" : view === "pay" ? "Record payment" : view === "edit" ? "Edit bill" : view === "link" ? "Count an expense" : selected?.name ?? "Bill"}</h2></div>
           <SheetCloseButton aria-label="Close bills" onClick={closeSheet} />
@@ -198,7 +198,7 @@ export function BillsSection({ data, loading, refreshing = false, error, categor
         {/* Only the list and detail wait on bills data; the forms render straight away. */}
         {loading && (view === "list" || view === "detail") ? <SkeletonRows /> : error ? <Banner role="alert" tone="danger" compact action={retryAction}>{error}</Banner> : <>
         {view === "list" && <>
-          <div className="bills-list-controls"><MonthPicker variant="chip" value={activeMonth} onChange={e => { setMonth(e.target.value); setDay(null); }} aria-label="Bill month" /><div className="bills-list-actions"><Button variant="quiet" size="compact" icon={<CalendarIcon />} aria-pressed={showCalendar} onClick={() => { setShowCalendar(!showCalendar); setDay(null); haptic("selection"); }}>{showCalendar ? "Hide calendar" : "Calendar"}</Button><Button variant="quiet" size="compact" icon={<PlusIcon />} onClick={add}>Add bill</Button></div></div>
+          <div className="bills-list-controls"><MonthPicker variant="chip" floatingGlass value={activeMonth} onChange={e => { setMonth(e.target.value); setDay(null); }} aria-label="Bill month" /><div className="bills-list-actions"><Button variant="quiet" size="compact" icon={<CalendarIcon />} aria-pressed={showCalendar} onClick={() => { setShowCalendar(!showCalendar); setDay(null); haptic("selection"); }}>{showCalendar ? "Hide calendar" : "Calendar"}</Button><Button variant="quiet" size="compact" icon={<PlusIcon />} onClick={add}>Add bill</Button></div></div>
           {billsSummary.length > 0 && <Summary>{joinClauses(billsSummary)}.</Summary>}
           {activeMonth && showCalendar && <BillsCalendar month={activeMonth} today={data?.today ?? ""} bills={monthBills} categoryOf={categoryOf} selectedDay={day} onSelectDay={value => { setDay(day === value ? null : value); haptic("selection"); }} onOpenBill={details} />}
           {day ? <div className="bills-day-heading"><span>{new Date(`${day}T12:00:00`).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })}</span><Button variant="quiet" size="compact" onClick={() => setDay(null)}>Show all</Button></div>
@@ -263,7 +263,7 @@ export function BillsSection({ data, loading, refreshing = false, error, categor
       </div>
       <SavingCover saving={saving} label={savingLabel} />
     </BottomSheet>
-    <PickerPopover open={showMore && open && view === "detail"} anchorRef={moreRef} title="Bill actions" onClose={() => setShowMore(false)} align="right" zIndex={180} size="menu">
+    <PickerPopover open={showMore && open && view === "detail"} anchorRef={moreRef} title="Bill actions" floatingGlass onClose={() => setShowMore(false)} align="right" zIndex={180} size="menu">
       <div className="picker-options">
         {selected && (selected.state === "Due" || selected.state === "Overdue") && <button type="button" className="picker-option" disabled={!enabled} onClick={() => { setShowMore(false); void startLink(); }}>Count an expense</button>}
         {selected && (selected.state === "Due" || selected.state === "Overdue") && <button type="button" className="picker-option" disabled={!enabled} onClick={() => { setShowMore(false); prepare("edit"); }}>Edit bill</button>}

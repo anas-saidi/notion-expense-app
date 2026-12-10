@@ -137,12 +137,20 @@
 .planner-wrap .plan-partner-remaining dl { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .planner-wrap .plan-partner-remaining dl > div { display:grid; gap:4px; }
 
-/* The capacity is the task. On a short sheet it comes before decorative art. */
-.plan-mobile-scroll-area { container: plan-scroll / size; }
-.plan-mobile-capacity { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
-@container plan-scroll (max-height: 400px) {
-  .plan-mobile-capacity { order:-1; padding-top:12px; }
-}
-/* The jar's glow and tilt may paint beyond its box; keep that decorative
-   overflow from introducing sideways scrolling in the planning list. */
-.plan-mobile-hero-art { width:100%; min-width:0; display:grid; justify-items:center; overflow-x:clip; }
+.plan-mobile-capacity { display:flex; flex-direction:column; min-width:0; }
+/* Finance mobile: one scope picker, then the financial decision, then rows. */
+.plan-mobile-hero { display:grid; gap:12px; padding:4px 0; }
+.plan-mobile-hero .plan-mobile-capacity { align-items:start; gap:4px; padding:0; }
+.plan-mobile-value { font-family:var(--font-body); font-size:clamp(36px,10vw,52px); line-height:1.08; font-weight:500; font-variant-numeric:tabular-nums; }
+.plan-mobile-hero .plan-shortfall { text-align:start; }
+.plan-mobile-blockers { display:grid; gap:12px; }
+.plan-mobile-blocker { padding:8px 12px; border-inline-start:2px solid var(--danger); background:var(--surface2); border-radius:0 var(--radius-control) var(--radius-control) 0; }
+.plan-mobile-blocker p { margin:0; color:var(--text2); font-size:var(--type-label); line-height:1.4; }
+.plan-mobile-blocker p strong { color:var(--text); }
+.plan-mobile-blocker button, .plan-mobile-copy button { min-height:44px; }
+.plan-mobile-copy { justify-self:start; }
+.plan-mobile-scope { justify-content:flex-start; padding:0 16px 8px; }
+.plan-partner-disclosure summary { min-height:44px; display:list-item; padding:12px 0; color:var(--text); font-size:var(--type-label); font-weight:500; cursor:pointer; }
+.plan-partner-disclosure p { margin:0 0 8px; color:var(--muted); font-size:13px; }
+.plan-partner-disclosure .plan-partner-remaining h3 { display:none; }
+.plan-mobile-value:focus-visible { outline:2px solid var(--focus-ring); outline-offset:3px; }

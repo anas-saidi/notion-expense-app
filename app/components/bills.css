@@ -88,3 +88,10 @@ button.bills-calendar-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var
 /* Form actions dock at the bottom of the scrolling sheet, so banners never push them below the fold. */
 .bills-form-footer { position: sticky; bottom: 0; z-index: 1; padding-top: 8px; background: var(--surface); }
 .bills-pay-summary .bills-form-footer { background: var(--surface2); }
+
+/* The date toolbar can wrap; it must not set a wider grid track than the sheet.
+   Keep the list's edge bleed on Home, not in this already inset sheet. */
+.bills-sheet { grid-template-columns:minmax(0,1fr); }
+.bills-sheet .bills-list-controls, .bills-sheet .bills-list-actions { flex-wrap:wrap; min-width:0; }
+.bills-sheet > .row-list { margin-inline:0; min-width:0; }
+.bills-sheet > .row-list .bill-date-row { padding-inline:0; }

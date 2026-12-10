@@ -93,7 +93,26 @@ export default function App() {
   // Activity's swipe right: open writing with that entry as a new line.
   const [seedLine, setSeedLine] = useState<{ source: string; id: number } | null>(null);
   const [contributionsPartner, setContributionsPartner] = useState<"anas" | "salma" | undefined>();
-  const openContributions = (partner?: "anas" | "salma") => { setContributionsPartner(partner); setShowContributions(true); };
+  const resumeContribution = useRef<"anas" | "salma" | null>(null);
+  const [focusContributionRecord, setFocusContributionRecord] = useState(false);
+  const closeTransferSheet = () => {
+    setTransferAccount(null);
+    setTransferPreset(null);
+    const partner = resumeContribution.current;
+    if (partner) {
+      resumeContribution.current = null;
+      setContributionsPartner(partner);
+      setFocusContributionRecord(true);
+      setShowContributions(true);
+    }
+  };
+  const shortfallAnchor = useRef<HTMLElement | null>(null);
+  const findShortfallAnchor = () => document.querySelector<HTMLElement>("[data-shortfall-trigger]");
+  const openContributions = (partner?: "anas" | "salma", viaShortfall = false) => {
+    shortfallAnchor.current = viaShortfall ? findShortfallAnchor() : null;
+    setFocusContributionRecord(false);
+    setContributionsPartner(partner); setShowContributions(true);
+  };
   const [showPlanReceipt, setShowPlanReceipt] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
@@ -218,7 +237,7 @@ export default function App() {
   const [categoryManageDefaultType, setCategoryManageDefaultType] = useState<string | undefined>(undefined);
   const [incomeAccount, setIncomeAccount] = useState<Account | null>(null);
   const [transferAccount, setTransferAccount] = useState<Account | null>(null);
-  const [transferPreset, setTransferPreset] = useState<{ toAccountId: string; amount: number; note: string } | null>(null);
+  const [transferPreset, setTransferPreset] = useState<{ toAccountId: string; amount: number; note: string; context?: { title:string; detail:string } } | null>(null);
   const [detailsAccount, setDetailsAccount] = useState<Account | null>(null);
   useEffect(() => { if (detailsAccount) setAccountDetailsLoaded(true); }, [detailsAccount]);
   const [editingTransactionId, setEditingTransactionId] = useState<string | null>(null);
@@ -961,17 +980,12 @@ export default function App() {
   })();
 
   const shortfallAction = (() => {
-    if (budgetScope === "joint") return advanceReserve > 0.005 ? { label: "Plan", onClick: () => openMonthlyPlan() } : undefined;
+    if (budgetScope === "joint") return { label: "Review Budget", onClick: () => setTab("budget") };
     const overAssignedSavings = accounts
       .filter(a => /saving/i.test(a.label) && scopeFromAccountLabel(a.label) === budgetScope && (a.readyToAssign ?? 0) < -0.005)
       .sort((a, b) => (a.readyToAssign ?? 0) - (b.readyToAssign ?? 0))[0];
     return overAssignedSavings ? { label: "Review", onClick: () => setDetailsAccount(overAssignedSavings) } : undefined;
   })();
-
-  // What fixes "X short", offered under its breakdown. Rebalance can't: it only moves money between jars.
-  const shortfallFixes: { label: string; onClick: () => void }[] = budgetScope === "joint"
-    ? [{ label: "Plan", onClick: () => openMonthlyPlan() }, { label: "Contributions", onClick: () => openContributions() }]
-    : [...(shortfallAction?.label === "Review" ? [shortfallAction] : []), { label: "Plan", onClick: () => openMonthlyPlan() }];
 
   const openMonthlyPlan = () => {
     if (monthLoading || monthError || monthlySummary.contributionError) { showToast("Planning is paused until confirmed contributions are available.", 4000); return; }
@@ -1208,6 +1222,38 @@ export default function App() {
     parts: shortfallBreakdown(budgetScope, accounts, contribStatus ? { anas: contributionDue(contribStatus, "anas"), salma: contributionDue(contribStatus, "salma") } : undefined, budgetScope === "joint" ? advanceReserve : 0),
   }), [assignBalanceByScope, budgetScope, accounts, contribStatus, advanceReserve]);
   const settledShortfall = useSettled(shortfallNow, shortfallSettling);
+  // A live cash gap must not link to next month's planner. Open the current contribution ledger
+  // or a real transfer form; never silently submit money or increase the agreed contribution.
+  const joinedForShortfall = accounts.find(a => !isSavingsAccount(a) && scopeFromAccountLabel(a.label) === "joint");
+  const sourceForShortfall = accounts.find(a => !isSavingsAccount(a) && scopeFromAccountLabel(a.label) === (mode === "wife" ? "salma" : "anas"));
+  const dueAnas = contribStatus ? contributionDue(contribStatus, "anas") : 0;
+  const dueSalma = contribStatus ? contributionDue(contribStatus, "salma") : 0;
+  const periodLabel = new Date(`${homeMonth}-01T12:00:00`).toLocaleDateString("en", { month:"long" });
+  const currentJointGap = Math.max(0, -Math.round(settledShortfall?.balance.joint ?? 0));
+  const recordContribution = (partner: "anas" | "salma", due: number) => {
+    const payer = accounts.find(a => !isSavingsAccount(a) && scopeFromAccountLabel(a.label) === partner);
+    if (!payer || !joinedForShortfall) { showToast("The source or Joined account is missing."); return; }
+    resumeContribution.current = partner;
+    setShowContributions(false);
+    setTransferPreset({
+      toAccountId:joinedForShortfall.id, amount:0, note:`Joint contribution for ${homeMonth}`,
+      context:{title:`Record ${periodLabel} contribution`,detail:`${fmt(Math.round(due))} MAD is still due. Enter the amount actually transferred.`}
+    });
+    setTransferAccount(payer);
+  };
+  const shortfallFixes: { label: string; detail?: string; onClick: () => void }[] = budgetScope === "joint"
+    ? [
+      ...(dueAnas + dueSalma >= .5 ? [{ label: "Check contributions still due", detail: "These are already counted toward the gap.", onClick: () => openContributions(dueAnas > 0 && dueSalma <= 0 ? "anas" : dueSalma > 0 && dueAnas <= 0 ? "salma" : undefined, true) }] : []),
+      ...(joinedForShortfall && sourceForShortfall ? [{ label: "Record a transfer to Joined", detail: "To add funds, transfer in your bank first.", onClick: () => {
+        resumeContribution.current = null;
+        shortfallAnchor.current = findShortfallAnchor();
+        setTransferPreset({ toAccountId:joinedForShortfall.id, amount:0, note:"Account transfer",
+          context:{title:`Transfer to Joined`, detail:`${periodLabel} joint shortfall: ${fmt(currentJointGap)} MAD. Record only money you already transferred.`} });
+        setTransferAccount(sourceForShortfall);
+      } }] : []),
+    ]
+    : shortfallAction?.label === "Review" ? [{ label: "Review savings account", onClick: shortfallAction.onClick }] : [];
+
   // Accounts as the UI shows them: personal "ready to assign" keeps back the Joint due.
   const displayAccounts = useMemo(() => withAssignable(
     accounts,
@@ -1458,9 +1504,10 @@ export default function App() {
           const account = accounts
             .filter(a => scopeFromAccountLabel(a.label) === partner && (a.readyToAssign ?? 0) < 0)
             .sort((a, b) => (a.readyToAssign ?? 0) - (b.readyToAssign ?? 0))[0];
-          if (!account) return;
+          if (!account) return false;
           setShowMonthStartPlanner(false);
           setDetailsAccount(account);
+          return true;
         }}
         onSaved={() => {
           refreshBudgetData();
@@ -1864,7 +1911,7 @@ export default function App() {
 
 
       {showPlanReceipt && <SavedPlanReceiptSheet month={homeMonth} scope={budgetScope} summary={monthlySummary} categories={[...categories, ...frozenCategories]} accounts={accounts} onClose={() => setShowPlanReceipt(false)} />}
-      <ContributionDetails open={showContributions} month={homeMonth} onMonthChange={setHomeMonth} currentAdvances={currentAdvances} personalScope={mode === "wife" ? "salma" : "anas"} initialPartner={contributionsPartner} status={contribStatus} loading={monthLoading} error={monthError || !!monthlySummary.contributionError} onClose={() => setShowContributions(false)} onRetry={() => { void fetchMonthlySummary(homeMonth).catch(() => {}); }} onChanged={() => { refreshBudgetData(); }} />
+      <ContributionDetails open={showContributions} month={homeMonth} onMonthChange={setHomeMonth} currentAdvances={currentAdvances} personalScope={mode === "wife" ? "salma" : "anas"} initialPartner={contributionsPartner} onRecordContribution={recordContribution} focusRecordOnOpen={focusContributionRecord} restoreFocusTo={() => shortfallAnchor.current} status={contribStatus} loading={monthLoading} error={monthError || !!monthlySummary.contributionError} onClose={() => setShowContributions(false)} onRetry={() => { void fetchMonthlySummary(homeMonth).catch(() => {}); }} onChanged={() => { refreshBudgetData(); }} />
 
       {(accountDetailsLoaded || detailsAccount !== null) && <AccountDetailsSheet
         // Embedded in the Accounts pane, switching accounts starts each one fresh (no half-done check carried over).
@@ -1902,7 +1949,9 @@ export default function App() {
         initialToAccountId={transferPreset?.toAccountId}
         initialAmount={transferPreset?.amount}
         initialNote={transferPreset?.note}
-        onClose={() => { setTransferAccount(null); setTransferPreset(null); }}
+        context={transferPreset?.context}
+        restoreFocusTo={transferPreset?.context ? () => shortfallAnchor.current : undefined}
+        onClose={closeTransferSheet}
         onSuccess={(message) => {
           refreshAccountsData(message);
           fetchTransactions();

@@ -1804,6 +1804,3 @@ textarea.typed-entry-line::placeholder { color: var(--muted); opacity: 1; }
 .soft-bar-fill[data-over]::before { background: var(--danger); }
 
 /* "Why short": one quiet line of working, then what fixes it. */
-.shortfall-breakdown { display:grid; gap:8px; justify-items:center; }
-.shortfall-line { margin:0; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; text-align:center; }
-.shortfall-fixes { display:flex; gap:8px; }
