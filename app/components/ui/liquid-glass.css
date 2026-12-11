@@ -161,7 +161,8 @@ html[data-theme="dark"] { --menu-glass: rgb(30 32 30 / .84); }
   border-radius: 999px;
   background: var(--lg-selection);
   transform: translateX(calc(var(--dock-index) * var(--finance-dock-tab-width, 52px)));
-  transition: transform 150ms cubic-bezier(.2, .7, .3, 1);
+  --dock-selection-duration: 150ms;
+  transition: transform var(--dock-selection-duration) cubic-bezier(.2, .7, .3, 1);
 }
 .finance-tab-indicator:dir(rtl) { transform: translateX(calc(-1 * var(--dock-index) * var(--finance-dock-tab-width, 52px))); }
 .finance-mobile-tabs button {
@@ -250,14 +251,18 @@ html[data-theme="dark"] { --menu-glass: rgb(30 32 30 / .84); }
   .app-nav[data-mobile-add] .finance-mobile-tabs { margin-inline-end: -4px; }
 }
 
-/* Sheets are opaque. Only the dismiss action uses the dock's stock optics.
-   The selectors also cover a sheet's picker when it is portaled above it. */
+/* A close control sits over its own matte sheet, with nothing useful to refract.
+   Match header control tint/blur; keep the soft edge instead of a mapped rim stroke. */
 .finance-sheet-close[data-finance-glass="glisse"] {
   background-color: var(--lg-glass) !important;
-  background-image: var(--lg-rim, none) !important;
-  color: var(--text) !important;
+  background-image: none !important;
+  box-shadow: inset 0 0 0 .5px var(--lg-edge), 0 2px 6px var(--lg-drop);
+  --lg-glass-bend: 0;
+  --lg-glass-dispersion: 0;
+  --lg-filter: saturate(1.4);
 }
-.finance-sheet-close[data-finance-glass="glisse"]:active { transform: none; }
+.finance-sheet-close[data-finance-glass="glisse"]::after { content:none; }
+.finance-sheet-close[data-finance-glass="glisse"]:active { transform:none; background-color:var(--lg-glass-active) !important; }
 .finance-sheet-close:disabled { opacity: .45; cursor: not-allowed; }
 
 .picker-sheet-surface { background: var(--surface); }

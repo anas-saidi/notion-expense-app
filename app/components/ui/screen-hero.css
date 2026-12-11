@@ -117,14 +117,15 @@
 .home-partner-actions button { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-width: 0; min-height: 44px; padding: 12px; border: 0; border-radius: 12px; background: var(--surface2); color: var(--text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .home-partner-actions button span:last-child { color: var(--text2); }
 .home-partner-actions button:focus-visible, .home-finance-status button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-/* Fixed underline: no pill, full-width rule, or animated indicator. */
+/* Fixed underline: no pill, full-width rule, or animated indicator. Panes share this geometry. */
+:root { --line-tab-corner: 6px; --line-tab-rule-radius: 2px; --line-tab-padding-end: 10px; }
 .reflect-view-tab {
   position: relative;
   min-width: 0;
   min-height: 44px;
-  padding: 8px clamp(8px, 3vw, 16px) 10px;
+  padding: var(--space-2) clamp(var(--space-2), 3vw, var(--space-4)) var(--line-tab-padding-end);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--line-tab-corner);
   background: transparent;
   color: var(--text2);
   font: 600 .9375rem/1.25 var(--font-body);
@@ -140,7 +141,7 @@
   width: 1.3rem;
   height: 2px;
   margin-inline: auto;
-  border-radius: 2px;
+  border-radius: var(--line-tab-rule-radius);
   background: currentColor;
 }
 .reflect-view-tab:focus-visible, .reflect-view-panel:focus-visible {

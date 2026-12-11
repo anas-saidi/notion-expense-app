@@ -271,6 +271,7 @@ export function AddTransactionSheet(props: AddTransactionSheetProps) {
       open={props.open}
       onClose={closeSheet}
       label={isEditMode ? "Edit transaction" : "Add transaction"}
+      lockBackground
       size="standard" desktopHeight="fill"
       mobileFullWidth
       detent="default"

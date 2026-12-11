@@ -38,12 +38,16 @@ export function PickerPopover({
   floatingGlass = false,
 }: PickerPopoverProps) {
   const material = useMobileGlass();
-  const width = `min(var(--popover-width-${size}), calc(100vw - 32px))`;
+  const gutter = size === "calendar" ? 4 : 16;
+  const width = `min(var(--popover-width-${size}), calc(100vw - ${gutter * 2}px))`;
   const popoverRef = useRef<HTMLDivElement>(null);
   // Placement direction is locked on first open so the popover doesn't jump
   // while the list re-renders (filtering changes popover height).
   const lockedPlacementRef = useRef<"top" | "bottom" | null>(null);
   const focusedRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const opening = useRef(0);
+  onCloseRef.current = onClose;
   const [positionStyle, setPositionStyle] = useState<CSSProperties>({ visibility: "hidden" });
   const [mounted, setMounted] = useState(false);
 
@@ -85,7 +89,6 @@ export function PickerPopover({
       const viewportWidth = vv?.width ?? window.innerWidth;
       const viewportTop = vv?.offsetTop ?? 0;
       const viewportLeft = vv?.offsetLeft ?? 0;
-      const gutter = 16;
       const availableHeight = Math.max(160, viewportHeight - gutter * 2);
       const visiblePopoverHeight = Math.min(popoverRect.height, availableHeight);
 
@@ -160,12 +163,18 @@ export function PickerPopover({
       vv?.removeEventListener("resize", scheduleUpdate);
       vv?.removeEventListener("scroll", scheduleUpdate);
     };
-  }, [align, anchorRef, open, placement]);
+  }, [align, anchorRef, gutter, open, placement]);
 
   useEffect(() => {
-    if (!open || !onClose) return;
+    if (!open || !onCloseRef.current) return;
+    const opener = anchorRef?.current instanceof HTMLButtonElement
+      ? anchorRef.current : anchorRef?.current?.querySelector<HTMLElement>("button") ?? null;
+    const sequence = ++opening.current;
+    const panel = popoverRef.current;
+    let outside = false;
+    const restore = () => { if (!outside && opener?.isConnected) opener.focus({ preventScroll: true }); };
     const closeOutside = (event: PointerEvent) => {
-      if (!popoverRef.current?.contains(event.target as Node) && !anchorRef?.current?.contains(event.target as Node)) onClose();
+      if (!popoverRef.current?.contains(event.target as Node) && !anchorRef?.current?.contains(event.target as Node)) { outside = true; onCloseRef.current?.(); }
     };
     const keyboard = (event: KeyboardEvent) => {
       if (event.key === "Tab") {
@@ -175,12 +184,21 @@ export function PickerPopover({
           event.preventDefault(); (event.shiftKey ? last : first).focus();
         }
       }
-      if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); onClose(); anchorRef?.current?.querySelector<HTMLElement>("button")?.focus(); }
+      if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); onCloseRef.current?.(); restore(); }
     };
     document.addEventListener("pointerdown", closeOutside);
     document.addEventListener("keydown", keyboard, true);
-    return () => { document.removeEventListener("pointerdown", closeOutside); document.removeEventListener("keydown", keyboard, true); };
-  }, [open, onClose, anchorRef]);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", keyboard, true);
+      // A selected option unmounts before the browser settles on BODY. Restore
+      // its anchor, but don't steal focus from a new sheet or an outside click.
+      requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (sequence === opening.current && (active === document.body || panel?.contains(active))) restore();
+      });
+    };
+  }, [open, anchorRef]);
 
   if (!open || !mounted) return null;
 
@@ -189,7 +207,7 @@ export function PickerPopover({
 
   const fromSheet = !!anchorRef?.current?.closest(".bottom-sheet-panel, [data-sheet-picker]");
   // Keep typed, bottom-pinned and dense pickers matte. Opt in only for short, anchored overlays.
-  const enabledGlass = floatingGlass ? material !== "solid" && !isMobilePinned : !fromSheet;
+  const enabledGlass = !fromSheet && !isMobilePinned && material !== "solid" && (floatingGlass || size === "menu");
   const Panel = enabledGlass ? LiquidSurface : "div";
 
   return createPortal(
@@ -200,13 +218,14 @@ export function PickerPopover({
       data-sheet-picker={fromSheet || undefined}
       ref={popoverRef}
       data-picker-popover="true"
+      data-picker-size={size}
       data-pinned={isMobilePinned || undefined}
       role="dialog"
       aria-label={title}
       style={{
         ...positionStyle,
         width: isMobilePinned ? "auto" : width,
-        maxWidth: "min(calc(100vw - 16px), calc(100dvw - 16px))",
+        maxWidth: `min(calc(100vw - ${gutter * 2}px), calc(100dvw - ${gutter * 2}px))`,
         // positionStyle owns max-height so iOS keyboard changes use the visual viewport.
         border: 0,
         borderRadius: "var(--radius-card)",

@@ -244,7 +244,8 @@ export function RebalanceSheet({
     [allItems, allocations],
   );
 
-  const hasJointChanges = budgetScope === "joint" && (liveReleases.length > 0 || liveTopUps.length > 0 || liveTransfers.length > 0);
+  const hasChanges = liveReleases.length > 0 || liveTopUps.length > 0 || liveTransfers.length > 0;
+  const hasJointChanges = budgetScope === "joint" && hasChanges;
   const jointImpact = useMemo(() => hasJointChanges && estimateJointRebalance
     ? estimateJointRebalance(liveReleases.map(r => r.amount), liveTopUps.reduce((sum, t) => sum + t.amount, 0))
     : null, [hasJointChanges, estimateJointRebalance, liveReleases, liveTopUps]);
@@ -347,6 +348,7 @@ export function RebalanceSheet({
       title="Rebalance"
       balancedNote={shortfall && shortfall.amount >= 0.5 ? <Summary className="rebalance-short"><Fact tone="danger" onClick={shortfall.onOpen} label={`Review overall shortfall of ${fmt(Math.ceil(shortfall.amount - 0.005))} MAD`}>{fmt(Math.ceil(shortfall.amount - 0.005))} MAD short overall</Fact></Summary> : undefined}
       saveButtonLabel="Apply"
+      hasChanges={hasChanges}
       confirmation={confirmation}
       unassignedLabel={budgetScope === "joint" && liveReleases.length > 0 ? "Unassigned in draft" : undefined}
       readOnly={isReadOnly}

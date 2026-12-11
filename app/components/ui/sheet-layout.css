@@ -2,12 +2,16 @@
 :root {
   --popover-width-menu: 280px;
   --popover-width-choice: 320px;
-  --popover-width-calendar: 304px;
+  --popover-width-calendar: 336px;
   --dialog-width-compact: 440px;
   --dialog-width-standard: 520px;
   --dialog-width-account: 900px;
   --dialog-width-planning: 1200px;
   --dialog-inset: 24px;
+  --sheet-grip-top: 10px;
+  --sheet-grip-bottom: 6px;
+  --sheet-scrim: black;
+  --sheet-phone-inset: 20px;
   --dialog-section-gap: 24px;
   --dialog-control-gap: 12px;
   --dialog-title-size: 20px;

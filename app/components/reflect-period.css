@@ -1,0 +1,22 @@
+.reflect-period-presets { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-2); }
+.reflect-period-presets .reflect-period-preset[aria-pressed=true] { background:var(--surface2); color:var(--text); }
+.reflect-period-year { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:8px; align-items:center; margin:var(--space-2) 0 var(--space-2); }
+.reflect-period-year h3 { margin:0; text-align:center; color:var(--text); font-size:var(--type-subheading, 17px); font-weight:600; font-variant-numeric:tabular-nums; }
+.reflect-period-arrow,.reflect-period-grid button {
+  min-height:44px; min-width:0; border:0; border-radius:12px; background:transparent; color:var(--text);
+  font:inherit; cursor:pointer; padding:4px;
+}
+.reflect-period-arrow { display:grid; place-items:center; }
+.reflect-period-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.reflect-period-grid button { font-weight:500; font-size:var(--type-label); }
+.reflect-period-grid button[aria-pressed=true] { background:var(--surface2); }
+.reflect-period-grid button[data-edge] { background:var(--text); color:var(--surface); font-weight:600; }
+.reflect-period-grid button[aria-current=date]:not([data-edge]) { box-shadow:inset 0 0 0 1px var(--border2); }
+.reflect-period-grid button:focus-visible,.reflect-period-arrow:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }
+.reflect-period-arrow:disabled,.reflect-period-grid button:disabled { opacity:.40; cursor:not-allowed; }
+.reflect-period-hint,.reflect-period-footer p { margin:8px 0 0; color:var(--text2); font-size:var(--type-label); line-height:1.4; }
+.reflect-period-footer { display:grid; gap:8px; }
+.reflect-period-footer p { margin:0; color:var(--text); font-weight:600; }
+@media (forced-colors:active) {
+  .reflect-period-grid button[aria-pressed=true],.reflect-period-presets .reflect-period-preset[aria-pressed=true] { border:1px solid Highlight; }
+}

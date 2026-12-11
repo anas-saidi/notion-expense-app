@@ -83,3 +83,10 @@ button.over-budget-row { display: flex; align-items: center; gap: var(--space-3)
   place-items: center;
   padding: var(--space-6);
 }
+
+.activity-list-toolbar,.activity-list-actions { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; min-width:0; }
+.activity-list-toolbar { justify-content:space-between; }
+.activity-list-actions { margin-inline-start:auto; justify-content:flex-end; }
+
+/* Real sentence case avoids WebKit splitting a leading inline pseudo-letter from punctuation. */
+.summary.reflect-recap::first-letter { text-transform:none; }

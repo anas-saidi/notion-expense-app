@@ -157,8 +157,8 @@ export function ContributionDetails({ open, month, personalScope, initialPartner
         <SheetCloseButton aria-label="Close contributions" onClick={close} /></SheetHeader>
       <div className="contribution-toolbar">
         {!loading && !error && status && <div className="contribution-partners" role="group" aria-label="Contribution partner">
-          {(["anas", "salma"] as const).map(partner => <button className="finance-detail-context" type="button" key={partner} aria-pressed={shown === partner} disabled={saving || !!repaying}
-            onClick={() => { setShown(partner); setEditingAgreement(false); }}>{person(partner)}</button>)}
+          {(["anas", "salma"] as const).map(partner => <Button className="finance-detail-context" variant="quiet" size="compact" key={partner} aria-pressed={shown === partner} disabled={saving || !!repaying}
+            onClick={() => { setShown(partner); setEditingAgreement(false); }}>{person(partner)}</Button>)}
         </div>}
         <MonthPicker value={month} max={today().slice(0, 7)} onChange={event => event.target.value && onMonthChange(event.target.value)} aria-label="Contribution month" variant="text" align="right" />
       </div>

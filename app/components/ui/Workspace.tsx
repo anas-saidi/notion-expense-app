@@ -43,7 +43,21 @@ export function Workspace({ open, onClose, label, children, compact = false }: {
     });
     // Escape closes from anywhere while open (focus may be on the page after an input blurs),
     // unless a control inside already used it, e.g. an input cancelling its draft.
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); closeRef.current(); } };
+    const onKey = (event: KeyboardEvent) => {
+      const dialog = panel.current;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      if (!dialog || event.defaultPrevented || target?.closest("[data-picker-popover],.bottom-sheet-panel")) return;
+      if (target && !dialog.contains(target) && target !== document.body) return;
+      if (event.key === "Escape") { event.preventDefault(); closeRef.current(); return; }
+      if (event.key !== "Tab") return;
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>("button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]"))
+        .filter(el => el.tabIndex >= 0 && !el.closest("[inert],[aria-hidden=true]") && el.getClientRects().length > 0);
+      const first = items[0], last = items.at(-1);
+      const active = document.activeElement;
+      if (!first || !dialog.contains(active) || (event.shiftKey ? active === first || active === dialog : active === last)) {
+        event.preventDefault(); (event.shiftKey ? last ?? dialog : first ?? dialog).focus();
+      }
+    };
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);

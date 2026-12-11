@@ -37,6 +37,8 @@ type AllocationFlowProps = {
   poolOverride: number;
   poolLabel?: string;
   saveButtonLabel?: string;
+  /** An editor with no material draft changes cannot open confirmation. */
+  hasChanges?: boolean;
   readOnly?: boolean;
   readOnlyBanner?: ReactNode;
   flowPreview?: ReactNode;
@@ -76,6 +78,7 @@ export function AllocationFlow({
   poolOverride,
   poolLabel = "Available",
   saveButtonLabel = "Save",
+  hasChanges = true,
   readOnly = false,
   readOnlyBanner,
   flowPreview,
@@ -140,7 +143,7 @@ export function AllocationFlow({
   const canSave =
     totalCategories > 0 &&
     typeof onSave === "function" &&
-    !readOnly;
+    hasChanges && !readOnly;
 
   // Stable spent floor — snapshot on first access, never recompute from the
   // mutable activeItem.amount. Without this, dragging the slider increases
@@ -283,13 +286,13 @@ export function AllocationFlow({
       {activeItem && !readOnly && !editorHidden && (
         <div className="sheet-footer sheet-inset" aria-label="Budget control" style={slimBarPanelStyle}>
           {saveError && <Banner role="alert" tone="danger" compact>{saveError}</Banner>}
-          {confirming && (
+          {(confirming || confirmation) && (
             <Banner
               tone="neutral"
               role="status"
               compact
               title={confirmation?.title ?? "Apply this rebalance?"}
-              action={<Button variant="secondary" size="compact" onClick={() => setConfirming(false)}>Back</Button>}
+              action={confirming ? <Button variant="secondary" size="compact" onClick={() => setConfirming(false)}>Back</Button> : undefined}
             >
               {confirmation?.detail ?? (isBalanced ? "All available money stays assigned." : <><Money value={Math.abs(Math.round(leftToAssign))} currency /> will remain unassigned.</>)}
             </Banner>

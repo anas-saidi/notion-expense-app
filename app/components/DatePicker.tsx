@@ -12,7 +12,7 @@ export function DateCalendar({ value, onChange, max }: { value: string; onChange
   const days = new Date(year, number, 0).getDate();
   const todayValue = today();
   const move = (delta: number) => { const date = new Date(year, number - 1 + delta, 1); setMonth(`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}`); };
-  return <div className="date-calendar">
+  return <div className="date-calendar day-calendar">
     <div className="date-month"><button type="button" aria-label="Previous month" onClick={() => move(-1)}><ChevronLeftIcon /></button><strong aria-live="polite">{first.toLocaleDateString(undefined,{ month: "long", year: "numeric" })}</strong><button type="button" aria-label="Next month" onClick={() => move(1)}><ChevronRightIcon /></button></div>
     <div className="date-grid">{["M","T","W","T","F","S","S"].map((day,i) => <span key={i} aria-hidden="true">{day}</span>)}{Array.from({length:(first.getDay()+6)%7},(_,i)=><span key={`blank-${i}`} />)}{Array.from({length:days},(_,i)=> { const date = `${month}-${String(i+1).padStart(2,"0")}`; return <button type="button" key={date} aria-label={new Date(year,number-1,i+1).toLocaleDateString(undefined,{dateStyle:"full"})} aria-current={date === todayValue ? "date" : undefined} aria-pressed={date === value} disabled={!!max && date > max} onClick={() => onChange(date)}>{i+1}</button>; })}</div>
   </div>;
@@ -65,7 +65,7 @@ export function MonthPicker({value,onChange,max,min,placement="bottom",align="le
 export function DatePickerTrigger({ label, open, ariaLabel, onClick, variant = "field" }: { label: string; open: boolean; ariaLabel: string; onClick: () => void; variant?: PickerVariant }) {
   // The chip look is the shared action chip (design.md: composer pickers use ScreenChip mode="action").
   if (variant === "chip") return <ScreenChip mode="action" icon={<CalendarIcon size={16} />} ariaLabel={ariaLabel} ariaHasPopup="dialog" ariaExpanded={open} onClick={onClick}>{label}</ScreenChip>;
-  if (variant === "text") return <button type="button" className="finance-detail-context" aria-label={ariaLabel} aria-haspopup="dialog" aria-expanded={open} onClick={onClick}>{label}<ChevronDownIcon size={14} aria-hidden="true" /></button>;
+  if (variant === "text") return <button type="button" className="finance-detail-context" aria-label={ariaLabel} aria-haspopup="dialog" aria-expanded={open} onClick={onClick}>{label}<ChevronDownIcon size={16} aria-hidden="true" /></button>;
   return <LiquidButton type="button" className="choice-trigger date-picker-trigger" aria-label={ariaLabel} aria-haspopup="dialog" aria-expanded={open} onClick={onClick}><CalendarIcon size={16} aria-hidden="true" /><span>{label}</span><ChevronDownIcon size={16} aria-hidden="true" className={open ? "date-picker-chevron date-picker-chevron--open" : "date-picker-chevron"} /></LiquidButton>;
 }
 

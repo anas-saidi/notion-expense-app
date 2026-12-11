@@ -13,7 +13,7 @@ export function SheetCloseButton({ className = "", "aria-label": label = "Close"
   const Control = material === "solid" ? "button" : LiquidButton;
   return (
     <Control {...props} type="button" aria-label={label}
-      className={`sheet-close-button finance-sheet-close finance-mobile-glass ${className}`.trim()}
+      className={`sheet-close-button finance-sheet-close ${className}`.trim()}
       data-theme={material === "solid" ? undefined : material}
       data-finance-glass={material === "solid" ? "solid" : "glisse"}>
       <XIcon aria-hidden="true" size={20} />

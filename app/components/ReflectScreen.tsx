@@ -12,7 +12,8 @@ import type { Account, BudgetScope, Category, MonthlySummary, Transaction } from
 import { buildMonthlyOverBudget, buildMoneyFlow, buildSpendingBreakdown, isReflectInflow, reflectAccountId, reflectPreset, UNKNOWN_ACCOUNT, type ReflectCategory, type ReflectPeriod } from "./reflect-utils";
 import { fmt, fmtDate, today } from "./app-utils";
 import { Money } from "./Money";
-import { DatePickerTrigger, MonthPicker } from "./DatePicker";
+import { DatePickerTrigger } from "./DatePicker";
+import { ReflectPeriodEditor } from "./ReflectPeriodSheet";
 import { ReflectActivity } from "./ReflectActivity";
 import { ReflectFlowChart } from "./ReflectFlowChart";
 import { LiquidButton } from "./ui/LiquidGlass";
@@ -34,6 +35,7 @@ import { displayedOverspend } from "./category-status";
 import { OverBudgetRow } from "./CategoryJarRow";
 import { FilterChecklist } from "./FilterChecklist";
 import { CategoryIcon } from "./ui/CategoryIcon";
+import { accountIconSource } from "@/lib/category-icons";
 import { Fact, Summary, joinClauses } from "./ui/Summary";
 import { TransactionRow } from "./ui/TransactionRow";
 import { SlidersIcon } from "./ui/icons";
@@ -69,8 +71,6 @@ const periodName = ({ start, end }: ReflectPeriod) => !start ? "All time" : star
 export function ReflectScreen(props: Props) {
   const [showPeriod, setShowPeriod] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
-  const [customPeriod, setCustomPeriod] = useState(props.period);
-  const [showCustomRange, setShowCustomRange] = useState(false);
   const [excludedCategories, setExcludedCategories] = useState<string[]>([]);
   const [excludedAccounts, setExcludedAccounts] = useState<string[]>([]);
   const [showOverBudget, setShowOverBudget] = useState(false);
@@ -121,12 +121,15 @@ export function ReflectScreen(props: Props) {
   }, [budgetReady, filterCount, props.monthlySummary, props.categories, props.accounts, props.budgetScope, overRows]);
   // The current month is still running, so its recap speaks in the present.
   const ongoing = singleMonth && props.period.start === currentMonth;
+  const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  const startsWithTop = overRows.length === 0;
+  const showsTop = breakdown.spending.length > 3;
   const recap = [
     // Actionable exceptions lead; concentration and period health follow.
     overRows.length === 1 && <span key="over"><Fact>{overRows[0].name}</Fact> {ongoing ? "is" : "went"} <Fact tone="danger" onClick={() => setSelectedId(overRows[0].id)} label={`${overRows[0].name} spending`}>{fmt(overRows[0].overBudget)} over</Fact> budget</span>,
     overRows.length > 1 && <span key="over"><Fact onClick={() => setShowOverBudget(true)} label={`Review ${overRows.length} over-budget categories`}>{overRows.length} categories</Fact> {ongoing ? "are" : "went"} <Fact tone="danger">over budget</Fact></span>,
-    breakdown.spending.length > 3 && <span key="top">top 3 categories account for <Fact>{Math.round(breakdown.spending.slice(0, 3).reduce((sum, row) => sum + row.share, 0) * 100)}%</Fact> of spending</span>,
-    budgetReady && excludedAccounts.length === 0 && overRows.length === 0 && <span key="within">all categories <Fact tone="success">{ongoing ? "are within budget" : "stayed within budget"}</Fact></span>,
+    breakdown.spending.length > 3 && <span key="top">{startsWithTop ? capitalize("top") : "top"} 3 categories account for <Fact>{Math.round(breakdown.spending.slice(0, 3).reduce((sum, row) => sum + row.share, 0) * 100)}%</Fact> of spending</span>,
+    budgetReady && excludedAccounts.length === 0 && overRows.length === 0 && <span key="within">{startsWithTop && !showsTop ? "All" : "all"} categories <Fact tone="success">{ongoing ? "are within budget" : "stayed within budget"}</Fact></span>,
   ].filter(Boolean);
 
   const categoryRow = (row: ReflectCategory, _index: number, inflow = false) => {
@@ -151,7 +154,7 @@ export function ReflectScreen(props: Props) {
 
   const periodControls = <ScreenToolbar label="Reflect period and filters" className="reflect-period-toolbar">
     <DatePickerTrigger label={label} open={showPeriod} variant="chip"
-      ariaLabel={`Time period: ${label}`} onClick={() => { setCustomPeriod(props.period.start ? props.period : reflectPreset("month")); setShowCustomRange(!!props.period.start && !PERIOD_PRESETS.some(([key]) => { const preset = reflectPreset(key); return preset.start === props.period.start && preset.end === props.period.end; })); setShowPeriod(true); }} />
+      ariaLabel={`Time period: ${label}`} onClick={() => setShowPeriod(true)} />
     {props.view === "spending" && <LiquidButton type="button" title="Filter spending" aria-label={`Filter spending${filterCount ? `, ${filterCount} exclusions` : ""}`} aria-haspopup="dialog" aria-expanded={showFilters}
       onClick={() => setShowFilters(true)} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, padding: 0, flexShrink: 0, borderRadius: "50%", border: 0, cursor: "pointer", ...(filterCount ? { background: "var(--select-wash)" } : {}), color: filterCount ? "var(--select-ink)" : "var(--text2)" }}>
       <SlidersIcon size={20} aria-hidden="true" />
@@ -179,7 +182,7 @@ export function ReflectScreen(props: Props) {
         <ScreenHero
           mascot={heroVisual}
           label="Spent" showMetric={props.view === "spending"} loading={props.transactionsLoading} value={props.transactionsLoading || props.error ? null : breakdown.total > 0 ? Math.max(1, Math.round(breakdown.total)) : 0}
-          summary={props.transactionsLoading ? <Skeleton style={{ height: "1.4em", width: "70%" }} /> : props.error ? null : props.view === "activity" ? activitySummary : recap.length > 0 ? <Summary>{joinClauses(recap)}.</Summary> : null}
+          summary={props.transactionsLoading ? <Skeleton style={{ height: "1.4em", width: "70%" }} /> : props.error ? null : props.view === "activity" ? activitySummary : recap.length > 0 ? <Summary className="reflect-recap">{joinClauses(recap)}.</Summary> : null}
         />
         {periodControls}
       </section>
@@ -219,19 +222,9 @@ export function ReflectScreen(props: Props) {
       </BlurScrollArea>
     </BottomSheet>
 
-    <BottomSheet open={showPeriod} onClose={() => setShowPeriod(false)} label="Time period" size="compact" contentStyle={sheetContentStyle}>
+    <BottomSheet open={showPeriod} onClose={() => setShowPeriod(false)} label="Time period" size="compact" detent="content" layered lockBackground draggable="handle" contentStyle={sheetContentStyle}>
       <ReflectSheetHeader title="Time period" onClose={() => setShowPeriod(false)} />
-      <BlurScrollArea style={sheetScrollStyle}>
-        <div role="group" aria-label="Period presets" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-          {PERIOD_PRESETS.map(([key, name]) => { const period = reflectPreset(key); const selected = props.period.start === period.start && props.period.end === period.end; return <ScreenChip key={key} selected={selected} onClick={() => choosePeriod(period)} style={{ width: "100%", justifyContent: "center" }}>{name}</ScreenChip>; })}
-        </div>
-        <Button variant="quiet" size="compact" block aria-expanded={showCustomRange} aria-controls="reflect-custom-range" onClick={() => setShowCustomRange(value => !value)} style={{ marginTop: 16 }}>Custom range</Button>
-        {showCustomRange && <div id="reflect-custom-range">
-          <div style={{ display: "grid", gap: 16, marginTop: 8 }}><label style={mutedStyle}>From<MonthPicker value={customPeriod.start} max={currentMonth} aria-label="Start month" onChange={event => setCustomPeriod({ ...customPeriod, start: event.target.value })} /></label><label style={mutedStyle}>Through<MonthPicker value={customPeriod.end} max={currentMonth} aria-label="End month" onChange={event => setCustomPeriod({ ...customPeriod, end: event.target.value })} /></label></div>
-          {customPeriod.start > customPeriod.end && <Banner tone="danger" role="alert" compact style={{ marginTop: 16 }}>The end month must follow the start month.</Banner>}
-        </div>}
-      </BlurScrollArea>
-      {showCustomRange && <SheetFooter><Button variant="primary" block disabled={!customPeriod.start || !customPeriod.end || customPeriod.start > customPeriod.end || customPeriod.end > currentMonth} onClick={() => choosePeriod(customPeriod)}>Apply range</Button></SheetFooter>}
+      {showPeriod && <ReflectPeriodEditor period={props.period} max={currentMonth} onApply={choosePeriod} />}
     </BottomSheet>
 
     <BottomSheet open={showFilters} onClose={() => setShowFilters(false)} label="Filter spending" size="standard" desktopHeight="fill" contentStyle={sheetContentStyle}>
@@ -240,7 +233,7 @@ export function ReflectScreen(props: Props) {
         <FilterChecklist title="Categories" excluded={excludedCategories} onExcludedChange={setExcludedCategories}
           items={categoryOptions.map(row => ({ id: row.id, name: row.name, art: <CategoryIcon icon={row.icon} categoryName={row.name} size={32} />, detail: row.net > 0 ? fmt(Math.round(row.net)) : row.net < 0 ? `+${fmt(Math.round(-row.net))}` : undefined }))} />
         <FilterChecklist title="Accounts" excluded={excludedAccounts} onExcludedChange={setExcludedAccounts}
-          items={accountOptions.map(row => ({ id: row.id, name: row.name, art: <CategoryIcon icon={props.accounts.find(account => account.id === row.id)?.icon ?? null} categoryName={row.name} size={32} /> }))} />
+          items={accountOptions.map(row => ({ id: row.id, name: row.name, art: <CategoryIcon icon={accountIconSource(props.accounts.find(account => account.id === row.id)?.type)} categoryName={row.name} size={32} /> }))} />
       </BlurScrollArea>
       <SheetFooter><Button variant="primary" block onClick={() => setShowFilters(false)}>Done</Button></SheetFooter>
     </BottomSheet>
@@ -261,7 +254,6 @@ function OverviewMoney({ value, currency = false }: { value: number; currency?: 
 function ReflectSheetHeader({ title, onClose }: { title: string; onClose: () => void }) { return <SheetHeader style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}><h2 style={{ fontSize: 20, lineHeight: "24px", fontWeight: 600, margin: 0, color: "var(--text)" }}>{title}</h2><SheetCloseButton aria-label="Close" onClick={onClose} /></SheetHeader>; }
 /** A flat selected fill: Joint's --select-wash is a gradient. */
 const jarFrameStyle: CSSProperties = { display: "grid", placeItems: "center", width: "100%", minHeight: MASCOT_HERO_SIZE };
-const PERIOD_PRESETS = [["month", "This month"], ["last-month", "Last month"], ["3", "Last 3 months"], ["6", "Last 6 months"], ["12", "Last 12 months"], ["year", "This year"], ["last-year", "Last year"], ["all", "All time"]] as const;
 const mutedStyle: CSSProperties = { fontSize: 13, color: "var(--muted)", lineHeight: 1.5 };
 /** Section heading (design.md): 12px, sentence case, muted. */
 const sectionTitleStyle: CSSProperties = { fontSize: 12, lineHeight: "16px", fontWeight: 500, margin: 0, padding: 0, color: "var(--muted)" };

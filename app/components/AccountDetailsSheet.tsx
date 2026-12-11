@@ -828,6 +828,7 @@ export function AccountDetailsSheet({
       open={open}
       onClose={handleClose}
       label={`${account.label} details`}
+      lockBackground
       detent="content"
       size="account"
       desktopViewportCentered

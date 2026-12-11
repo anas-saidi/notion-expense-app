@@ -38,7 +38,7 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 22px;
+  gap: var(--space-6);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -1345,12 +1345,12 @@ html[data-theme="dark"] .app-nav-btn[aria-selected="true"] {
 }
 
 /* Shared dismiss control for every sheet and modal. */
-.sheet-close-button,
-button[aria-label^="Close" i] {
+.sheet-close-button {
   width: 44px !important;
   height: 44px !important;
   min-width: 44px;
   min-height: 44px;
+  flex: 0 0 44px;
   border: 0 !important;
   border-radius: 50% !important;
   background: var(--surface2) !important;
@@ -1362,13 +1362,11 @@ button[aria-label^="Close" i] {
   transition: transform var(--motion-fast) var(--ease-standard), background-color var(--motion-fast) var(--ease-standard);
 }
 
-.sheet-close-button:active,
-button[aria-label^="Close" i]:active {
+.sheet-close-button:active {
   transform: scale(0.94);
 }
 
-.sheet-close-button:focus-visible,
-button[aria-label^="Close" i]:focus-visible {
+.sheet-close-button:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
@@ -1726,7 +1724,7 @@ textarea.typed-entry-line::placeholder { color: var(--muted); opacity: 1; }
   grid-column: 2;
   position: relative;
   display: inline-grid;
-  grid-template-columns: 44px 16px 44px auto;
+  grid-template-columns: repeat(3, 44px) auto;
   align-items: center;
   height: 48px;
   padding: 2px;
@@ -1738,7 +1736,7 @@ textarea.typed-entry-line::placeholder { color: var(--muted); opacity: 1; }
   border-radius: 999px; -webkit-tap-highlight-color: transparent;
 }
 .couple-picker-person { width: 44px; display: grid; place-items: center; }
-.couple-picker-join { width: 16px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.couple-picker-join { width: 44px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /*
   Join and part (ScopeChipBar). Holding the gap pulls both lights towards it over the 500ms hold,
@@ -1746,7 +1744,7 @@ textarea.typed-entry-line::placeholder { color: var(--muted); opacity: 1; }
   pull, leaving Couple a short drift apart. Motion lives on the face button; the art keeps its scale.
 */
 .couple-picker-person { transition: transform var(--motion-standard) var(--ease-standard); }
-.couple-picker[data-pulling] .couple-picker-person { transition: transform 500ms cubic-bezier(0.33, 0, 0.2, 1); }
+.couple-picker[data-pulling] .couple-picker-person { --scope-hold-duration: 500ms; transition: transform var(--scope-hold-duration) cubic-bezier(0.33, 0, 0.2, 1); }
 .couple-picker[data-pulling] .couple-picker-person[data-side="start"] { transform: translateX(9px); }
 .couple-picker[data-pulling] .couple-picker-person[data-side="end"] { transform: translateX(-9px); }
 /* Two copies of each keyframe (-a, -b) so the same moment can play again. */
@@ -1803,3 +1801,8 @@ textarea.typed-entry-line::placeholder { color: var(--muted); opacity: 1; }
 .soft-bar-fill[data-over]::before { background: var(--danger); }
 
 /* "Why short": one quiet line of working, then what fixes it. */
+
+/* A 320px viewport can still fit seven real 44px day targets. */
+[data-picker-size="calendar"] .day-calendar { padding-inline:2px; }
+[data-picker-size="calendar"] .day-calendar .date-grid { gap:0; grid-template-columns:repeat(7,minmax(44px,1fr)); }
+.date-calendar button:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }

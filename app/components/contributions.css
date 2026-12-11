@@ -38,7 +38,7 @@
 }
 .contribution-left > strong:not(.contribution-due) { font-size:var(--type-title, 22px); }
 .contribution-left > .contribution-due { color:var(--text); }
-.contribution-paid { margin:6px 0 0; color:var(--muted); font-size:var(--type-label); line-height:1.4; font-variant-numeric:tabular-nums; }
+.contribution-paid { margin:var(--space-2) 0 0; color:var(--muted); font-size:var(--type-label); line-height:1.4; font-variant-numeric:tabular-nums; }
 .contribution-left > .ui-button { margin-top:12px; }
 .contribution-in ul { display:grid; margin:0; padding:0; list-style:none; }
 .contribution-in li {

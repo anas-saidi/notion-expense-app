@@ -51,6 +51,8 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 
 ## Shared material and controls
 
+- **Dec 11 consistency follow-up (verify):** Isolated main-equivalent candidate. Shared close/material and keyboard shell, Reflect transaction types and month-range draft, Bills view switch, and Rebalance estimate preview. See candidate evidence before accepting across R03–R05/R10/R18; leave existing unrelated work and financial behavior unchanged. No deployment or physical iPhone acceptance.
+
 - **R18 Reflect follow-up, Dec 10 (verify):** Owner approved fixed underline tabs for Spending and Activity. Preserve the dock, period picker, filters and financial data; verify both tab states, keyboard activation and the iPhone safe area. Confirm production before closing; no change to full R18 status.
 
 - **R03/R04 sheet-material pass, Dec 7**: standardize the visible close action with the Savyy glass material and opacity fallback. Sheet controls, attached pickers, camera, and primary actions stay matte/solid. Preserve decisions, focus, activation, and dismissal; installed iPhone verification remains open.

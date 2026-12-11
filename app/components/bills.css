@@ -1,6 +1,5 @@
 .bills-section { margin: 24px 0; }
 .bills-section-heading, .bills-list-controls, .bills-sheet-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.bills-list-actions { display: flex; align-items: center; gap: 4px; }
 .bills-section h2, .bills-sheet h2 { overflow-wrap: anywhere; margin: 0; font-size: 20px; line-height: 24px; font-weight: 600; }
 .bills-icon-action { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 8px; flex-shrink: 0; border: 0; border-radius: 50%; background: var(--surface2); color: var(--text2); cursor: pointer; }
 .bills-sheet { padding: 16px 16px calc(32px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 16px; }
@@ -69,7 +68,7 @@ button.bills-calendar-day:active { opacity: .6; }
 button.bills-calendar-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--text); }
 .bills-calendar-day[data-state="overdue"] { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--danger); }
 .bills-calendar-art { display: inline-flex; align-items: center; gap: 2px; margin-bottom: 8px; }
-.bills-calendar-day[data-state="settled"] .bills-calendar-art { opacity: .4; }
+.bills-calendar-day[data-state="skipped"] .bills-calendar-art { opacity: .4; }
 .bills-calendar-more { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text2); }
 .bills-day-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; }
 
@@ -92,6 +91,17 @@ button.bills-calendar-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var
 /* The date toolbar can wrap; it must not set a wider grid track than the sheet.
    Keep the list's edge bleed on Home, not in this already inset sheet. */
 .bills-sheet { grid-template-columns:minmax(0,1fr); }
-.bills-sheet .bills-list-controls, .bills-sheet .bills-list-actions { flex-wrap:wrap; min-width:0; }
-.bills-sheet > .row-list { margin-inline:0; min-width:0; }
-.bills-sheet > .row-list .bill-date-row { padding-inline:0; }
+.bills-sheet .bills-list-controls { flex-wrap:wrap; min-width:0; }
+.bills-views .row-list { margin-inline:0; min-width:0; }
+.bills-views .row-list .bill-date-row { padding-inline:0; }
+
+.bills-views { min-width:0; display:grid; gap:var(--space-3); }
+.bills-view-tabs { display:flex; gap:var(--space-4); justify-content:flex-start; }
+.bills-calendar-day[data-state="paid"] .bills-calendar-date { color:var(--success); }
+.bills-calendar-day[data-state="skipped"] .bills-calendar-date { text-decoration:line-through; }
+
+/* The date grid can use the sheet's gutters without shrinking hit targets. */
+@media (max-width:359px) {
+  .bills-calendar { margin-inline:calc(-1 * var(--space-3)); gap:0; }
+}
+.bills-sheet-header { position:sticky; top:0; z-index:2; background:var(--surface); }

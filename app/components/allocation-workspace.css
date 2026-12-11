@@ -44,11 +44,11 @@
 /* Desktop keeps the wide editor and editable category rows. */
 @media (min-width:900px) {
   .ws-alloc { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; }
-  .ws-head { padding:16px 28px 0; }
+  .ws-head { padding:var(--space-4) var(--dialog-inset) 0; }
   .ws-main { padding:12px 32px; }
   .ws-footer { display:flex; align-items:center; justify-content:flex-end; gap:12px; padding:12px 24px; }
   .ws-footer .sheet-footer { display:contents !important; }
-  .ws-footer .sheet-footer > [role="alert"], .ws-footer .sheet-footer > [role="status"] { order:1; }
+  .ws-footer .sheet-footer > [role="alert"], .ws-footer .sheet-footer > [role="status"] { order:1; min-width:0; }
   .ws-cancel { order:2; }
   .ws-footer .ws-apply { order:3; width:auto; min-width:160px; }
 }

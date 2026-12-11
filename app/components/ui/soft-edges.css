@@ -90,7 +90,8 @@
    The glass pill keeps its hard edge (it is the selection). The excluded face
    softens instead of only greying out; hover or press brings it back into focus. */
 .couple-picker .couple-picker-art {
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, filter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  --scope-soften-duration: 240ms;
+  transition: transform var(--scope-soften-duration) cubic-bezier(0.22, 1, 0.36, 1), opacity var(--motion-standard) ease, filter var(--scope-soften-duration) cubic-bezier(0.22, 1, 0.36, 1);
 }
 .couple-picker .couple-picker-person:not([data-included]) .couple-picker-art { filter: blur(0.75px); }
 .couple-picker .couple-picker-person:not([data-included]):active .couple-picker-art { filter: none; }

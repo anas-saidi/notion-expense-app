@@ -7,7 +7,7 @@ import { CategoryIcon } from "./ui/CategoryIcon";
 import { SwipeToDelete } from "./ui/SwipeToDelete";
 import { isExpenseTransaction, resolveTransactionScopes, transactionMatchesScope, fmt } from "./app-utils";
 import { BanknoteIcon, TransferIcon, WriteIcon } from "./ui/icons";
-import { ScreenChip } from "./ui/ScreenChip";
+import { SingleSelectMenu } from "./ui/SingleSelectMenu";
 import { LedgerAnswerView, askSuggestions, useLedgerAsk } from "./ReflectAsk";
 import { PromptInput } from "./ui/PromptInput";
 import type { MonthRange } from "@/lib/ledger";
@@ -32,10 +32,12 @@ export function ReflectActivity({ transactions, categories, accounts, budgetScop
   const askNow = (text: string) => { setAsked(text.trim()); void ledger.ask(text); };
   const changeQuery = (value: string) => { setActivityQuery(value); if (ledger.active && value.trim() !== asked) { ledger.clear(); setAsked(""); } };
 
-  const [activityType, setActivityType] = useState<"All" | "Expenses" | "Income" | "Transfers" | "Needs review">("All");
+  const [typeFilter, setTypeFilter] = useState<ActivityType>("All");
+  const [reviewing, setReviewing] = useState(false);
+  const activityType = reviewing ? "Needs review" : typeFilter;
   // A swipe delete is a write: it blocks the screen with the shared saving cover until it settles.
   const deletion = useBlockingSave();
-  const resetFilters = () => { setActivityType("All"); setActivityQuery(""); ledger.clear(); setAsked(""); };
+  const resetFilters = () => { setTypeFilter("All"); setReviewing(false); setActivityQuery(""); ledger.clear(); setAsked(""); };
   const scopedTransactions = useMemo(() => transactions.filter(t => transactionMatchesScope(t, categories, budgetScope, accounts)), [transactions, categories, budgetScope, accounts]);
   const unassignedTransactions = useMemo(() => transactions.filter(t => resolveTransactionScopes(t, categories, accounts).length === 0), [transactions, categories, accounts]);
   const activityTransactions = activityType === "Needs review" ? unassignedTransactions : scopedTransactions;
@@ -84,24 +86,21 @@ export function ReflectActivity({ transactions, categories, accounts, budgetScop
           </>}
           {searchOpen && <LedgerAnswerView state={ledger} categories={categories} viewing={viewing} />}
           {/* While an answer is showing it is the result; the filtered list comes back when the search changes. */}
-          {!ledger.active && <div role="group" aria-label="Activity filters" className="filter-chip-rail" style={{ display: "flex", gap: 8, overflowX: "auto" }}>
-            {(["All", "Expenses", "Income", "Transfers"] as const).map(filter => <ScreenChip key={filter} selected={activityType === filter} onClick={() => setActivityType(filter)}>{filter}</ScreenChip>)}
-            {/* Transactions no scope claims (missing account/category) appear in no mode's
-                history, so this chip surfaces them — but only while there's something to fix. */}
-            {(unassignedTransactions.length > 0 || activityType === "Needs review") && <ScreenChip
-              selected={activityType === "Needs review"}
-              onClick={() => setActivityType("Needs review")}
-              badge={unassignedTransactions.length || undefined}
-              ariaLabel={`Needs review: ${unassignedTransactions.length} transactions missing an account or category`}
-            >
-              Needs review
-            </ScreenChip>}
+          {!ledger.active && <div className="activity-list-toolbar">
+            <h2 className="section-label" style={sectionLabelStyle}>{reviewing ? "Needs review" : "Transactions"}</h2>
+            <div className="activity-list-actions">
+              {reviewing ? <Button variant="quiet" size="compact" onClick={() => setReviewing(false)}>Back to transactions</Button> : <>
+                {(unassignedTransactions.length > 0) && <Button variant="quiet" size="compact"
+                  aria-label={`Review ${unassignedTransactions.length} transactions missing an account or category`}
+                  onClick={() => setReviewing(true)}>Needs review ({unassignedTransactions.length})</Button>}
+                <SingleSelectMenu label="Transaction type" value={typeFilter} items={TYPE_OPTIONS} onChange={setTypeFilter} />
+              </>}
+            </div>
           </div>}
         </div>
         {!ledger.active && <>
         {transactionsLoading && (
           <div style={{ display: "grid", gap: 8 }}>
-            <h2 className="section-label" style={sectionLabelStyle}>Activity</h2>
             <SkeletonRows label="Loading transaction history" count={4} />
           </div>
         )}
@@ -146,7 +145,6 @@ export function ReflectActivity({ transactions, categories, accounts, budgetScop
 
         {!transactionsLoading && txGroups.length === 0 && (
           <section aria-label="Activity" style={{ display: "grid", gap: 8 }}>
-            <h2 className="section-label" style={sectionLabelStyle}>Activity</h2>
             {activityQuery.trim() || activityType !== "All"
               ? <EmptyState announce action={<Button variant="quiet" size="compact" onClick={resetFilters}>Reset filters</Button>}>
                   {activityQuery.trim() ? <>No activity matches “{activityQuery.trim()}” in {monthLabel}.</> : `No ${typeNoun[activityType]} in ${monthLabel}.`}
@@ -164,6 +162,12 @@ export function ReflectActivity({ transactions, categories, accounts, budgetScop
 const sectionLabelStyle: CSSProperties = { margin: 0, fontSize: "var(--type-label)", lineHeight: "16px", fontWeight: 600, color: "var(--muted)" };
 
 /** The empty line names what the type filter hides. */
+const TYPE_OPTIONS = [
+  { value: "All", label: "All types" }, { value: "Expenses", label: "Expenses" },
+  { value: "Income", label: "Income" }, { value: "Transfers", label: "Transfers" },
+] as const;
+type ActivityType = typeof TYPE_OPTIONS[number]["value"];
+
 const typeNoun = { All: "activity", Expenses: "expenses", Income: "income", Transfers: "transfers", "Needs review": "activity to review" } as const;
 
 const groupHeaderStyle: CSSProperties = {

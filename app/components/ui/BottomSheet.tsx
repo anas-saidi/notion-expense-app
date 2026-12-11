@@ -11,7 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useDragControls, useIsPresent, useReducedMotion, type HTMLMotionProps } from "motion/react";
 import { createPortal } from "react-dom";
 
 // Match the app shell: mobile navigation and sheets switch to the desktop
@@ -22,6 +22,13 @@ const INSPECTOR_BREAKPOINT = 1200;
 const MOBILE_SHEET_TOP = "calc(var(--safe-top) + 76px)";
 let openSheetCount = 0;
 const openPanels: HTMLElement[] = [];
+
+/** The exit may remain visible, but stops intercepting the next task immediately. */
+function SheetPresenceLayer({ style, ...props }: HTMLMotionProps<"div">) {
+  const present = useIsPresent();
+  return <motion.div {...props} aria-hidden={present ? undefined : true}
+    style={present ? style : { ...style, pointerEvents: "none" }} />;
+}
 
 type BottomSheetProps = {
   open: boolean;
@@ -48,7 +55,7 @@ type BottomSheetProps = {
   snapPoints?: number[];
   /** Index into snapPoints that sets the opening height. */
   initialSnap?: number;
-  /** "default" = fixed height from snapPoints; "content" = auto-height (consumer sets height via panelStyle). */
+  /** "default" = established full sheet; "content" hugs short tasks and clamps tall ones. */
   detent?: "default" | "content";
   /** "bottom" = slides up from bottom edge; "center" = centered wider layout. */
   align?: "bottom" | "center";
@@ -156,9 +163,14 @@ export function BottomSheet({
     }
     if (!panel) return;
 
+    // A stacked task must not expose controls from the previous sheet.
+    // Inert is reference counted so closing the child restores its parent.
+    const unlockLower = isInspector ? [] : openPanels.filter(other => other.isConnected).map(lockModalBackground);
     openPanels.push(panel);
     const selector = "button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
-    const focusable = () => Array.from(panel.querySelectorAll<HTMLElement>(selector)).filter(element => !element.hidden && element.getClientRects().length > 0);
+    const focusable = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLElement>(selector)).filter(element => element.tabIndex >= 0 && !element.closest("[inert], [aria-hidden=true]") && element.getClientRects().length > 0);
+    const header = !isDesktop && !lockBackground && !layered && !desktopFullscreen
+      ? document.querySelector<HTMLElement>(".app-shell-root .app-header") : null;
     // Focus the sheet itself, not its first control: a first control focused on open (a scope chip, say) shows a
     // focus ring nobody asked for. Screen readers still land in the dialog; Tab moves to the first control.
     // A control that already took focus (autoFocus) keeps it.
@@ -169,15 +181,15 @@ export function BottomSheet({
       // Anchored pickers are portalled and own their keyboard loop.
       if (event.defaultPrevented || (event.target instanceof Element && event.target.closest("[data-picker-popover]"))) return;
       if (openPanels.at(-1) !== panel) return;
-      if (event.key === "Tab" && (isDesktop || lockBackground) && !isInspector) {
-        const items = focusable();
-        const first = items[0];
-        const last = items.at(-1);
-        const outside = !panel.contains(document.activeElement);
-        if (!first || (event.shiftKey ? document.activeElement === first || outside : document.activeElement === last || outside)) {
-          event.preventDefault();
-          (event.shiftKey ? last ?? panel : first ?? panel).focus();
-        }
+      if (event.key === "Tab" && !isInspector) {
+        // Header-preserving phone sheets intentionally let you change scope.
+        // Nothing else below the sheet belongs in its keyboard order.
+        const items = [...focusable(panel), ...(header ? focusable(header) : [])];
+        const index = items.indexOf(document.activeElement as HTMLElement);
+        const next = index < 0 ? (event.shiftKey ? items.length - 1 : 0)
+          : (index + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+        event.preventDefault();
+        (items[next] ?? panel).focus();
       }
       if (event.key === "Escape") {
         event.preventDefault();
@@ -188,6 +200,7 @@ export function BottomSheet({
 
     document.addEventListener("keydown", onKeyDown);
     return () => {
+      unlockLower.forEach(unlock => unlock());
       const index = openPanels.indexOf(panel);
       if (index !== -1) openPanels.splice(index, 1);
       cancelAnimationFrame(frame);
@@ -197,16 +210,34 @@ export function BottomSheet({
         const target = restoreFocusToRef.current?.() ?? opener;
         // A sheet can hand off to another sheet during the closing render.
         const currentPanel = openPanels.at(-1);
-        if (target?.isConnected && (!currentPanel || currentPanel.contains(target))) target.focus({ preventScroll: true });
+        const allowedHeader = currentPanel?.dataset.headerInteractive === "true" && target?.closest(".app-header");
+        if (target?.isConnected && (!currentPanel || currentPanel.contains(target) || allowedHeader)) target.focus({ preventScroll: true });
       });
     };
-  }, [open, panelRef, mounted, isDesktop, isInspector, lockBackground]);
+  }, [open, panelRef, mounted, isDesktop, isInspector, lockBackground, layered, desktopFullscreen]);
 
   useEffect(() => {
-    if (!open || !mounted || !lockBackground || isInspector) return;
+    if (!open || !mounted || isInspector) return;
     const app = document.querySelector<HTMLElement>(".app-shell-root");
-    if (app) return lockModalBackground(app);
-  }, [open, mounted, lockBackground, isInspector]);
+    if (!app) return;
+    const content = app.querySelector<HTMLElement>(".app-content");
+    const header = content?.querySelector<HTMLElement>(":scope > .app-header");
+    if (lockBackground || isDesktop || layered || desktopFullscreen || !content || !header) return lockModalBackground(app);
+    // On the intentional header-preserving sheets, make the obscured page
+    // and dock inert without stripping the scope and settings actions.
+    const releases = new Map<HTMLElement, () => void>();
+    const mask = () => {
+      for (const node of [...content.children, ...app.children]) {
+        if (!(node instanceof HTMLElement) || node === header || node === content || releases.has(node)) continue;
+        releases.set(node, lockModalBackground(node));
+      }
+    };
+    mask();
+    const observer = new MutationObserver(mask);
+    observer.observe(content, { childList: true });
+    observer.observe(app, { childList: true });
+    return () => { observer.disconnect(); releases.forEach(release => release()); };
+  }, [open, mounted, lockBackground, isDesktop, isInspector, layered, desktopFullscreen]);
 
   if (!mounted) return null;
 
@@ -222,7 +253,7 @@ export function BottomSheet({
   const sheet = (
     <>
       {/* Backdrop — none for the docked inspector, so the page stays clickable */}
-      {!isInspector && <motion.div
+      {!isInspector && <SheetPresenceLayer
         key="sheet-backdrop"
         initial={reduceMotion ? false : { opacity: 0 }}
         animate={{ opacity: backdropOpacity }}
@@ -235,7 +266,7 @@ export function BottomSheet({
           right: 0,
           bottom: 0,
           left: 0,
-          background: "black",
+          background: "var(--sheet-scrim)",
           zIndex: zIndex - 1,
         }}
       />}
@@ -248,7 +279,7 @@ export function BottomSheet({
        * Desktop (≥ 900px): centered modal with fade+scale animation, no drag.
        * Mobile (< 900px): bottom sheet with slide-up animation and drag-to-close.
        */}
-      <motion.div
+      <SheetPresenceLayer
         key="sheet-panel"
         className="bottom-sheet-frame"
         initial={reduceMotion ? false : isInspector ? { x: "100%" } : isDesktop ? { scale: 0.97 } : { y: "100%" }}
@@ -349,6 +380,7 @@ export function BottomSheet({
           className="bottom-sheet-panel"
           data-size={size}
           data-presentation={isInspector ? "inspector" : isDesktop ? "dialog" : "sheet"}
+          data-header-interactive={preservesGlobalHeader ? "true" : undefined}
           role={isInspector ? "complementary" : isDesktop || lockBackground ? "dialog" : "region"}
           aria-modal={(isDesktop || lockBackground) && !isInspector ? "true" : undefined}
           aria-label={label}
@@ -373,7 +405,7 @@ export function BottomSheet({
               style={{
                 display: "flex",
                 justifyContent: "center",
-                padding: "10px 0 6px",
+                padding: "var(--sheet-grip-top) 0 var(--sheet-grip-bottom)",
                 flexShrink: 0,
                 cursor: draggable ? "grab" : undefined,
                 touchAction: dragFromHandle ? "none" : undefined,
@@ -384,7 +416,7 @@ export function BottomSheet({
                   width: 36,
                   height: 4,
                   borderRadius: 999,
-                  background: "rgba(0,0,0,0.15)",
+                  background: "color-mix(in srgb, var(--text) 23%, transparent)",
                 }}
               />
             </div>
@@ -402,7 +434,7 @@ export function BottomSheet({
             {children}
           </div>
         </div>
-      </motion.div>
+      </SheetPresenceLayer>
     </>
   );
 
