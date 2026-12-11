@@ -6,6 +6,12 @@ export const config = {
   matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.png|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|manifest.json|sw.js).*)"],
 };
 
+function privateRedirect(destination: URL) {
+  const response = NextResponse.redirect(destination);
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
 export default async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -25,6 +31,16 @@ export default async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // An installed Home Screen app can reopen on the login URL. Do not ask
+  // for another sign-in when the browser already has a valid session.
+  if (pathname === "/login" || pathname === "/login/") {
+    const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
+    if (session) return privateRedirect(new URL("/", request.url));
+    const response = NextResponse.next();
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
+
   if (PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
     return NextResponse.next();
   }
@@ -40,5 +56,5 @@ export default async function middleware(request: NextRequest) {
   }
 
   const loginUrl = new URL("/login", request.url);
-  return NextResponse.redirect(loginUrl);
+  return privateRedirect(loginUrl);
 }
