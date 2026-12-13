@@ -193,3 +193,31 @@ button.home-account-card:active { background: var(--surface2); }
   .home-account-stack[data-swipe] { --account-overhang: 0px; }
   .home-account-stack[data-swipe] > li { flex-basis: calc(50% - 5px); }
 }
+
+/* A narrow glass-like rim, not a blur layer. The first background is an opaque
+   tinted plate; the light only catches the border, never the ledger text. */
+@supports (color: color-mix(in srgb, white, black)) {
+  .home-account-stack[data-swipe] button.home-account-card {
+    --account-plate: color-mix(in srgb, var(--account-tint) 9%, var(--surface));
+    --account-rim-light: color-mix(in srgb, var(--account-tint) 25%, color-mix(in srgb, white 38%, var(--surface)));
+    --account-rim-tint: color-mix(in srgb, var(--account-tint) 36%, var(--surface));
+    --account-rim-shade: color-mix(in srgb, var(--text) 20%, var(--account-plate));
+    border-color: transparent;
+    background:
+      linear-gradient(var(--account-plate), var(--account-plate)) padding-box,
+      linear-gradient(145deg, var(--account-rim-light) 0%, var(--account-rim-tint) 31%,
+        var(--account-rim-shade) 72%, var(--account-rim-light) 100%) border-box;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .24), inset 0 -1px 0 var(--border);
+  }
+  .home-account-stack[data-swipe] button.home-account-card:active {
+    --account-plate: color-mix(in srgb, var(--account-tint) 14%, var(--surface2));
+  }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .home-account-stack[data-swipe] button.home-account-card,
+    .home-account-stack[data-swipe] button.home-account-card:active {
+      background: var(--account-plate);
+      border-color: var(--border);
+      box-shadow: none;
+    }
+  }
+}

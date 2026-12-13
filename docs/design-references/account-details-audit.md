@@ -39,3 +39,6 @@ The permanent hierarchy is **account identity → choose view → act or inspect
 
 ### Account carousel: visual hierarchy
 - [Aceternity's Apple Cards Carousel](https://ui.aceternity.com/components/apple-cards-carousel) informs a deliberately composed card, not a list row made wider. Keep Finance's artwork, swiping and controls, and use a solid account-specific tint, a larger balance and space for the illustration. Only the preview of the next card is allowed into the phone's outer gutter; when revealed, the card snaps back to that inset. No motion that delays access, extra glass, or change to single-account cards.
+
+### Account carousel: glass rim
+- The requested glass-like finish is a one-pixel static rim with a highlight and low edge. The plate behind the amount stays opaque; the account rail adds no blur, optical filter, or new material to navigation. Default matte borders remain for unsupported browsers, forced colors, and reduced transparency.
