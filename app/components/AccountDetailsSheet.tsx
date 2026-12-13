@@ -29,6 +29,7 @@ import { LiquidSegments } from "./ui/LiquidGlass";
 import { SavingCover, useBlockingSave } from "./ui/SavingCover";
 import { TransactionRow } from "./ui/TransactionRow";
 import { canEditActivityTransaction } from "@/lib/activity-transaction";
+import { shortenPersonalAccountLabel } from "@/lib/home-accounts";
 import { Money, Currency } from "./Money";
 import type { Account, Category, Transaction } from "./app-types";
 import { fmt, fmtDate, parseAmount, assignableOf } from "./app-utils";
@@ -53,7 +54,9 @@ type AccountDetailsSheetProps = {
   onBalanceCheckChanged?: () => Promise<void>;
   onBalanceCheckSaved?: (accountId: string, check: BalanceCheckView | null) => void;
   account: Account | null;
-  compactPersonalLabels?: boolean;
+  personalLabelScope?: "anas" | "salma";
+  homeDetailAccounts?: Account[];
+  onSelectHomeAccount?: (accountId: string) => void;
   transactions: Transaction[];
   historySnapshot?: AccountHistorySnapshot | null;
   historyRefreshing?: boolean;
@@ -79,12 +82,6 @@ type AddedTxn = {
   date: string;
 };
 
-// This is presentation only: IDs and ledger labels are unchanged.
-function personalDisplayLabel(value: string) {
-  return value.replace(/^(?:hubby|husband|anas)(?:\s*:\s*|\s+|$)/i, "")
-    .replace(/\s*\(\s*(?:hubby|husband|anas)\s*\)\s*$/i, "").trim();
-}
-
 function fmtMonth(m: string) {
   const [y, mo] = m.split("-").map(Number);
   return new Date(y, mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
@@ -99,7 +96,9 @@ export function AccountDetailsSheet({
   onBalanceCheckChanged,
   onBalanceCheckSaved,
   account,
-  compactPersonalLabels = false,
+  personalLabelScope,
+  homeDetailAccounts,
+  onSelectHomeAccount,
   transactions,
   historySnapshot,
   historyRefreshing = false,
@@ -134,6 +133,7 @@ export function AccountDetailsSheet({
   const [txnDate, setTxnDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [txnError, setTxnError] = useState("");
 
+  const [switchedAccount, setSwitchedAccount] = useState<string | null>(null);
   const [view, setView] = useState<"overview" | "history">("overview");
   const [historyMonth, setHistoryMonth] = useState(homeMonth);
 
@@ -161,6 +161,7 @@ export function AccountDetailsSheet({
 
   const handleClose = () => {
     if (save.saving) return;
+    setSwitchedAccount(null);
     setShowReconcile(false);
     setActualBalance("");
     setReconcileError("");
@@ -337,13 +338,28 @@ export function AccountDetailsSheet({
 
   if (!account) return null;
 
-  const isNegative = liveBalance < 0;
-  const heading = compactPersonalLabels
-    ? personalDisplayLabel(account.label) || account.type || "Account"
-    : account.label;
+  const accountHeading = (item: Account) => personalLabelScope
+    ? shortenPersonalAccountLabel(item.label, personalLabelScope) || item.type || "Account"
+    : item.label;
+  const heading = accountHeading(account);
   const showType = account.type && account.type.toLowerCase() !== heading.toLowerCase();
-  const shortLabels = fundChoices.map(category => compactPersonalLabels
-    ? personalDisplayLabel(category.name) || category.name
+  const compactWallet = !!homeDetailAccounts && !embedIn;
+  const canSwitch = compactWallet && !showReconcile && (homeDetailAccounts?.length ?? 0) > 1;
+  const walletDetail = compactWallet && !showReconcile;
+  const animateSwitch = walletDetail && switchedAccount === account.id && !reducedMotion;
+  const unassigned = assignableOf(account);
+  const balance = (
+    <div className="account-wallet-balance" style={heroStyle} key={account.id} data-switching={animateSwitch || undefined}>
+      <p className="account-wallet-label" style={heroLabelStyle}>Balance</p>
+      <p className="account-wallet-amount" style={{ ...heroValueStyle, color: account.balance != null && account.balance < 0 ? "var(--danger)" : undefined }}>
+        {account.balance == null ? <span className="account-balance-unavailable">Unavailable</span> : <Money value={account.balance} currency subtleDecimals />}
+      </p>
+      {unassigned != null && (!walletDetail || Math.abs(unassigned) >= .005) &&
+        <p className="account-wallet-sub" style={heroSubStyle}><Money value={unassigned} /> unassigned</p>}
+    </div>
+  );
+  const shortLabels = fundChoices.map(category => personalLabelScope
+    ? shortenPersonalAccountLabel(category.name, personalLabelScope) || category.name
     : category.name);
   const labelCounts = new Map<string, number>();
   for (const label of shortLabels) {
@@ -356,6 +372,30 @@ export function AccountDetailsSheet({
         className="account-desktop-layout" data-embedded={embedIn ? "" : undefined} style={innerStyle}>
 
         {/* Header */}
+        {walletDetail ? (
+          <SheetHeader className="account-desktop-header account-wallet-header">
+            <div className="account-wallet-heading">
+              <div className="account-wallet-name">
+                <h2>{heading}{canSwitch && <ChevronDownIcon size={16} aria-hidden="true" />}</h2>
+                {canSwitch && <select aria-label="Switch account" value={account.id} onChange={event => {
+                  const nextId = event.currentTarget.value;
+                  if (save.saving || !homeDetailAccounts?.some(item => item.id === nextId)) return;
+                  setSwitchedAccount(nextId);
+                  onSelectHomeAccount?.(nextId);
+                }}>
+                  {homeDetailAccounts?.map(item => <option key={item.id} value={item.id}>{accountHeading(item)}</option>)}
+                </select>}
+              </div>
+              <SheetCloseButton onClick={handleClose} aria-label="Close" />
+            </div>
+            <div className="account-wallet-content">
+              {balance}
+              <div key={`art-${account.id}`} className="account-wallet-art" data-switching={animateSwitch || undefined}>
+                <CategoryIcon icon={accountIconSource(account.type)} size={64} />
+              </div>
+            </div>
+          </SheetHeader>
+        ) : (
         <SheetHeader className="account-desktop-header" style={headerStyle}>
           <div style={acctIdentityStyle}>
             <div style={iconCircleStyle}><CategoryIcon icon={accountIconSource(account.type)} size={24} /></div>
@@ -366,6 +406,7 @@ export function AccountDetailsSheet({
           </div>
           {!embedIn && <SheetCloseButton onClick={handleClose} aria-label="Close" />}
         </SheetHeader>
+        )}
 
         {!showReconcile && <Tabs.List className="reflect-hero-switch account-view-tabs" aria-label="Account view">
           <Tabs.Tab value="overview" className="reflect-view-tab">Overview</Tabs.Tab>
@@ -427,7 +468,7 @@ export function AccountDetailsSheet({
               <div style={addTxnHeaderRowStyle}>
                 <p style={addTxnHintStyle}>Missing a transaction before this count?</p>
                 <Button variant="quiet" size="compact" icon={showAddTxn ? undefined : <PlusIcon />} onClick={() => { setShowAddTxn(v => !v); setTxnError(""); }} style={{ flexShrink: 0 }}>
-                  {showAddTxn ? "Cancel" : "Add"}
+                  {showAddTxn ? "Cancel" : "Add transaction"}
                 </Button>
               </div>
 
@@ -438,27 +479,30 @@ export function AccountDetailsSheet({
                     onValueChange={value => { if (value === "Expense" || value === "Income") setTxnType(value); }}
                     items={[{ value: "Expense", label: "Expense" }, { value: "Income", label: "Income" }]} />
 
-                  <div style={reconcileInputWrapStyle}>
+                  <label style={reconcileFieldStyle}>
+                    <span style={reconcileLabelStyle}>Amount</span>
+                    <span style={reconcileInputWrapStyle}>
                     <input
                       type="text"
                       inputMode="decimal"
                       value={txnAmount}
                       onChange={e => setTxnAmount(e.target.value)}
-                      placeholder="Amount"
-                      aria-label="Amount"
+                      placeholder="0"
                       style={reconcileInputStyle}
                     />
                     <Currency style={reconcileCurrencyStyle} />
-                  </div>
+                    </span>
+                  </label>
 
+                  <label style={reconcileFieldStyle}>
+                  <span style={reconcileLabelStyle}>{txnType === "Expense" ? "Description (optional)" : "Source (optional)"}</span>
                   <input
                     type="text"
                     value={txnName}
                     onChange={e => setTxnName(e.target.value)}
-                    placeholder={txnType === "Expense" ? "What was it? (optional)" : "Source (optional)"}
-                    aria-label="Description"
                     className="field-input"
                   />
+                  </label>
 
                   {txnType === "Expense" && (
                     <ChoicePicker aria-label="Category"
@@ -537,18 +581,10 @@ export function AccountDetailsSheet({
             })()}
           </motion.section>
         ) : (<>
-        <div style={heroStyle}>
-          <p style={heroLabelStyle}>Balance</p>
-          <p style={{ ...heroValueStyle, color: isNegative ? "var(--danger)" : "var(--text)" }}>
-            {account.balance == null ? <span className="account-balance-unavailable">Unavailable</span> : <Money value={liveBalance} currency subtleDecimals />}
-          </p>
-          {assignableOf(account) != null && (
-            <p style={heroSubStyle}><Money value={assignableOf(account) ?? 0} /> unassigned</p>
-          )}
-        </div>
+        {!walletDetail && balance}
 
         {/* Action buttons */}
-        <div style={actionsRowStyle}>
+        <div className="account-quick-actions" style={actionsRowStyle}>
           <ActionBtn
             icon={<TransferIcon size={20} />}
             label="Move money"
@@ -592,7 +628,9 @@ export function AccountDetailsSheet({
         <div className="account-desktop-activity">
           <section className="account-activity" aria-label={`Activity in ${fmtMonth(homeMonth)}`}>
             <h3 className="account-section-heading">Activity in {fmtMonth(homeMonth)}</h3>
-            {allActivityTxns.length === 0 ? <EmptyState>No activity in {fmtMonth(homeMonth)}.</EmptyState> : (() => {
+            {allActivityTxns.length === 0 ? <EmptyState align="start" action={!showReconcile && <Button variant="quiet" size="compact" onClick={() => setView("history")}>View history</Button>}>
+              No transactions for this account this month.
+            </EmptyState> : (() => {
               const groups = new Map<string, Transaction[]>();
               for (const transaction of allActivityTxns) {
                 const key = transaction.date?.slice(0, 10) ?? "";
@@ -772,8 +810,9 @@ const actionsRowStyle: CSSProperties = {
 const actionLabelStyle: CSSProperties = {
   fontSize: 13,
   lineHeight: "16px",
-  fontWeight: 600,
+  fontWeight: 500,
   textAlign: "center",
+  overflowWrap: "anywhere",
 };
 
 const actionIconStyle: CSSProperties = {

@@ -47,6 +47,7 @@ import { ContributionDetails, ContributionEntry } from "./components/Contributio
 import { projectJointRebalance } from "../lib/rebalance-impact";
 import { contributionLedger, contributionLeft as contributionLeftFor, money as contributionMoney } from "../lib/contribution-agreements";
 import { AccountItem } from "./components/ui/AccountItem";
+import { homeAccountLabel, homeAccountsFor, homeAccountScopeFor, homeAccountViewer } from "@/lib/home-accounts";
 import { fmt, scopeFromAccountLabel, withDisplayNames } from "./components/app-utils";
 import { refreshZakatAfterPayment } from "./components/zakat-status";
 import type { Account, AppTab, BudgetScope, Category, MonthlySummary, PendingItem, Transaction } from "./components/app-types";
@@ -1303,14 +1304,16 @@ export default function App() {
       salma: contributionDue(contribStatus, "salma"),
     } : undefined,
   ), [accounts, contribStatus]);
-  // The other partner's view does not gain a new ledger shortcut.
+  // Only a recognized signed-in owner gets their personal shortcut. A saved
+  // mode or a tap on the other mascot is not permission to show private cards.
   const ownHubby = (sessionPartner ?? (mode === "husband" ? "anas" : "salma")) === "anas";
-  const homeAccountScope = budgetScope === "joint" || (budgetScope === "anas" && ownHubby) ? budgetScope : null;
+  const homeAccountScope = homeAccountScopeFor(budgetScope, homeAccountViewer(sessionUser));
   const cashAccountsIn = (scope: "joint" | "anas") => displayAccounts.filter(account => scopeFromAccountLabel(account.label) === scope && !isSavingsAccount(account));
-  const homeAccounts = homeAccountScope ? displayAccounts
-    .filter(account => scopeFromAccountLabel(account.label) === homeAccountScope)
-    .sort((a, b) => Number(isSavingsAccount(a)) - Number(isSavingsAccount(b))) : [];
+  const homeAccounts = homeAccountsFor(displayAccounts, homeAccountScope);
   const detailsScope = detailsAccount ? scopeFromAccountLabel(detailsAccount.label) : null;
+  const homeDetailAccounts = tab === "home" && !showManageScreen && !startBalanceCheck
+    && detailsScope === homeAccountScope && homeAccounts.some(account => account.id === detailsAccount?.id)
+    ? homeAccounts : undefined;
   const fundingInputsReady = currentSummaryReady && !monthLoading && !monthError && !budgetRefreshing && refreshState === "idle";
   const fundChoices = fundingInputsReady && detailsAccount && homeMonth === calendarMonth
     && (detailsScope === "joint" || (detailsScope === "anas" && ownHubby))
@@ -1591,7 +1594,7 @@ export default function App() {
       {visitedTabs.has("home") && (<KeptScreen active={tab === "home"}>
         <HomeScreen
           personalScope={mode === "wife" ? "salma" : "anas"}
-          accountCard={homeAccounts.length > 0 ? <ul key={homeAccountScope} className="home-account-stack" role="list" aria-label="Accounts"
+          accountCard={homeAccountScope && homeAccounts.length > 0 ? <ul key={homeAccountScope} className="home-account-stack" role="list" aria-label="Accounts"
             data-swipe={homeAccounts.length > 1 || undefined}
             onFocus={event => {
               if (homeAccounts.length < 2 || !event.target.matches(":focus-visible")) return;
@@ -1605,11 +1608,7 @@ export default function App() {
             }}>
             {homeAccounts.map(account => <li key={account.id}>
               <AccountItem home featured={homeAccounts.length > 1}
-                label={homeAccountScope === "anas"
-                  ? account.label.replace(/^Hubby(?:\s+|$)/i, "").trim() || account.type || "Account"
-                  : account.label === "Joined"
-                    ? `Joined ${homeAccounts.length > 1 && account.type ? account.type : "account"}`
-                    : account.label}
+                label={homeAccountLabel(account, homeAccountScope, homeAccounts.length > 1)}
                 type={account.type} balance={account.balance}
                 onOpen={() => { setStartBalanceCheck(false); setDetailsAccount(account); }} />
             </li>)}
@@ -2020,7 +2019,13 @@ export default function App() {
         onBalanceCheckChanged={balanceChecks.refresh}
         onBalanceCheckSaved={balanceChecks.applySavedCheck}
         account={detailsAccount && (displayAccounts.find((a) => a.id === detailsAccount.id) ?? detailsAccount)}
-        compactPersonalLabels={budgetScope === "anas" && ownHubby && detailsScope === "anas" && !showManageScreen}
+        homeDetailAccounts={homeDetailAccounts}
+        onSelectHomeAccount={accountId => {
+          const next = homeDetailAccounts?.find(account => account.id === accountId);
+          if (next) setDetailsAccount(accounts.find(account => account.id === accountId) ?? next);
+        }}
+        personalLabelScope={!showManageScreen && (detailsScope === "anas" || detailsScope === "salma")
+          && (detailsScope === homeAccountScope || (budgetScope === "anas" && ownHubby && detailsScope === "anas")) ? detailsScope : undefined}
         transactions={transactions}
         historySnapshot={accountHistorySnapshot}
         historyRefreshing={monthLoading || budgetRefreshing || refreshState === "updating"}

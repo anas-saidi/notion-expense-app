@@ -170,7 +170,7 @@ export const categoryIconKey = (name: string) => name.trim().toLowerCase().repla
 export const DEFAULT_CATEGORY_IMAGE = "/category-icons/receipt.webp";
 
 /** Accounts are drawn by their Notion "Account Type"; the emoji on the account page is ignored here. */
-const ACCOUNT_IMAGE_BY_TYPE: Record<string, string> = { checking: "credit-card", joined: "family", saving: "piggy-bank" };
+const ACCOUNT_IMAGE_BY_TYPE: Record<string, string> = { checking: "credit-card", joined: "family", saving: "piggy-bank", savings: "piggy-bank" };
 export const accountIconSource = (type?: string | null) => `/category-icons/${ACCOUNT_IMAGE_BY_TYPE[type?.trim().toLowerCase() ?? ""] ?? "bank"}.webp`;
 
 /** Explicit image sources win; names distinguish categories sharing the same old emoji. */
