@@ -392,3 +392,40 @@ button.home-account-card:active { background: var(--surface2); }
     }
   }
 }
+
+.home-activity-day { display: grid; gap: var(--space-1); margin-bottom: var(--space-3); }
+
+@media (max-width: 899px) {
+  #panel-home[data-wallet="joint"] {
+    --screen-gap: var(--space-3);
+    --screen-heading-size: .9375rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #panel-home[data-wallet="joint"] .home-finance-overview .screen-hero { padding-block: var(--space-1); }
+  #panel-home[data-wallet="joint"] .home-account-stack:not([data-swipe]) { margin-block: var(--space-1); }
+  #panel-home[data-wallet="joint"] .home-account-value { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  #panel-home[data-wallet="joint"] .card-header { margin-bottom: 0 !important; }
+  #panel-home[data-wallet="joint"] .card-header-title { color: var(--text) !important; }
+  #panel-home[data-wallet="joint"] .bills-section { margin-bottom: 0; }
+  #panel-home[data-wallet="joint"] .bill-date-row {
+    min-height: 68px;
+    padding-block: var(--space-2);
+  }
+  #panel-home[data-wallet="joint"] .bill-date-tile {
+    min-height: 48px;
+    gap: 0;
+    background: transparent;
+    border-radius: 0;
+    padding-inline-end: var(--space-3);
+    border-inline-end: 1px solid var(--track);
+  }
+  #panel-home[data-wallet="joint"] .home-activity-day { gap: 0; margin-bottom: var(--space-1); }
+  #panel-home[data-wallet="joint"] .home-txn-row {
+    min-height: 52px !important;
+    padding-block: var(--space-2);
+  }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  #panel-home[data-wallet="joint"] { --screen-gap: var(--space-1); }
+  #panel-home[data-wallet="joint"] .bill-date-row { min-height: 56px; padding-block: var(--space-1); }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type CSSProperties } from "react";
 import { Fact, Summary } from "./ui/Summary";
 import { Money } from "./Money";
 import { MascotHero } from "./mascot/MascotHero";
@@ -18,9 +18,10 @@ export function CouplePlanHero({ overview, onOpenPartner, onOpenPlan, shortfall 
   const planDescription = overview.jointPlan > 0
     ? `Joint plan: ${fmt(overview.jointPlan)} MAD in assigned categories.`
     : "Joint plan: No category plan for this month.";
+  const planAmount = overview.jointPlan > 0 ? fmt(Math.round(overview.jointPlan)) : "No plan";
   const planContent = <>
     <span className="couple-plan-center-label">Joint plan{onOpenPlan && <ChevronRightIcon size={12} aria-hidden="true" />}</span>
-    <strong>{overview.jointPlan > 0 ? fmt(Math.round(overview.jointPlan)) : "No plan"}</strong>
+    <strong style={{ "--plan-length": planAmount.length } as CSSProperties}>{planAmount}</strong>
     {overview.jointPlan > 0 && <small>MAD</small>}
   </>;
   return <div className="couple-plan-hero">

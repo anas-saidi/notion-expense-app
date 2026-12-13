@@ -243,7 +243,7 @@ export function HomeScreen({
   }
 
   return (
-    <div id="panel-home" className="screen-layout" role="tabpanel" aria-labelledby="tab-home">
+    <div id="panel-home" data-wallet={budgetScope} className="screen-layout" role="tabpanel" aria-labelledby="tab-home">
 
       {/* Zone 1: Hero */}
       <div className="home-overview-grid">
@@ -320,7 +320,7 @@ export function HomeScreen({
             <CardHeader className="home-section-hdr home-recent-header" title="Recent activity" titleClassName="section-label" titleStyle={sectionLabelStyle} style={sectionHeaderStyle}
               action={onOpenHistory ? <CardHeaderAction onClick={onOpenHistory} aria-label="View all transactions">All activity</CardHeaderAction> : undefined} />
             {secondaryLoading && recentTxns.length === 0 ? <ActivityRowsSkeleton label="Loading recent activity" /> : recentTxns.length === 0 ? <EmptyState align="start">No recent activity.</EmptyState> : recentDays.map((day) => (
-            <div key={day.label} role="group" aria-label={day.label} style={recentDayStyle}>
+            <div key={day.label} role="group" aria-label={day.label} className="home-activity-day">
             <span style={recentDayLabelStyle}>{day.label}</span>
             <div className="home-txn-list row-list" style={recentListStyle}>
               {day.txns.map((txn) => {
@@ -442,8 +442,6 @@ const billDateStyle: CSSProperties = {
 };
 
 /* Recent transactions */
-
-const recentDayStyle: CSSProperties = { display: "grid", gap: 4, marginBottom: 12 };
 
 const recentDayLabelStyle: CSSProperties = { fontSize: 12, lineHeight: "16px", fontWeight: 600, color: "var(--muted)" };
 

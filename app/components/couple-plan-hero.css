@@ -29,3 +29,28 @@ button.couple-plan-center:focus-visible { outline: 2px solid var(--focus-ring); 
 .couple-plan-hero .couple-plan-shortfall { --summary-size: 15px; margin-top: 8px; text-align: center; }
 .couple-plan-shortfall > button.summary-fact[data-action] { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; margin-block: 0; }
 .couple-plan-shortfall > button.summary-fact[data-action]::after { inset: 8px -4px; }
+
+@media (max-width: 899px) {
+  .couple-plan-hero {
+    --plan-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+  .couple-plan-hero-visual {
+    grid-template-columns: var(--plan-columns);
+    height: auto;
+    min-height: 104px;
+  }
+  .couple-plan-center { max-width: 100%; gap: var(--space-1); }
+  .couple-plan-center strong {
+    /* Fit tabular digits inside the middle track, including grouped five-figure plans. */
+    font-size: clamp(2rem, 10vw, 2.75rem);
+    font-size: min(clamp(2rem, 10vw, 2.75rem), calc(64cqi / var(--plan-length)));
+    letter-spacing: -.045em;
+    font-weight: 500;
+  }
+  .couple-plan-partners { grid-template-columns: var(--plan-columns); }
+  .couple-plan-partner strong { font-size: .875rem; font-weight: 600; }
+  .couple-plan-partner > span { font-size: .8125rem; font-variant-numeric: tabular-nums; }
+}
+@media (max-width: 899px) and (max-height: 700px) {
+  .couple-plan-hero-visual { min-height: 84px; }
+}
