@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { Fact, Summary } from "./ui/Summary";
 import { Money } from "./Money";
 import { MascotHero } from "./mascot/MascotHero";
 import type { CouplePlanOverview } from "./couple-hero-model";
@@ -8,10 +9,10 @@ import { fmt } from "./app-utils";
 import { ChevronRightIcon } from "./ui/icons";
 import "./couple-plan-hero.css";
 
-type Props = { overview: CouplePlanOverview; onOpenPartner?: (partner: "anas" | "salma") => void; onOpenPlan?: () => void };
+type Props = { overview: CouplePlanOverview; onOpenPartner?: (partner: "anas" | "salma") => void; onOpenPlan?: () => void; shortfall?: { amount: number; onReview: () => void } };
 const paths = { anas: "M 100 75 C 120 57 148 51 175 54", salma: "M 300 75 C 280 57 252 51 225 54" } as const;
 
-export function CouplePlanHero({ overview, onOpenPartner, onOpenPlan }: Props) {
+export function CouplePlanHero({ overview, onOpenPartner, onOpenPlan, shortfall }: Props) {
   const uid = useId().replace(/:/g, "");
   const partners = (["anas", "salma"] as const).map(partner => ({ partner, name: partner === "anas" ? "Anas" : "Salma", ...overview.partners[partner] }));
   const planDescription = overview.jointPlan > 0
@@ -36,12 +37,14 @@ export function CouplePlanHero({ overview, onOpenPartner, onOpenPlan }: Props) {
     <div className="sr-only">{!onOpenPlan && `${planDescription} `}{overview.partners.anas.confirmed ? "Curves show each partner’s contribution toward their agreed target." : "No confirmed contribution agreement; the curves do not show progress."}</div>
     {!overview.partners.anas.confirmed && <p className="couple-plan-estimate">No confirmed contribution agreement</p>}
     <div className="couple-plan-partners" aria-label="Partner contributions">
-      {partners.map(({ partner, name, due, repayment, confirmed, progress }) => {
-        const nothingDue = confirmed && due === 0 && repayment === 0;
-        const dueLabel = nothingDue ? "Nothing due" : `${confirmed ? "contribution due" : "estimated contribution needed"} ${fmt(due)} MAD`;
+      {partners.map(({ partner, name, due, repayment, confirmed, progress, extra }) => {
+        const showExtra = confirmed && due === 0 && (extra ?? 0) > 0;
+        const nothingDue = confirmed && due === 0 && repayment === 0 && !showExtra;
+        const dueLabel = showExtra ? `${fmt(extra ?? 0)} MAD extra contributed` : nothingDue ? "Nothing due" : `${confirmed ? "contribution due" : "estimated contribution needed"} ${fmt(due)} MAD`;
         const description = `${name}: ${dueLabel}${repayment > 0 ? `; ${fmt(repayment)} MAD owed to Couple separately` : ""}${progress != null ? `; ${Math.round(progress * 100)} percent of agreed target contributed` : ""}${onOpenPartner ? ". Open contributions" : ""}`;
-        return <button type="button" className="couple-plan-partner" key={partner} onClick={() => onOpenPartner?.(partner)} disabled={!onOpenPartner} aria-label={description}><strong>{name}</strong><span>{nothingDue ? "Nothing due" : <><Money value={due} currency /> {confirmed ? "due" : "estimated"}</>}</span>{repayment > 0 && <span><Money value={repayment} currency /> owed to Couple</span>}</button>;
+        return <button type="button" className="couple-plan-partner" key={partner} onClick={() => onOpenPartner?.(partner)} disabled={!onOpenPartner} aria-label={description}><strong>{name}</strong><span>{showExtra ? <><Money value={extra ?? 0} currency /> extra</> : nothingDue ? "Nothing due" : <><Money value={due} currency /> {confirmed ? "due" : "estimated"}</>}</span>{repayment > 0 && <span><Money value={repayment} currency /> owed to Couple</span>}</button>;
       })}
     </div>
+    {shortfall && <Summary className="couple-plan-shortfall"><Fact tone="danger" onClick={shortfall.onReview} label={`Rebalance: Joint plan is ${fmt(shortfall.amount)} MAD short`}>{fmt(shortfall.amount)} MAD short</Fact></Summary>}
   </div>;
 }

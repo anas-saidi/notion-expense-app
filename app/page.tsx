@@ -1606,6 +1606,7 @@ export default function App() {
           planningMonth={monthStartPlannerMonth ?? undefined}
           categories={homeCategories}
           onOpenPlan={openMonthlyPlan}
+          jointShortfallAmount={budgetScope === "joint" && homeMonth === calendarMonth && readsAgree && !shortfallSettling && refreshState !== "stale" && currentJointGap > 0 ? currentJointGap : undefined}
           onOpenReceipt={monthLoading || monthError || !currentSummaryReady ? undefined : () => setShowPlanReceipt(true)}
           contribStatus={contribStatus}
           monthlySummary={scopedMonthlySummary}

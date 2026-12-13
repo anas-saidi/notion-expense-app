@@ -32,6 +32,7 @@ type WalletCardSwitcherProps = {
   /** Account obligations displayed directly beneath its balance. */
   balanceDetail?: ReactNode;
   summary?: ReactNode;
+  jointShortfall?: { amount: number; onReview: () => void };
   feedback?: ReactNode;
   /** Bumped on each save: the jar winks once. */
   winkId?: number;
@@ -45,14 +46,14 @@ type WalletCardSwitcherProps = {
   stale?: { onRetry: () => void } | null;
 };
 
-export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = false, monthlyError = false, spendingSummary = monthlySummary, spendingLoading = monthlyLoading, spendingError = monthlyError, categoryAvailableByScope, contribStatus, savedOverview, overspent: overspentProp = 0, balanceDetail, summary, feedback, refreshPending = false, stale, onOpenPartner, onOpenPlan }: WalletCardSwitcherProps) {
+export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = false, monthlyError = false, spendingSummary = monthlySummary, spendingLoading = monthlyLoading, spendingError = monthlyError, categoryAvailableByScope, contribStatus, savedOverview, overspent: overspentProp = 0, balanceDetail, summary, jointShortfall, feedback, refreshPending = false, stale, onOpenPartner, onOpenPlan }: WalletCardSwitcherProps) {
   const online = useOnline();
   const isJoint = value === "joint";
   const available = categoryAvailableByScope?.[value];
   const jointReady = isJoint && !monthlyLoading && !monthlyError && !monthlySummary.contributionError && !!contribStatus;
   const totalDue = jointReady && contribStatus
     ? Math.round(contributionDue(contribStatus, "anas") + contributionDue(contribStatus, "salma")) : null;
-  const liveOverview = jointReady && contribStatus ? couplePlanOverview(contribStatus) : null;
+  const liveOverview = jointReady && contribStatus ? couplePlanOverview(contribStatus, true) : null;
   const preview = isJoint && !liveOverview && (monthlyLoading || monthlyError || stale) ? savedOverview : null;
   const updatingSavedJoint = isJoint && !!preview && (monthlyLoading || refreshPending) && !stale && online;
   const overview = liveOverview ?? preview;
@@ -64,7 +65,7 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
   return <section className="wallet-overview-card home-finance-overview" aria-label="Wallet overview">
     <ScreenHero
       mascot={overview ? <div className="home-couple-plan" data-saved-overview={preview ? "" : undefined}>
-        <CouplePlanHero overview={overview} onOpenPartner={preview ? undefined : onOpenPartner} onOpenPlan={preview ? undefined : onOpenPlan} />
+        <CouplePlanHero overview={overview} onOpenPartner={preview ? undefined : onOpenPartner} onOpenPlan={preview ? undefined : onOpenPlan} shortfall={liveOverview ? jointShortfall : undefined} />
       </div> : undefined}
       showMetric={!jointReady && !preview}
       label={isJoint ? "Contributions due" : "Left to spend"}

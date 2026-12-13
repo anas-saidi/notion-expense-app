@@ -45,6 +45,7 @@ type HomeScreenProps = {
   onOpenHistory?: () => void;
   onClickTransaction?: (txn: Transaction) => void;
   savedOverview?: CouplePlanOverview | null;
+  jointShortfallAmount?: number;
   contribStatus?: ContribStatus | null;
   monthlySummary: MonthlySummary;
   categoryAvailableByScope: Record<BudgetScope, number>;
@@ -98,6 +99,7 @@ export function HomeScreen({
   onOpenHistory,
   onClickTransaction,
   savedOverview,
+  jointShortfallAmount,
   contribStatus,
   monthlySummary,
   spendingSummary = monthlySummary,
@@ -201,7 +203,7 @@ export function HomeScreen({
   const showPlanningPrompt = showMonthEndAlert && planningAmount > 0;
 
   // ponytail: first three facts in priority order; Budget still lists every running-low category.
-  const summaryClauses = [
+  const summaryClauses = budgetScope === "joint" ? [] : [
     savingsGap && <span key="savings-gap"><Fact>{savingsGap.account.label}</Fact> is <Fact tone="danger" onClick={savingsGap.onFix} label={savingsGap.source ? `Move money from ${savingsGap.source.label} to ${savingsGap.account.label}` : `Review ${savingsGap.account.label}`}>{fmt(savingsGap.gap)} short</Fact></span>,
     // A count that matches needs nothing from you, so only counts to review or that differ are listed.
     ...balanceReviews.filter(({ account, counted }) => account.balance == null || Math.abs(counted - account.balance) >= 0.01).map(({ key, account, counted }) => {
@@ -211,7 +213,7 @@ export function HomeScreen({
       return <span key={key}><Fact>{account.label}</Fact>{off == null ? <> has a <Fact tone="warning" onClick={review} label={reviewLabel}>count to review</Fact></> : off < 0.01 ? <> <Fact tone="success" onClick={review} label={reviewLabel}>matches</Fact> your count</> : <> is <Fact tone="warning" onClick={review} label={reviewLabel}>{fmt(Math.max(1, Math.round(off)))} off</Fact></>}</span>;
     }),
     // Couple shows both partners' due amounts in its contribution controls.
-    ...(!monthlyLoading && !monthlyError && !monthlySummary.contributionError ? contributionLeft : []).filter(({ left }) => !(budgetScope === "joint" && left > 0)).map(({ partner, left }) => {
+    ...(!monthlyLoading && !monthlyError && !monthlySummary.contributionError ? contributionLeft : []).map(({ partner, left }) => {
       const name = partner === "anas" ? "Anas" : "Salma";
       // Beyond the agreement is an advance Couple owes back; it reads as extra, not as a row of its own.
       return left > 0
@@ -219,10 +221,7 @@ export function HomeScreen({
         : <span key={`left-${partner}`}><Fact>{name}</Fact> put in <Fact tone="success" onClick={() => onOpenContributions(partner)} label={`Open monthly contributions: ${name} put in ${fmt(-left)} MAD beyond the agreement`}>{fmt(-left)} extra</Fact></span>;
     }),
     // Below zero is money already wrong, so it comes before what's about to run out. Opens Rebalance to cover it.
-    overspentCategories.length > 0 && (budgetScope === "joint" ? <span key="overspent">
-      <Fact>{overspentCategories.length === 1 ? overspentCategories[0].name : `${overspentCategories.length} categories`}</Fact>:{" "}
-      <Fact tone="danger" onClick={onOpenAssign} label={`${overspentCategories.length === 1 ? overspentCategories[0].name : `${overspentCategories.length} categories`}: ${fmt(overspentInCategories)} MAD over. Rebalance to cover overspending.`}>{fmt(overspentInCategories)} MAD over</Fact>
-    </span> : overspentCategories.length === 1
+    overspentCategories.length > 0 && (overspentCategories.length === 1
       ? <span key="overspent"><Fact>{overspentCategories[0].name}</Fact> is <Fact tone="danger" onClick={onOpenAssign} label={`Rebalance to cover ${overspentCategories[0].name}`}>{fmt(overspentInCategories)} overspent</Fact></span>
       : <span key="overspent"><Fact>{overspentCategories.length} categories</Fact> are <Fact tone="danger" onClick={onOpenAssign} label="Rebalance to cover overspent categories">{fmt(overspentInCategories)} overspent</Fact></span>),
     firstLow && (runningLow.length === 1
@@ -266,6 +265,7 @@ export function HomeScreen({
           categories={categories}
           overspent={overspentInCategories}
           balanceDetail={budgetScope === "joint" && !monthlyLoading && !contribStatus ? null : contributions}
+          jointShortfall={jointShortfallAmount && onOpenAssign ? { amount: jointShortfallAmount, onReview: onOpenAssign } : undefined}
           summary={summaryClauses.length > 0 ? <Summary>{joinClauses(summaryClauses)}.</Summary> : null}
           feedback={balanceChecks}
           winkId={savedWink}

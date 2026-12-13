@@ -21,3 +21,7 @@ button.couple-plan-center:focus-visible { outline: 2px solid var(--focus-ring); 
 .screen-hero-mascot:has(.couple-plan-hero) { min-height: 0; margin-bottom: 0; }
 
 .couple-plan-estimate { margin: 0 0 8px; color: var(--text2); font-size: 12px; text-align: center; }
+
+.couple-plan-hero .couple-plan-shortfall { --summary-size: 15px; margin-top: 8px; text-align: center; }
+.couple-plan-shortfall > button.summary-fact[data-action] { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; margin-block: 0; }
+.couple-plan-shortfall > button.summary-fact[data-action]::after { inset: 8px -4px; }
