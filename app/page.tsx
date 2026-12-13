@@ -1598,12 +1598,13 @@ export default function App() {
               const rail = event.currentTarget;
               const card = event.target.getBoundingClientRect();
               const viewport = rail.getBoundingClientRect();
+              const end = viewport.right - parseFloat(getComputedStyle(rail).paddingRight);
               const shift = card.left < viewport.left ? card.left - viewport.left
-                : card.right > viewport.right ? card.right - viewport.right : 0;
+                : card.right > end ? card.right - end : 0;
               if (shift) rail.scrollTo({ left: rail.scrollLeft + shift, behavior: "auto" });
             }}>
             {homeAccounts.map(account => <li key={account.id}>
-              <AccountItem home
+              <AccountItem home featured={homeAccounts.length > 1}
                 label={homeAccountScope === "anas"
                   ? account.label.replace(/^Hubby(?:\s+|$)/i, "").trim() || account.type || "Account"
                   : account.label === "Joined"

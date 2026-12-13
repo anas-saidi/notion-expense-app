@@ -4,15 +4,16 @@ import { ChevronRightIcon } from "./icons";
 import { Money } from "../Money";
 import { accountIconSource } from "@/lib/category-icons";
 
-export function AccountItem({ label, type, balance, unassigned, current, onOpen, home = false }: {
+export function AccountItem({ label, type, balance, unassigned, current, onOpen, home = false, featured = false }: {
   label: string; type?: string | null; balance: number | null; unassigned?: number | null;
-  current?: boolean; onOpen: () => void; home?: boolean;
+  current?: boolean; onOpen: () => void; home?: boolean; featured?: boolean;
 }) {
   return <button type="button" onClick={event => { event.currentTarget.focus(); onOpen(); }}
     aria-label={home ? undefined : `View ${label} details`}
+    data-tone={featured ? /saving/i.test(type ?? "") ? "savings" : "checking" : undefined}
     aria-current={current ? "true" : undefined} aria-haspopup={home ? "dialog" : undefined}
     className={`tx-row transaction-row manage-account-row manage-account-row-button${home ? " home-account-card" : ""}`}>
-    <CategoryIcon icon={accountIconSource(type)} size={home ? 32 : 24} />
+    <CategoryIcon icon={accountIconSource(type)} size={featured ? 56 : home ? 32 : 24} />
     <span style={accountCopyStyle}>
       <span className="account-item-title" style={rowTitleStyle}>{label}</span>
       {!home && type && <span style={rowMetaStyle}>{type}</span>}

@@ -124,42 +124,72 @@ button.home-account-card:active { background: var(--surface2); }
 .home-account-value > span { flex-wrap: wrap; justify-content: end; row-gap: 3px !important; }
 .home-account-unavailable { color: var(--text2); font-size: .75rem; }
 
-/* Let the edge of the next account invite a swipe; keep a single account full width. */
+/* Peeking accounts borrow the content gutter for the swipe cue, not the main card.
+   Finance content stays matte; the native floating navigation is unchanged. */
 .home-account-stack[data-swipe] {
+  --account-overhang: var(--app-content-gutter, 0px);
   display: flex;
   min-width: 0;
+  gap: 10px;
+  margin-inline-end: calc(-1 * var(--account-overhang));
+  padding-inline-end: var(--account-overhang);
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  scroll-padding-inline-end: var(--account-overhang);
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
 }
 .home-account-stack[data-swipe] > li {
   min-width: 0;
-  flex: 0 0 calc(100% - 52px);
+  flex: 0 0 calc(100% - 34px);
   scroll-snap-align: start;
 }
 .home-account-stack[data-swipe] > li:last-child { scroll-snap-align: end; }
-.home-account-stack[data-swipe] .home-account-card {
+.home-account-stack[data-swipe] button.home-account-card {
+  --account-tint: var(--partner-husband);
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: 10px;
-  row-gap: 3px;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  grid-template-rows: auto auto;
   align-content: center;
+  column-gap: 10px;
+  row-gap: 5px;
+  min-height: 102px;
+  padding: 15px 30px 15px 16px;
+  position: relative;
+  background: var(--surface);
+  background: color-mix(in srgb, var(--account-tint) 9%, var(--surface));
+  border-color: color-mix(in srgb, var(--account-tint) 16%, var(--border));
+  border-radius: var(--radius-card);
 }
-.home-account-stack[data-swipe] .home-account-card > .category-art,
-.home-account-stack[data-swipe] .home-account-card > svg { grid-row: 1 / span 2; }
-.home-account-stack[data-swipe] .home-account-card > svg { grid-column: 3; }
+.home-account-stack[data-swipe] button.home-account-card[data-tone="savings"] { --account-tint: var(--warning); }
+.home-account-stack[data-swipe] button.home-account-card:active {
+  background: color-mix(in srgb, var(--account-tint) 14%, var(--surface2));
+}
+.home-account-stack[data-swipe] .home-account-card > .category-art {
+  grid-area: 1 / 2 / span 2; justify-self: end;
+}
+.home-account-stack[data-swipe] .home-account-card > svg {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 10px;
+}
 .home-account-stack[data-swipe] .home-account-card .account-item-amount {
-  grid-area: 2 / 2;
+  grid-area: 2 / 1;
   max-width: 100%;
   justify-items: start !important;
 }
-.home-account-stack[data-swipe] .home-account-value { text-align: start; }
-.home-account-stack[data-swipe] .home-account-value > span { justify-content: start; }
+.home-account-stack[data-swipe] .home-account-card .account-item-title { font-size: .875rem !important; }
+.home-account-stack[data-swipe] .home-account-value {
+  font-size: clamp(1.5rem, 7.25vw, 1.75rem);
+  letter-spacing: -.025em;
+  text-align: start;
+}
+.home-account-stack[data-swipe] .home-account-value > span { flex-wrap: wrap; justify-content: start; }
 @media (pointer: coarse) {
   .home-account-stack[data-swipe] { scrollbar-width: none; }
   .home-account-stack[data-swipe]::-webkit-scrollbar { display: none; }
 }
 @media (min-width: 680px) {
-  .home-account-stack[data-swipe] > li { flex-basis: calc(50% - var(--space-2) / 2); }
+  .home-account-stack[data-swipe] { --account-overhang: 0px; }
+  .home-account-stack[data-swipe] > li { flex-basis: calc(50% - 5px); }
 }

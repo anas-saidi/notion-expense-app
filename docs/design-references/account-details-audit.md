@@ -36,3 +36,6 @@ The permanent hierarchy is **account identity → choose view → act or inspect
 ## Home → Account carousel
 - The merchant-row reference uses a **peeking carousel**: one wide card is readable, with the edge of another as a swipe cue. See [Mobbin Carousel](https://mobbin.com/glossary/carousel), [shadcn Carousel sizing](https://ui.shadcn.com/docs/components/base/carousel#size), and [Aceternity Apple Cards Carousel](https://ui.aceternity.com/components/apple-cards-carousel).
 - Keep our matte account buttons and typography. One account fills the row. Multiple accounts use native swipe and scroll snapping on phone; wider screens fit two cards side by side. Tab focus reveals clipped cards and each card still opens its own account. No autoplay or new dependency.
+
+### Account carousel: visual hierarchy
+- [Aceternity's Apple Cards Carousel](https://ui.aceternity.com/components/apple-cards-carousel) informs a deliberately composed card, not a list row made wider. Keep Finance's artwork, swiping and controls, and use a solid account-specific tint, a larger balance and space for the illustration. Only the preview of the next card is allowed into the phone's outer gutter; when revealed, the card snaps back to that inset. No motion that delays access, extra glass, or change to single-account cards.
