@@ -2,7 +2,7 @@ import type { CouplePlanOverview } from "./couple-hero-model";
 import { CardHeader, CardHeaderAction } from "./ui/CardHeader";
 import { Button } from "./ui/Button";
 import "./screen-components.css";
-import { SkeletonRows } from "./ui/Skeleton";
+import { ActivityRowsSkeleton } from "./ui/Skeleton";
 import { EmptyState } from "./ui/EmptyState";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import type { Account, BudgetScope, Category, MonthlySummary, PendingItem, Transaction } from "./app-types";
@@ -319,7 +319,7 @@ export function HomeScreen({
         <section aria-label="Recent activity">
             <CardHeader className="home-section-hdr home-recent-header" title="Recent activity" titleClassName="section-label" titleStyle={sectionLabelStyle} style={sectionHeaderStyle}
               action={onOpenHistory ? <CardHeaderAction onClick={onOpenHistory} aria-label="View all transactions">All activity</CardHeaderAction> : undefined} />
-            {secondaryLoading && recentTxns.length === 0 ? <SkeletonRows label="Loading recent activity" count={4} /> : recentTxns.length === 0 ? <EmptyState align="start">No recent activity.</EmptyState> : recentDays.map((day) => (
+            {secondaryLoading && recentTxns.length === 0 ? <ActivityRowsSkeleton label="Loading recent activity" /> : recentTxns.length === 0 ? <EmptyState align="start">No recent activity.</EmptyState> : recentDays.map((day) => (
             <div key={day.label} role="group" aria-label={day.label} style={recentDayStyle}>
             <span style={recentDayLabelStyle}>{day.label}</span>
             <div className="home-txn-list row-list" style={recentListStyle}>

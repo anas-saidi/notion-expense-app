@@ -18,7 +18,7 @@ const statusColor: Record<ZakatYear["status"], string> = { covered: "var(--succe
 
 export type ZakatPaymentDraft = { amount: number; categoryId: string; accountId: string };
 
-export function ZakatSheet({ open, onClose, onRecordPayment, onStatusChange }: { open: boolean; onClose: () => void; onRecordPayment?: (draft: ZakatPaymentDraft) => void; onStatusChange?: () => void }) {
+export function ZakatSheet({ open, onClose, onRecordPayment, onStatusChange, lockBackground = false }: { open: boolean; onClose: () => void; onRecordPayment?: (draft: ZakatPaymentDraft) => void; onStatusChange?: () => void; lockBackground?: boolean }) {
   const [data, setData] = useState<ZakatResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [priceUnavailable, setPriceUnavailable] = useState(false);
@@ -70,7 +70,7 @@ export function ZakatSheet({ open, onClose, onRecordPayment, onStatusChange }: {
     onClose();
   };
 
-  return <BottomSheet open={open} onClose={close} label="Zakat" size="standard">
+  return <BottomSheet open={open} onClose={close} lockBackground={lockBackground} label="Zakat" size="standard">
     <div className="sheet-body" style={contentStyle}>
       <SheetHeader style={headerStyle}>
         <h2 style={titleStyle}>Zakat</h2>

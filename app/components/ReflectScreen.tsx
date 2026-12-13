@@ -1,7 +1,7 @@
 "use client";
 
 import { SheetCloseButton } from "./ui/SheetCloseButton";
-import { ActivityChartSkeleton, SpendingRowsSkeleton, Skeleton, SkeletonRows } from "./ui/Skeleton";
+import { ActivityChartSkeleton, SpendingRowsSkeleton, Skeleton } from "./ui/Skeleton";
 import { Button } from "./ui/Button";
 import { EmptyState } from "./ui/EmptyState";
 import { ScreenChip } from "./ui/ScreenChip";
@@ -189,9 +189,9 @@ export function ReflectScreen(props: Props) {
       <section className="reflect-desktop-categories screen-content" aria-label="Reflect results">
         {props.refreshFailed && <Banner tone="danger" role="alert" title="Could not refresh Reflect" action={<Button variant="quiet" size="compact" onClick={props.onRetry}>Retry</Button>}>Showing the last loaded figures for this period.</Banner>}
         {props.error ? <Banner tone="danger" role="alert" title="Could not load this period" action={<Button variant="quiet" size="compact" onClick={props.onRetry}>Retry</Button>}>Records unchanged. Refresh Reflect to retry.</Banner>
-          : props.transactionsLoading ? (props.view === "activity" ? <SkeletonRows label="Loading transactions" count={3} /> : <SpendingRowsSkeleton />)
           : props.view === "activity" ? <ReflectActivity {...props} periodLabel={label} searchOpen={searchOpen} onSearchClose={() => setSearchOpen(false)}
             viewing={{ start: props.period.start || currentMonth, end: props.period.end || currentMonth }} topCategoryName={unfiltered.spending[0]?.name} />
+          : props.transactionsLoading ? <SpendingRowsSkeleton />
           : !hasData ? (filterCount > 0
             ? <EmptyState variant="screen" title="No matching spending" announce action={<Button variant="quiet" size="compact" onClick={() => { setExcludedAccounts([]); setExcludedCategories([]); }}>Reset filters</Button>}>Include more categories or accounts to see the breakdown.</EmptyState>
             : <EmptyState variant="screen" title="No spending yet" action={<Button variant="quiet" size="compact" onClick={event => { event.currentTarget.focus(); props.onAddExpense(); }}>Add expense</Button>}>Choose another period or add an expense.</EmptyState>)

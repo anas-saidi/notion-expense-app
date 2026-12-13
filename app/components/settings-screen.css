@@ -1,0 +1,39 @@
+.settings-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+.settings-screen-inner {
+  box-sizing: border-box;
+  max-width: 640px;
+  min-height: 100%;
+  margin-inline: auto;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.settings-screen-header {
+  display: grid;
+  align-items: start;
+  justify-items: start;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.settings-screen-header h1 {
+  margin: 0;
+  font-size: clamp(24px, 7vw, 32px);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -.025em;
+}
+.settings-screen-header h1:focus { outline: none; }
+.settings-screen .settings-back { min-height: 44px; }
+@media (min-width: 900px) {
+  .settings-screen-inner { padding-top: 32px; }
+}

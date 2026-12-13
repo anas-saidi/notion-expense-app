@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { BudgetScope, Category, MonthlySummary } from "./app-types";
 import type { ContributionStatus } from "./contribution-utils";
 import { ScreenHero } from "./ui/ScreenHero";
+import { CouplePlanSkeleton } from "./ui/Skeleton";
 import { CouplePlanHero } from "./CouplePlanHero";
 import { couplePlanOverview, type CouplePlanOverview } from "./couple-hero-model";
 import { fmt } from "./app-utils";
@@ -57,6 +58,7 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
   const preview = isJoint && !liveOverview && (monthlyLoading || monthlyError || stale) ? savedOverview : null;
   const updatingSavedJoint = isJoint && !!preview && (monthlyLoading || refreshPending) && !stale && online;
   const overview = liveOverview ?? preview;
+  const jointPending = isJoint && monthlyLoading && !monthlyError && !overview;
   const heroValue = isJoint ? totalDue : available != null ? Math.round(available) : null;
   const planned = spendingSummary.totalAssigned ?? 0;
   const spent = spendingSummary.totalSpent;
@@ -66,8 +68,8 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
     <ScreenHero
       mascot={overview ? <div className="home-couple-plan" data-saved-overview={preview ? "" : undefined}>
         <CouplePlanHero overview={overview} onOpenPartner={preview ? undefined : onOpenPartner} onOpenPlan={preview ? undefined : onOpenPlan} shortfall={liveOverview ? jointShortfall : undefined} />
-      </div> : undefined}
-      showMetric={!jointReady && !preview}
+      </div> : jointPending ? <div className="home-couple-plan"><CouplePlanSkeleton /></div> : undefined}
+      showMetric={!jointReady && !preview && !jointPending}
       label={isJoint ? "Contributions due" : "Left to spend"}
       value={heroValue}
       done={isJoint && totalDue != null && totalDue <= 0 ? "All contributed" : undefined}

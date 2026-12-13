@@ -1,6 +1,6 @@
 "use client";
 
-import { SkeletonRows } from "./ui/Skeleton";
+import { ActivityRowsSkeleton } from "./ui/Skeleton";
 import { useMemo, useState, type CSSProperties } from "react";
 import type { Account, BudgetScope, Category, Transaction } from "./app-types";
 import { CategoryIcon } from "./ui/CategoryIcon";
@@ -99,11 +99,7 @@ export function ReflectActivity({ transactions, categories, accounts, budgetScop
           </div>}
         </div>
         {!ledger.active && <>
-        {transactionsLoading && (
-          <div style={{ display: "grid", gap: 8 }}>
-            <SkeletonRows label="Loading transaction history" count={4} />
-          </div>
-        )}
+        {transactionsLoading && <ActivityRowsSkeleton />}
         {!transactionsLoading && txGroups.length > 0 && (
           <div style={{ display: "grid", gap: 24 }}>
             {txGroups.map(({ label, items, expenseTotal, incomeTotal }) => (

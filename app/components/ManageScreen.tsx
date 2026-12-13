@@ -20,11 +20,12 @@ type ManageScreenProps = {
   onOpenDetails: (account: Account) => void;
   /** Desktop: list on the left, the selected account in a pane on the right (`onDetailPane` receives it). */
   wide?: boolean;
+  lockBackground?: boolean;
   selectedId?: string | null;
   onDetailPane?: (pane: HTMLElement | null) => void;
 };
 
-export function ManageScreen({ accounts, budgetScope, onClose, onOpenDetails, wide = false, selectedId = null, onDetailPane }: ManageScreenProps) {
+export function ManageScreen({ accounts, budgetScope, onClose, onOpenDetails, wide = false, lockBackground = false, selectedId = null, onDetailPane }: ManageScreenProps) {
   const scopedAccounts = useMemo(
     () => accounts.filter((account) => {
       const scope = scopeFromAccountLabel(account.label);
@@ -51,6 +52,7 @@ export function ManageScreen({ accounts, budgetScope, onClose, onOpenDetails, wi
       open
       onClose={onClose}
       label="Accounts"
+      lockBackground={lockBackground}
       size={wide ? "account" : "standard"}
       panelStyle={sheetStyle}
       contentStyle={sheetContentStyle}

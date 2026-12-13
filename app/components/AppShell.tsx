@@ -4,7 +4,9 @@ import { LiquidButton } from "./ui/LiquidGlass";
 import { BottomNav } from "./BottomNav";
 import { PlusIcon, SearchIcon, SettingsIcon, ShuffleIcon } from "./ui/icons";
 import { GlobalBudgetScopePicker } from "./ui/ScopeChipBar";
-import { SettingsSheet } from "./SettingsSheet";
+import { SettingsScreen } from "./SettingsScreen";
+import { useSettingsNavigation } from "./useSettingsNavigation";
+import { lockModalBackground } from "./ui/modal-background";
 import { ZakatSheet, type ZakatPaymentDraft } from "./ZakatSheet";
 import { ZakatReminder } from "./ZakatReminder";
 import { ZAKAT_OPEN_EVENT } from "./zakat-status";
@@ -19,6 +21,8 @@ export function AppShell({
   onTabChange,
   onOpenAdd,
   onOpenManage,
+  onCloseManage,
+  manageOpen = false,
   budgetScope,
   onBudgetScopeChange,
   personalScope,
@@ -40,6 +44,8 @@ export function AppShell({
   onTabChange: (tab: AppTab) => void;
   onOpenAdd: () => void;
   onOpenManage?: () => void;
+  onCloseManage?: () => void;
+  manageOpen?: boolean;
   budgetScope: BudgetScope;
   onBudgetScopeChange: (scope: BudgetScope) => void;
   personalScope: Exclude<BudgetScope, "joint">;
@@ -60,7 +66,41 @@ export function AppShell({
   children?: ReactNode;
 }) {
   const { haptic } = useAppHaptics();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settings = useSettingsNavigation();
+  const settingsOpen = settings.view !== null;
+  const rootRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (settingsOpen && rootRef.current) return lockModalBackground(rootRef.current);
+  }, [settingsOpen]);
+  const settingsOpener = useRef<HTMLElement | null>(null);
+  const settingsWasOpen = useRef(false);
+  const settingsOwnsAccounts = useRef(false);
+  const accountsWasOpen = useRef(false);
+  const openSettings = (opener: HTMLElement) => {
+    settingsOpener.current = opener;
+    settings.open("settings");
+  };
+  useLayoutEffect(() => {
+    if (!settingsOpen && settingsWasOpen.current) {
+      const gear = settingsOpener.current?.isConnected ? settingsOpener.current : Array.from(document.querySelectorAll<HTMLElement>(".settings-gear")).find(element => element.getClientRects().length > 0);
+      gear?.focus({ preventScroll: true });
+    }
+    settingsWasOpen.current = settingsOpen;
+  }, [settingsOpen]);
+  useEffect(() => {
+    if (settings.view === "accounts") {
+      if (!settingsOwnsAccounts.current) {
+        settingsOwnsAccounts.current = true;
+        onOpenManage?.();
+      } else if (accountsWasOpen.current && !manageOpen) {
+        settings.back();
+      }
+    } else if (settingsOwnsAccounts.current) {
+      settingsOwnsAccounts.current = false;
+      onCloseManage?.();
+    }
+    accountsWasOpen.current = manageOpen;
+  }, [settings.view, settings.back, manageOpen, onOpenManage, onCloseManage]);
   const [zakatOpen, setZakatOpen] = useState(false);
   const [zakatStatusVersion, setZakatStatusVersion] = useState(0);
   // The Bills zakat row opens the zakat screen from inside its own sheet.
@@ -130,7 +170,7 @@ export function AppShell({
   }, [tab, measureScroll]);
 
   return (
-    <div className="app-shell-root" style={{ height: "100dvh", position: "relative" }}>
+    <div ref={rootRef} className="app-shell-root" style={{ height: "100dvh", position: "relative" }}>
       <div
         ref={setContent}
         id="app-root-shell"
@@ -149,7 +189,7 @@ export function AppShell({
             {tab === "history" && onReflectSearch && <LiquidButton className="app-top-action" type="button" onClick={onReflectSearch} aria-label="Search activity" style={menuButtonStyle}>
               <SearchIcon size={20} />
             </LiquidButton>}
-            {onSelectTheme && <LiquidButton className="app-top-action" type="button" onClick={() => setSettingsOpen(true)} aria-label="Settings" style={menuButtonStyle}>
+            {onSelectTheme && <LiquidButton className="app-top-action settings-gear" type="button" onClick={event => openSettings(event.currentTarget)} aria-label="Settings" style={menuButtonStyle}>
               <SettingsIcon size={20} />
             </LiquidButton>}
           </div>
@@ -174,30 +214,30 @@ export function AppShell({
         <BottomNav tab={tab} onTabChange={next => { if (next !== tab) measureScroll(); onTabChange(next); }} onMobileAdd={showAddButton ? () => { haptic("light"); onOpenAdd(); } : undefined} desktopPrimaryAction={showAddButton && <LiquidButton type="button" className="desktop-nav-action desktop-nav-add" onClick={event => { event.currentTarget.focus(); haptic("light"); onOpenAdd(); }} aria-label="Add transaction"><PlusIcon size={20} /><span>Add transaction</span></LiquidButton>} desktopActions={<>
           {tab !== "home" && <LiquidButton type="button" className="desktop-nav-action" onClick={tab === "budget" ? onBudgetSearch : onReflectSearch} aria-label={tab === "budget" ? "Search categories" : "Search activity"}><SearchIcon size={20} /><span>{tab === "budget" ? "Search categories" : "Search activity"}</span></LiquidButton>}
           {onBudgetRebalance && <LiquidButton type="button" className="desktop-nav-action" onClick={onBudgetRebalance} aria-label="Rebalance"><ShuffleIcon size={20} /><span>Rebalance</span></LiquidButton>}
-          {onSelectTheme && <LiquidButton type="button" className="desktop-nav-action" onClick={() => setSettingsOpen(true)} aria-label="Settings"><SettingsIcon size={20} /><span>Settings</span></LiquidButton>}
+          {onSelectTheme && <LiquidButton type="button" className="desktop-nav-action settings-gear" onClick={event => openSettings(event.currentTarget)} aria-label="Settings"><SettingsIcon size={20} /><span>Settings</span></LiquidButton>}
         </>} />
       </div>
 
-      {onSelectTheme && (
-        <SettingsSheet
-          open={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
+      {settingsOpen && onSelectTheme && (
+        <SettingsScreen
+          covered={settings.view !== "settings"}
+          onBack={() => settings.back()}
           syncTimestamp={syncTimestamp}
           syncing={syncing}
           onSync={onSync}
           theme={theme}
           onSelectTheme={onSelectTheme}
-          onOpenAccounts={onOpenManage ? () => {
-            setSettingsOpen(false);
-            onOpenManage();
-          } : undefined}
-          onOpenZakat={() => {
-            setSettingsOpen(false);
-            setZakatOpen(true);
-          }}
+          onOpenAccounts={onOpenManage ? () => settings.open("accounts") : undefined}
+          onOpenZakat={() => settings.open("zakat")}
         />
       )}
-      <ZakatSheet open={zakatOpen} onClose={() => setZakatOpen(false)} onRecordPayment={onRecordZakat} onStatusChange={() => setZakatStatusVersion(v => v + 1)} />
+      <ZakatSheet open={zakatOpen || settings.view === "zakat"} lockBackground={settings.view === "zakat"}
+        onClose={() => settings.view === "zakat" ? settings.back() : setZakatOpen(false)}
+        onRecordPayment={onRecordZakat ? draft => {
+          if (settings.view === "zakat") settings.back(true);
+          onRecordZakat(draft);
+        } : undefined}
+        onStatusChange={() => setZakatStatusVersion(v => v + 1)} />
 
       <Toast toast={toast} />
     </div>

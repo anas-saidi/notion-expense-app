@@ -21,7 +21,7 @@ import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import { CategoryIcon } from "./ui/CategoryIcon";
 import { CheckIcon, ChevronLeftIcon, PlusIcon, ReceiptIcon, EditIcon, MoreIcon } from "./ui/icons";
-import { SkeletonRows } from "./ui/Skeleton";
+import { BillsRowsSkeleton, SkeletonRows } from "./ui/Skeleton";
 import { DatePicker, MonthPicker } from "./DatePicker";
 import { PickerPopover } from "./PickerPopover";
 import { AccountOptionList, CategoryOptionList } from "./TransactionPickers";
@@ -185,7 +185,7 @@ export function BillsSection({ data, loading, refreshing = false, pendingRead = 
   return <section className="bills-section" aria-label="Due bills">
     <CardHeader className="bills-section-heading" title="Due bills" titleClassName="section-label" action={<CardHeaderAction disabled={!enabled} onClick={() => { setOpen(true); move("list"); }}>All bills</CardHeaderAction>} />
     <InlineRefreshStatus pending={pendingRead && !!data} failed={!!error && !!data} hasFigures={!!data} label="Bills" onRetry={onRetry} />
-    {loading ? <SkeletonRows count={2} /> : error && !data ? <Banner role="alert" tone="danger" compact action={retryAction}>{error}</Banner>
+    {loading ? <BillsRowsSkeleton /> : error && !data ? <Banner role="alert" tone="danger" compact action={retryAction}>{error}</Banner>
       : <>
         {currentDue.length || zakatNow ? <>
           <div className="row-list">{zakatNow && <ZakatBillRow zakat={zakatNow} onClick={openZakat} disabled={!enabled} />}{currentDue.slice(0, zakatNow ? 2 : 3).map(bill => <BillRow key={bill.id} bill={bill} needsFunding={needsFunding(bill)} category={categories.find(c => normalizedId(c.id) === normalizedId(bill.categoryId))} onClick={() => details(bill)} onPay={() => prepare("pay", bill)} onEdit={() => prepare("edit", bill)} disabled={!enabled} compact />)}</div>

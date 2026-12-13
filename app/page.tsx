@@ -1439,7 +1439,7 @@ export default function App() {
   const recovery = tab === "home" ? null : <LoadingRecovery key={tab} loading={screenIsLoading({ tab, core: loading, home: secondaryLoading, month: monthLoading, budget: budgetRefreshing, bills: billsLoading, history: historyLoading, refreshing: refreshState === "updating" || budgetRefreshing })} onRetry={retryLoading} />;
 
   // Not yet mounted: server and first client render must match — show a neutral shell
-  if (!mounted || loading) return <AppLoadingSkeleton recovery={recovery} />;
+  if (!mounted || loading) return <AppLoadingSkeleton recovery={recovery} scope={budgetScope} />;
 
   if (loadError) {
     return <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24, background: "var(--bg)" }}><section role="alert" style={{ maxWidth: 420, padding: 24, borderRadius: "var(--radius-card)", background: "var(--surface)", boxShadow: "var(--elevation-card)" }}><h1 style={{ fontSize: 20 }}>Could not load your finances</h1><p style={{ margin: "8px 0 16px", color: "var(--text2)" }}>Balances unchanged. Check your connection and retry.</p><Button variant="primary" size="regular" onClick={() => setLoadAttempt(value => value + 1)}>Retry</Button></section></main>;
@@ -1490,6 +1490,8 @@ export default function App() {
         setShowAddModal(true);
       }}
       onOpenManage={() => { setManageFromHome(false); setShowManageScreen(true); }}
+      manageOpen={showManageScreen}
+      onCloseManage={() => { setShowManageScreen(false); setDetailsAccount(null); setStartBalanceCheck(false); }}
       onRecordZakat={(draft) => {
         setEditingTransactionId(null);
         setTransactionType("Expense");
@@ -1533,6 +1535,7 @@ export default function App() {
           onClose={() => { setShowManageScreen(false); if (accountsWide) { setDetailsAccount(null); setStartBalanceCheck(false); } }}
           onOpenDetails={setDetailsAccount}
           wide={accountsWide}
+          lockBackground={!manageFromHome}
           selectedId={detailsAccount?.id ?? null}
           onDetailPane={setAccountsPane}
         />
