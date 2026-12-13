@@ -45,6 +45,7 @@ import { calculateContributionStatus, contributionDue } from "./components/contr
 import { ContributionDetails, ContributionEntry } from "./components/ContributionDetails";
 import { projectJointRebalance } from "../lib/rebalance-impact";
 import { contributionLedger, contributionLeft as contributionLeftFor, money as contributionMoney } from "../lib/contribution-agreements";
+import { AccountItem } from "./components/ui/AccountItem";
 import { fmt, scopeFromAccountLabel, withDisplayNames } from "./components/app-utils";
 import { refreshZakatAfterPayment } from "./components/zakat-status";
 import type { Account, AppTab, BudgetScope, Category, MonthlySummary, PendingItem, Transaction } from "./components/app-types";
@@ -223,6 +224,8 @@ export default function App() {
   const [detailsCategory, setDetailsCategory] = useState<Category | null>(null);
   const [showRebalance, setShowRebalance] = useState(false);
   const [showManageScreen, setShowManageScreen] = useState(false);
+  const [manageFromHome, setManageFromHome] = useState(false);
+  const [fundingAccountId, setFundingAccountId] = useState<string | null>(null);
   // Wide screens show Accounts as list and detail: the selected account renders into the panel's pane.
   const [accountsWide, setAccountsWide] = useState(false);
   const [accountsPane, setAccountsPane] = useState<HTMLElement | null>(null);
@@ -1296,6 +1299,14 @@ export default function App() {
       salma: contributionDue(contribStatus, "salma"),
     } : undefined,
   ), [accounts, contribStatus]);
+  const joinedCashAccounts = displayAccounts.filter(account => scopeFromAccountLabel(account.label) === "joint" && !isSavingsAccount(account));
+  const homeJoinedAccount = joinedCashAccounts.length === 1 ? joinedCashAccounts[0] : null;
+  const fundingInputsReady = currentSummaryReady && !monthLoading && !monthError && !budgetRefreshing && refreshState === "idle";
+  const fundChoices = fundingInputsReady && detailsAccount && joinedCashAccounts.some(account => account.id === detailsAccount.id) && homeMonth === calendarMonth
+    ? categories.filter(category => !category.archived && !category.snoozed && !isSavingsCategory(category)
+      && category.defaultAccount && accountKey(category.defaultAccount) === accountKey(detailsAccount.id)
+      && getCategoryScope(category, accounts) === "joint")
+    : [];
   const contributionRemainingByScope = useMemo((): Record<BudgetScope, number> => ({
     joint: 0,
     anas: contribStatus ? contributionDue(contribStatus, "anas") : 0,
@@ -1478,7 +1489,7 @@ export default function App() {
         setAddInForm(false);
         setShowAddModal(true);
       }}
-      onOpenManage={() => setShowManageScreen(true)}
+      onOpenManage={() => { setManageFromHome(false); setShowManageScreen(true); }}
       onRecordZakat={(draft) => {
         setEditingTransactionId(null);
         setTransactionType("Expense");
@@ -1517,7 +1528,7 @@ export default function App() {
       )}
       {showManageScreen && (
         <ManageScreen
-          accounts={displayAccounts}
+          accounts={manageFromHome ? joinedCashAccounts : displayAccounts}
           budgetScope={budgetScope}
           onClose={() => { setShowManageScreen(false); if (accountsWide) { setDetailsAccount(null); setStartBalanceCheck(false); } }}
           onOpenDetails={setDetailsAccount}
@@ -1565,6 +1576,13 @@ export default function App() {
       {visitedTabs.has("home") && (<KeptScreen active={tab === "home"}>
         <HomeScreen
           personalScope={mode === "wife" ? "salma" : "anas"}
+          accountCard={budgetScope === "joint" && joinedCashAccounts.length > 0 ? <AccountItem home
+            label={homeJoinedAccount ? homeJoinedAccount.label === "Joined" ? "Joined account" : homeJoinedAccount.label : "Joined accounts"}
+            type={homeJoinedAccount?.type} balance={homeJoinedAccount?.balance ?? null}
+            onOpen={() => {
+              if (homeJoinedAccount) { setStartBalanceCheck(false); setDetailsAccount(homeJoinedAccount); }
+              else { setManageFromHome(true); setShowManageScreen(true); }
+            }} /> : undefined}
           savedWink={savedWink}
           moneyMoved={moneyMoved}
           savedOverview={savedOverview}
@@ -1946,7 +1964,9 @@ export default function App() {
         defaultScope={budgetScope}
         availableTypes={availableCategoryTypes}
         defaultType={categoryManageDefaultType}
-        onClose={() => setCategoryManageMode(null)}
+        fundingAccountId={fundingAccountId}
+        fundingInputsReady={fundingInputsReady}
+        onClose={() => { setCategoryManageMode(null); setFundingAccountId(null); }}
         onSuccess={refreshBudgetData}
         zIndex={95}
       /></DeferredMount>
@@ -1973,6 +1993,11 @@ export default function App() {
         onClose={() => { setDetailsAccount(null); setStartBalanceCheck(false); }}
         onMove={(acct) => { setDetailsAccount(null); setTransferPreset(null); setTransferAccount(acct); }}
         onIncome={(acct) => { setDetailsAccount(null); setIncomeAccount(acct); }}
+        fundChoices={fundChoices}
+        onFundCategory={(acct, category) => {
+          setFundingAccountId(acct.id);
+          openFundCategory(category);
+        }}
         onReconcileSuccess={(msg) => { refreshAccountsData(msg); }}
         onTransactionsChanged={() => { fetchTransactions(); refreshBudgetData(); }}
         onEditActivity={(transaction, opener) => editActivityTransaction("account", transaction, opener)}

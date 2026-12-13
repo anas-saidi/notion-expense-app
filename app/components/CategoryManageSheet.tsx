@@ -30,6 +30,8 @@ type CategoryManageSheetProps = {
   month: string;
   accounts: Account[];
   defaultScope: BudgetScope;
+  fundingAccountId?: string | null;
+  fundingInputsReady?: boolean;
   availableTypes?: string[];
   defaultType?: string;
   onClose: () => void;
@@ -45,6 +47,8 @@ export function CategoryManageSheet({
   month,
   accounts,
   defaultScope,
+  fundingAccountId,
+  fundingInputsReady = true,
   availableTypes,
   defaultType,
   onClose,
@@ -87,10 +91,10 @@ export function CategoryManageSheet({
     setSpendingPattern(mode === "edit" ? category?.spendingPattern ?? "" : "");
     setCategoryType(mode === "edit" ? category?.type?.[0] ?? "" : defaultType ?? availableTypes?.[0] ?? "");
     // Editing never guesses an account: it rewrites the category's owners.
-    setAccountId(category?.defaultAccount ?? (mode === "edit" ? "" : accounts[0]?.id ?? ""));
+    setAccountId(mode === "fund" && fundingAccountId ? fundingAccountId : category?.defaultAccount ?? (mode === "edit" ? "" : accounts[0]?.id ?? ""));
     setAmount("");
     setUpdateContributions(true); setPendingAddition(false); additionDraft.current = null;
-    if (mode === "fund" && category) {
+    if (mode === "fund" && category && !fundingAccountId) {
       try {
         const saved = localStorage.getItem(`planAddition:${month}:${category.id}`);
         if (saved) {
@@ -115,7 +119,7 @@ export function CategoryManageSheet({
         }
       } catch { /* The current mounted draft is still retained if storage is unavailable. */ }
     }
-  }, [category?.id, open, mode, month]);
+  }, [category?.id, open, mode, month, fundingAccountId]);
 
   const isCreate = mode === "create";
   const isEdit = mode === "edit";
@@ -132,7 +136,7 @@ export function CategoryManageSheet({
   const holdingAccount = mode === "fund" && category?.defaultAccount
     ? accounts.find((account) => sameId(account.id, category.defaultAccount)) ?? null
     : null;
-  const canAddToPlan = mode === "fund" && !!category && getCategoryScope(category, accounts) === "joint" && !isSavingsCategory(category) && !!holdingAccount && !/saving/i.test(holdingAccount.label) && scopeFromAccountLabel(holdingAccount.label) === "joint" && agreement?.month === month;
+  const canAddToPlan = mode === "fund" && !fundingAccountId && !!category && getCategoryScope(category, accounts) === "joint" && !isSavingsCategory(category) && !!holdingAccount && !/saving/i.test(holdingAccount.label) && scopeFromAccountLabel(holdingAccount.label) === "joint" && agreement?.month === month;
   const addingToPlan = pendingAddition || (canAddToPlan && updateContributions);
   const addedContributions = addingToPlan && agreement && Number.isFinite(parsedAmount) && parsedAmount > 0 ? planAdditionAmounts(parsedAmount, agreement.shares) : null;
   const moveNeeded = !addingToPlan && !!holdingAccount && !!selectedAccount && holdingAccount.id !== selectedAccount.id;
@@ -140,6 +144,7 @@ export function CategoryManageSheet({
   const canSubmit =
     (!addingToPlan || Boolean(agreement)) &&
     accountId &&
+    (!fundingAccountId || (fundingInputsReady && selectedAssignable != null && parsedAmount <= selectedAssignable && !!holdingAccount && sameId(fundingAccountId, holdingAccount.id))) &&
     (isMetadata ? name.trim().length > 0 && (!isEdit || Boolean(category?.id)) : Boolean(category?.id)) &&
     (isMetadata || !category || !isSavingsCategory(category) || Boolean(holdingAccount)) &&
     (isEdit || ((isCreate && !amount) || (Number.isFinite(parsedAmount) && parsedAmount > 0)));
@@ -335,7 +340,7 @@ export function CategoryManageSheet({
         <section style={sectionStyle}>
           <label style={fieldStyle}>
             <span style={labelStyle}>{isMetadata ? "Default account" : addingToPlan ? "Budget account" : "Funding account"}</span>
-            <ChoicePicker disabled={pendingSavings || pendingAddition || addingToPlan}  aria-label={isMetadata ? "Default account" : addingToPlan ? "Budget account" : "Funding account"} value={addingToPlan ? holdingAccount?.id ?? accountId : accountId} onChange={(event) => setAccountId(event.target.value)}>
+            <ChoicePicker disabled={!!fundingAccountId || pendingSavings || pendingAddition || addingToPlan}  aria-label={isMetadata ? "Default account" : addingToPlan ? "Budget account" : "Funding account"} value={addingToPlan ? holdingAccount?.id ?? accountId : accountId} onChange={(event) => setAccountId(event.target.value)}>
               <option value="" disabled>Choose account</option>
               {accounts.map((account) => (
                 <option key={account.id} value={account.id}>{account.label}</option>
@@ -389,11 +394,14 @@ export function CategoryManageSheet({
           )}
           {!addingToPlan && !isEdit && selectedAssignable !== null && parsedAmount > Math.max(0, selectedAssignable) && (
             <Banner tone="warning" role="alert" compact>
-              This leaves {selectedAccount?.label} short by {fmt(Math.round(parsedAmount - Math.max(0, selectedAssignable)))}.
+              {fundingAccountId
+                ? `Only ${fmt(Math.max(0, selectedAssignable))} MAD is unassigned in this account.`
+                : `This leaves ${selectedAccount?.label} short by ${fmt(Math.round(parsedAmount - Math.max(0, selectedAssignable)))}.`}
             </Banner>
           )}
         </section>
 
+        {fundingAccountId && !fundingInputsReady && <Banner tone="neutral" role="status" compact>Waiting for verified balances. No money has moved.</Banner>}
         {pendingAddition && !save.saving && !error && <Banner tone="warning" compact>Plan addition unfinished. Retry to complete the same addition.</Banner>}
         {pendingSavings && !save.saving && !error && <Banner tone="warning" compact>Deposit unfinished. Retry to complete it.</Banner>}
         {error && <Banner role="alert" tone="danger" compact>{error}</Banner>}

@@ -20,6 +20,7 @@ import { DesktopMonthBudget, DesktopTopSpending } from "./DesktopHomeOverview";
 type HomeScreenProps = {
   contributions?: ReactNode;
   billsSection?: ReactNode;
+  accountCard?: ReactNode;
   balanceChecks?: ReactNode;
   /** Balance checks waiting for review; they lead the summary sentence. */
   balanceReviews?: { key: string; account: Account; counted: number }[];
@@ -79,6 +80,7 @@ export function HomeScreen({
   refreshStale,
   contributions,
   billsSection,
+  accountCard,
   balanceChecks,
   balanceReviews = [],
   onReviewBalance,
@@ -270,8 +272,7 @@ export function HomeScreen({
           stale={refreshStale}
         />
       </div>
-
-
+      {accountCard}
       </div>
       <div className="home-budget-context">
       <DesktopMonthBudget scope={budgetScope} categories={categories} summary={spendingSummary} month={homeMonth} loading={spendingLoading} error={spendingError} showPlanAction={!monthlyLoading && !monthlyError && !showPlanningPrompt && !showMonthEndAlert} onOpenPlan={onOpenPlan} onOpenReceipt={onOpenReceipt} />

@@ -9,10 +9,9 @@ import { assignableOf, scopeFromAccountLabel } from "./app-utils";
 import { Money } from "./Money";
 import { BottomSheet } from "./ui/BottomSheet";
 import { XIcon } from "./ui/icons";
-import { CategoryIcon } from "./ui/CategoryIcon";
 import { EmptyState } from "./ui/EmptyState";
 import "./screen-components.css";
-import { accountIconSource } from "../../lib/category-icons";
+import { AccountItem } from "./ui/AccountItem";
 
 type ManageScreenProps = {
   accounts: Account[];
@@ -80,28 +79,8 @@ export function ManageScreen({ accounts, budgetScope, onClose, onOpenDetails, wi
           // the figure on the right with its secondary line beneath.
           <div className="manage-account-list" style={listStyle}>
             {scopedAccounts.map((account) => (
-              <button
-                key={account.id}
-                type="button"
-                onClick={() => onOpenDetails(account)}
-                aria-label={`View ${account.label} details`}
-                aria-current={wide && account.id === selectedId ? "true" : undefined}
-                className="tx-row transaction-row manage-account-row manage-account-row-button"
-              >
-                <CategoryIcon icon={accountIconSource(account.type)} size={24} />
-                <span style={accountCopyStyle}>
-                  <span style={rowTitleStyle}>{account.label}</span>
-                  {account.type && <span style={rowMetaStyle}>{account.type}</span>}
-                </span>
-                <span style={amountStackStyle}>
-                  <span style={balanceStyle}><Money value={account.balance ?? 0} /></span>
-                  {Math.abs(assignableOf(account) ?? 0) >= 0.005 && (
-                    <span style={readyStyle((assignableOf(account) ?? 0) < 0)}>
-                      Unassigned <Money value={assignableOf(account) ?? 0} />
-                    </span>
-                  )}
-                </span>
-              </button>
+              <AccountItem key={account.id} label={account.label} type={account.type} balance={account.balance ?? 0}
+                unassigned={assignableOf(account)} current={wide && account.id === selectedId} onOpen={() => onOpenDetails(account)} />
             ))}
           </div>
         ) : (
@@ -142,10 +121,3 @@ const readyMetricStyle = (negative: boolean): CSSProperties => ({
 const accountsSectionStyle: CSSProperties = { display: "grid", gap: 12 };
 const listStyle: CSSProperties = { display: "grid" };
 
-// Mirrors ui/TransactionRow so account rows read like every other list in the app.
-const accountCopyStyle: CSSProperties = { flex: 1, minWidth: 0, display: "grid", gap: 4 };
-const rowTitleStyle: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13, lineHeight: 1.2, fontWeight: 500, color: "var(--text2)" };
-const rowMetaStyle: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 12, lineHeight: 1.2, color: "var(--muted)" };
-const amountStackStyle: CSSProperties = { display: "grid", justifyItems: "end", gap: 4, flexShrink: 0, whiteSpace: "nowrap" };
-const balanceStyle: CSSProperties = { fontSize: 15, lineHeight: 1, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: "var(--text2)" };
-const readyStyle = (negative: boolean): CSSProperties => ({ fontSize: 12, lineHeight: 1, color: negative ? "var(--danger)" : "var(--muted)" });

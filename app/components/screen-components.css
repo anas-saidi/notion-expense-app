@@ -90,3 +90,20 @@ button.over-budget-row { display: flex; align-items: center; gap: var(--space-3)
 
 /* Real sentence case avoids WebKit splitting a leading inline pseudo-letter from punctuation. */
 .summary.reflect-recap::first-letter { text-transform:none; }
+
+
+/* The account card is one tappable Item below the unchanged Joined plan. */
+button.manage-account-row-button.home-account-card {
+  padding: 10px 12px;
+  margin-block: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  min-height: 64px;
+}
+.home-account-card:active { background: var(--surface2); }
+.home-account-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+.home-account-card .account-item-title { white-space: normal !important; overflow-wrap: anywhere; }
+.home-account-card > svg { flex: none; color: var(--muted); }
+.home-account-card .account-item-amount { max-width: 46%; white-space: normal !important; }
+.home-account-card .account-item-amount > span { overflow-wrap: anywhere; }

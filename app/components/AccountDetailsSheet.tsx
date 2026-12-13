@@ -9,6 +9,7 @@ import { money, type BalanceCheckView } from "../../lib/balance-checks";
 import { Skeleton, SkeletonRegion } from "./ui/Skeleton";
 import { DatePicker, MonthPicker } from "./DatePicker";
 import { ChoicePicker } from "./ChoicePicker";
+import { SingleSelectMenu } from "./ui/SingleSelectMenu";
 
 import { useState, useMemo, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -54,6 +55,8 @@ type AccountDetailsSheetProps = {
   onClose: () => void;
   onMove: (account: Account) => void;
   onIncome: (account: Account) => void;
+  fundChoices?: Category[];
+  onFundCategory?: (account: Account, category: Category) => void;
   onReconcileSuccess: (message: string) => void;
   onTransactionsChanged?: () => void;
   onEditActivity?: (transaction: Transaction, opener: HTMLButtonElement) => void;
@@ -91,6 +94,8 @@ export function AccountDetailsSheet({
   onClose,
   onMove,
   onIncome,
+  fundChoices = [],
+  onFundCategory,
   onReconcileSuccess,
   onTransactionsChanged,
   onEditActivity,
@@ -773,7 +778,12 @@ export function AccountDetailsSheet({
             onClick={() => { setCheckVersion(balanceCheck?.version ?? null); setActualBalance(balanceCheck ? String(balanceCheck.estimatedActual) : savedCountForReview != null ? String(savedCountForReview) : ""); setCheckMessage(null); setShowReconcile(true); }}
           />
         </div>
-
+        {onFundCategory && fundChoices.length > 0 && <SingleSelectMenu label="Fund a category" placeholder="Fund a category" value={null}
+          items={fundChoices.map(category => ({ value: category.id, label: category.name }))}
+          onChange={id => {
+            const category = fundChoices.find(item => item.id === id);
+            if (category && !save.saving) { handleClose(); onFundCategory(account, category); }
+          }} />}
 
         </>)}
         </div>
