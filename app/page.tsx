@@ -1310,7 +1310,6 @@ export default function App() {
   const homeAccounts = homeAccountScope ? displayAccounts
     .filter(account => scopeFromAccountLabel(account.label) === homeAccountScope)
     .sort((a, b) => Number(isSavingsAccount(a)) - Number(isSavingsAccount(b))) : [];
-  const homeAccountName = homeAccountScope === "joint" ? "Joined" : "Hubby";
   const detailsScope = detailsAccount ? scopeFromAccountLabel(detailsAccount.label) : null;
   const fundingInputsReady = currentSummaryReady && !monthLoading && !monthError && !budgetRefreshing && refreshState === "idle";
   const fundChoices = fundingInputsReady && detailsAccount && homeMonth === calendarMonth
@@ -1595,9 +1594,11 @@ export default function App() {
           accountCard={homeAccounts.length > 0 ? <ul className="home-account-stack" role="list" aria-label="Accounts">
             {homeAccounts.map(account => <li key={account.id}>
               <AccountItem home
-                label={account.label === homeAccountName
-                  ? `${homeAccountName} ${homeAccounts.length > 1 && account.type ? account.type : "account"}`
-                  : account.label}
+                label={homeAccountScope === "anas"
+                  ? account.label.replace(/^Hubby(?:\s+|$)/i, "").trim() || account.type || "Account"
+                  : account.label === "Joined"
+                    ? `Joined ${homeAccounts.length > 1 && account.type ? account.type : "account"}`
+                    : account.label}
                 type={account.type} balance={account.balance}
                 onOpen={() => { setStartBalanceCheck(false); setDetailsAccount(account); }} />
             </li>)}
