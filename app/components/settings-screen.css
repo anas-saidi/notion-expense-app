@@ -37,3 +37,11 @@
 @media (min-width: 900px) {
   .settings-screen-inner { padding-top: 32px; }
 }
+
+/* Installed iPhone web apps can blur below the reported status-bar inset.
+   Keep the Back target beyond that edge without shifting Safari or desktop. */
+@media (display-mode: standalone) and (max-width: 899px) and (orientation: portrait) {
+  .settings-screen-inner {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 36px);
+  }
+}
