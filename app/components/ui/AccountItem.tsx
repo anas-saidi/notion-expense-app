@@ -13,7 +13,7 @@ export function AccountItem({ label, type, balance, unassigned, current, onOpen,
     aria-current={current ? "true" : undefined} aria-haspopup={home ? "dialog" : undefined}
     className={`tx-row transaction-row manage-account-row manage-account-row-button${home ? " home-account-card" : ""}`}>
     <CategoryIcon icon={accountIconSource(type)} size={home ? 48 : 24} />
-    <span style={accountCopyStyle}>
+    <span className="account-item-copy" style={accountCopyStyle}>
       <span className="account-item-title" style={rowTitleStyle}>{label}</span>
       {!home && type && <span style={rowMetaStyle}>{type}</span>}
     </span>

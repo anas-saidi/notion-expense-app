@@ -47,7 +47,7 @@ import { ContributionDetails, ContributionEntry } from "./components/Contributio
 import { projectJointRebalance } from "../lib/rebalance-impact";
 import { contributionLedger, contributionLeft as contributionLeftFor, money as contributionMoney } from "../lib/contribution-agreements";
 import { AccountItem } from "./components/ui/AccountItem";
-import { homeAccountLabel, homeAccountsFor, homeAccountScopeFor, homeAccountViewer } from "@/lib/home-accounts";
+import { canShowHomeAccountTiles, homeAccountLabel, homeAccountsFor, homeAccountScopeFor, homeAccountViewer } from "@/lib/home-accounts";
 import { fmt, scopeFromAccountLabel, withDisplayNames } from "./components/app-utils";
 import { refreshZakatAfterPayment } from "./components/zakat-status";
 import type { Account, AppTab, BudgetScope, Category, MonthlySummary, PendingItem, Transaction } from "./components/app-types";
@@ -1594,8 +1594,9 @@ export default function App() {
       {visitedTabs.has("home") && (<KeptScreen active={tab === "home"}>
         <HomeScreen
           personalScope={mode === "wife" ? "salma" : "anas"}
-          accountCard={homeAccountScope && homeAccounts.length > 0 ? <ul key={homeAccountScope} className="home-account-stack" role="list" aria-label="Accounts"
+          accountCard={homeAccountScope && homeAccounts.length > 0 ? <div className="home-account-layout"><ul key={homeAccountScope} className="home-account-stack" role="list" aria-label="Accounts"
             data-swipe={homeAccounts.length > 1 || undefined}
+            data-two-account-tiles={canShowHomeAccountTiles(homeAccounts) || undefined}
             onFocus={event => {
               if (homeAccounts.length < 2 || !event.target.matches(":focus-visible")) return;
               const rail = event.currentTarget;
@@ -1612,7 +1613,7 @@ export default function App() {
                 type={account.type} balance={account.balance}
                 onOpen={() => { setStartBalanceCheck(false); setDetailsAccount(account); }} />
             </li>)}
-          </ul> : undefined}
+          </ul></div> : undefined}
           savedWink={savedWink}
           moneyMoved={moneyMoved}
           savedOverview={savedOverview}

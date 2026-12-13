@@ -1,5 +1,5 @@
 import type { Account, BudgetScope } from "../app/components/app-types";
-import { isSavingsAccount, scopeFromAccountLabel } from "../app/components/app-utils";
+import { fmt, isSavingsAccount, scopeFromAccountLabel } from "../app/components/app-utils";
 
 /** Recognize the same household identities as session mode, but fail closed on ambiguity. */
 export function homeAccountViewer(user: { name?: string | null; email?: string | null } | null) {
@@ -32,4 +32,15 @@ export function homeAccountLabel(account: Account, scope: BudgetScope, multiple:
       ? `Joined ${account.type}` : "Joined account" : account.label;
   }
   return shortenPersonalAccountLabel(account.label, scope) || account.type || "Account";
+}
+
+/** Reserve enough width for the exact displayed amount and currency on a phone tile.
+ * The container query separately checks the actual width and root text size. */
+export function canShowHomeAccountTiles(accounts: readonly Pick<Account, "balance">[]) {
+  return accounts.length === 2 && accounts.every(({ balance }) => {
+    if (balance == null) return true; // The existing "Unavailable" state fits.
+    if (!Number.isFinite(balance)) return false;
+    const amount = fmt(balance);
+    return amount.split(",")[0].length <= 6 && amount.length <= 9;
+  });
 }

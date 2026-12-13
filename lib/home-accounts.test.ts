@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Account } from "../app/components/app-types";
-import { homeAccountLabel, homeAccountsFor, homeAccountScopeFor, homeAccountViewer } from "./home-accounts";
+import { canShowHomeAccountTiles, homeAccountLabel, homeAccountsFor, homeAccountScopeFor, homeAccountViewer } from "./home-accounts";
 
 const account = (id: string, label: string, type = "Checking"): Account =>
   ({ id, label, type, icon: "", balance: 100, readyToAssign: 0 });
@@ -31,6 +31,14 @@ describe("Home account access", () => {
       expect(homeAccountsFor(fixtures, homeAccountScopeFor("joint", viewer))).toEqual([joined]);
     }
     expect(homeAccountsFor([joined], "salma")).toEqual([]);
+  });
+  it("allows tiles for exactly two balances that can fit without dropping cents", () => {
+    expect(canShowHomeAccountTiles([{ balance: 2379.25 }, { balance: 73600.99 }])).toBe(true);
+    expect(canShowHomeAccountTiles([{ balance: null }, { balance: 719 }])).toBe(true);
+    expect(canShowHomeAccountTiles([{ balance: 1 }])).toBe(false);
+    expect(canShowHomeAccountTiles([{ balance: 1 }, { balance: 2 }, { balance: 3 }])).toBe(false);
+    expect(canShowHomeAccountTiles([{ balance: -1234567.99 }, { balance: 2 }])).toBe(false);
+    expect(canShowHomeAccountTiles([{ balance: NaN }, { balance: 2 }])).toBe(false);
   });
   it("displays compact labels without changing the ledger labels", () => {
     expect(homeAccountLabel(joined, "joint", false)).toBe("Joined account");
