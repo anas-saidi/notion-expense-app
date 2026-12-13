@@ -109,6 +109,7 @@ export function BillsSection({ data, loading, refreshing = false, pendingRead = 
     const available = categories.find(c => normalizedId(c.id) === normalizedId(bill.categoryId))?.available;
     return (bill.state === "Due" || bill.state === "Overdue") && bill.dueDate <= currentCutoff && available != null && available < (reservations[normalizedId(bill.categoryId)] ?? 0);
   };
+  const canBrowse = !saving && !savedPendingRefresh && !loading && !!data;
   const enabled = !saving && !savedPendingRefresh && !loading && !refreshing && !error;
   const categoryOf = (bill: BillOccurrence) => categories.find(c => normalizedId(c.id) === normalizedId(bill.categoryId));
   // Current month only, and only totals: the month picker names the month, and the calendar and list already show each bill and its date.
@@ -120,12 +121,13 @@ export function BillsSection({ data, loading, refreshing = false, pendingRead = 
 
   function move(next: View) { setShowMore(false); setView(next); setSaveError(""); setConfirm(null); setPicker(null); haptic("selection"); }
   function add() {
+    if (!enabled) return;
     setName(""); setAmount(""); setCategoryId(""); setAccountId(""); setDate(data?.today ?? ""); setRepeat("None"); setShowAccountField(false);
     setSelectedId(null); setSavedPendingRefresh(false); setOpen(true); move("add");
   }
   function details(bill: BillOccurrence) { setSelectedId(bill.id); setSavedPendingRefresh(false); setOpen(true); move("detail"); }
   function prepare(next: "pay" | "edit", bill = selected, part = false) {
-    if (!bill) return;
+    if (!bill || !enabled) return;
     setSelectedId(bill.id); setOpen(true); setSavedPendingRefresh(false);
     // Paying a part-paid bill starts from what's left; a part payment starts empty with the amount open.
     setName(bill.name); setAmount(part ? "" : String(next === "pay" ? Math.round(billRemaining(bill) * 100) / 100 : bill.amount)); setCategoryId(bill.categoryId); setAccountId(bill.accountId ?? "");
@@ -183,12 +185,12 @@ export function BillsSection({ data, loading, refreshing = false, pendingRead = 
   const formReady = expected > 0 && date && (view === "pay" ? !!selected && !!paymentAccount : !!name.trim() && !!category && !category.snoozed && !category.archived && categoryMatchesScope(category, scope, accounts));
 
   return <section className="bills-section" aria-label="Due bills">
-    <CardHeader className="bills-section-heading" title="Due bills" titleClassName="section-label" action={<CardHeaderAction disabled={!enabled} onClick={() => { setOpen(true); move("list"); }}>All bills</CardHeaderAction>} />
-    <InlineRefreshStatus pending={pendingRead && !!data} failed={!!error && !!data} hasFigures={!!data} label="Bills" onRetry={onRetry} />
+    <CardHeader className="bills-section-heading" title="Due bills" titleClassName="section-label" action={<CardHeaderAction disabled={!canBrowse} onClick={() => { setOpen(true); move("list"); }}>All bills</CardHeaderAction>} />
+    <InlineRefreshStatus pending={false} failed={!!error && !!data && !pendingRead} hasFigures={!!data} label="Bills" onRetry={onRetry} />
     {loading ? <BillsRowsSkeleton /> : error && !data ? <Banner role="alert" tone="danger" compact action={retryAction}>{error}</Banner>
       : <>
         {currentDue.length || zakatNow ? <>
-          <div className="row-list">{zakatNow && <ZakatBillRow zakat={zakatNow} onClick={openZakat} disabled={!enabled} />}{currentDue.slice(0, zakatNow ? 2 : 3).map(bill => <BillRow key={bill.id} bill={bill} needsFunding={needsFunding(bill)} category={categories.find(c => normalizedId(c.id) === normalizedId(bill.categoryId))} onClick={() => details(bill)} onPay={() => prepare("pay", bill)} onEdit={() => prepare("edit", bill)} disabled={!enabled} compact />)}</div>
+          <div className="row-list">{zakatNow && <ZakatBillRow zakat={zakatNow} onClick={openZakat} disabled={!enabled} />}{currentDue.slice(0, zakatNow ? 2 : 3).map(bill => <BillRow key={bill.id} bill={bill} needsFunding={needsFunding(bill)} category={categories.find(c => normalizedId(c.id) === normalizedId(bill.categoryId))} onClick={() => details(bill)} onPay={() => prepare("pay", bill)} onEdit={() => prepare("edit", bill)} disabled={!canBrowse} actionsDisabled={!enabled} compact />)}</div>
         </> : <EmptyState>No bills due.</EmptyState>}
       </>}
     <BottomSheet open={open} onClose={closeSheet} label={view === "list" ? "Bills" : view === "add" ? "Add bill" : view === "pay" ? "Record payment" : view === "edit" ? "Edit bill" : view === "link" ? "Count an expense" : selected?.name ?? "Bill"} size="standard" contentStyle={{ paddingTop: 0 }}>
@@ -198,14 +200,16 @@ export function BillsSection({ data, loading, refreshing = false, pendingRead = 
           <SheetCloseButton aria-label="Close bills" onClick={closeSheet} />
         </header>
         {saveError && <Banner role="alert" tone="danger" compact action={savedPendingRefresh ? <Button variant="quiet" size="compact" onClick={retrySaved}>Refresh balances</Button> : undefined}>{saveError}</Banner>}
-        {/* Only the list and detail wait on bills data; the forms render straight away. */}
-        {loading && (view === "list" || view === "detail") ? <SkeletonRows /> : error ? <Banner role="alert" tone="danger" compact action={retryAction}>{error}</Banner> : <>
+        {data && error && !pendingRead && <Banner role="alert" tone="danger" compact action={retryAction}>{error}</Banner>}
+        {data && refreshing && !saving && !error && view !== "list" && <p className="bills-muted" role="status">Bill changes will be available after the update.</p>}
+        {/* Keep cached bill details readable, but don't allow changes until balances are current. */}
+        {loading && (view === "list" || view === "detail") ? <SkeletonRows /> : error && !data ? <Banner role="alert" tone="danger" compact action={retryAction}>{error}</Banner> : <>
         {view === "list" && (() => {
           const list = <>{day ? <div className="bills-day-heading"><span>{new Date(`${day}T12:00:00`).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })}</span><Button variant="quiet" size="compact" onClick={() => setDay(null)}>Clear day</Button></div>
             : <div className="bills-filters" role="group" aria-label="Bill state">{(["Due", ...(filter === "Overdue" ? ["Overdue" as const] : []), "Paid", "Skipped"] as const).map(value => <ScreenChip key={value} selected={filter === value} minHeight={44} onClick={() => { setFilter(value); haptic("selection"); }}>{value}</ScreenChip>)}</div>}
-          {shown.length || zakatShown ? <div className="row-list">{zakatShown && <ZakatBillRow zakat={zakatShown} onClick={() => { setOpen(false); openZakat(); }} disabled={!enabled} />}{shown.map(bill => <BillRow key={bill.id} bill={bill} category={categoryOf(bill)} onClick={() => details(bill)} onPay={() => prepare("pay", bill)} onEdit={() => prepare("edit", bill)} disabled={!enabled} needsFunding={activeMonth === currentMonth && needsFunding(bill)} paidMonth={!day && filter === "Paid" ? activeMonth : undefined} hideDate={!!day} />)}</div> : <EmptyState announce>{day ? `No bills on ${new Date(`${day}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "long" })}.` : `No ${filter.toLowerCase()} bills in ${activeMonth ? new Date(`${activeMonth}-01T12:00:00`).toLocaleDateString("en", { month: "long", year: "numeric" }) : "this month"}.`}</EmptyState>}</>;
+          {shown.length || zakatShown ? <div className="row-list">{zakatShown && <ZakatBillRow zakat={zakatShown} onClick={() => { setOpen(false); openZakat(); }} disabled={!enabled} />}{shown.map(bill => <BillRow key={bill.id} bill={bill} category={categoryOf(bill)} onClick={() => details(bill)} onPay={() => prepare("pay", bill)} onEdit={() => prepare("edit", bill)} disabled={!canBrowse} actionsDisabled={!enabled} needsFunding={activeMonth === currentMonth && needsFunding(bill)} paidMonth={!day && filter === "Paid" ? activeMonth : undefined} hideDate={!!day} />)}</div> : <EmptyState announce>{day ? `No bills on ${new Date(`${day}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "long" })}.` : `No ${filter.toLowerCase()} bills in ${activeMonth ? new Date(`${activeMonth}-01T12:00:00`).toLocaleDateString("en", { month: "long", year: "numeric" }) : "this month"}.`}</EmptyState>}</>;
           return <>
-          <div className="bills-list-controls"><MonthPicker variant="text" value={activeMonth} onChange={e => { setMonth(e.target.value); setDay(null); }} aria-label="Bill month" /><Button variant="quiet" size="compact" icon={<PlusIcon />} onClick={add}>Add bill</Button></div>
+          <div className="bills-list-controls"><MonthPicker variant="text" value={activeMonth} onChange={e => { setMonth(e.target.value); setDay(null); }} aria-label="Bill month" /><Button variant="quiet" size="compact" icon={<PlusIcon />} disabled={!enabled} onClick={add}>Add bill</Button></div>
           {billsSummary.length > 0 && <Summary>{joinClauses(billsSummary)}.</Summary>}
           <Tabs.Root className="bills-views" value={showCalendar ? "calendar" : "list"} onValueChange={value => { setShowCalendar(value === "calendar"); setDay(null); haptic("selection"); }}>
             <Tabs.List className="bills-view-tabs" aria-label="Bills view" activateOnFocus>
@@ -297,7 +301,7 @@ export function BillsSection({ data, loading, refreshing = false, pendingRead = 
   </section>;
 }
 /** `hideDate`: the day heading above already names the date. */
-function BillRow({ bill, category, onClick, onPay, onEdit, disabled, paidMonth, needsFunding = false, compact = false, hideDate = false }: { bill: BillOccurrence; category?: Category; onClick: () => void; onPay: () => void; onEdit: () => void; disabled: boolean; paidMonth?: string; needsFunding?: boolean; compact?: boolean; hideDate?: boolean }) {
+function BillRow({ bill, category, onClick, onPay, onEdit, disabled, actionsDisabled, paidMonth, needsFunding = false, compact = false, hideDate = false }: { bill: BillOccurrence; category?: Category; onClick: () => void; onPay: () => void; onEdit: () => void; disabled: boolean; actionsDisabled: boolean; paidMonth?: string; needsFunding?: boolean; compact?: boolean; hideDate?: boolean }) {
   // A part-paid bill is still due: its row keeps the due date and shows what's left.
   const payment = bill.state === "Due" || bill.state === "Overdue" ? undefined : bill.payments.find(p => !paidMonth || p.date.slice(0, 7) === paidMonth);
   const dateValue = payment?.date || bill.dueDate;
@@ -315,7 +319,7 @@ function BillRow({ bill, category, onClick, onPay, onEdit, disabled, paidMonth, 
     <span className="bill-date-amount"><Money value={partPaid ? billRemaining(bill) : payment?.amount ?? bill.amount} /></span>
   </button>;
   if (bill.state !== "Due" && bill.state !== "Overdue") return row;
-  return <SwipeToDelete flat surface={compact ? "var(--bill-row-surface, var(--bg))" : "var(--surface)"} disabled={disabled} actions={[{ label: "Pay due", icon: <ReceiptIcon size={20} />, onSelect: onPay }, { label: "Edit", icon: <EditIcon size={20} />, onSelect: onEdit }]}>{row}</SwipeToDelete>;
+  return <SwipeToDelete flat surface={compact ? "var(--bill-row-surface, var(--bg))" : "var(--surface)"} disabled={disabled || actionsDisabled} actions={[{ label: "Pay due", icon: <ReceiptIcon size={20} />, onSelect: onPay }, { label: "Edit", icon: <EditIcon size={20} />, onSelect: onEdit }]}>{row}</SwipeToDelete>;
 }
 
 /** Zakat in a Bills list: looks like a bill row, opens the zakat screen, where the payment is recorded. */

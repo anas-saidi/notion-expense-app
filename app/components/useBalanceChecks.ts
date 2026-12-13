@@ -19,6 +19,7 @@ export function useBalanceChecks() {
   const refresh = useCallback(async () => {
     if (pausedRef.current) return;
     const request = ++sequence.current;
+    setLoading(true);
     try {
       const response = await fetch("/api/balance-checks", { cache: "no-cache", signal: AbortSignal.timeout(30000) });
       const data = await response.json();
@@ -26,7 +27,7 @@ export function useBalanceChecks() {
       if (!response.ok) throw new Error(data.error ?? "Could not load balance checks.");
       if (request === sequence.current) { setChecks(data.checks); setReviewCounts(data.reviewCounts ?? []); setError(null); }
     } catch (error) {
-      if (request === sequence.current) { setError(error instanceof DOMException || error instanceof TypeError ? "Balance checks are slow to load right now." : error instanceof Error ? error.message : "Balance checks unavailable."); setPaused(pausedRef.current); }
+      if (request === sequence.current) { setError(error instanceof DOMException || error instanceof TypeError ? "Could not load balance checks." : error instanceof Error ? error.message : "Balance checks unavailable."); setPaused(pausedRef.current); }
     } finally { if (request === sequence.current) setLoading(false); }
   }, []);
   const applySavedCheck = useCallback((accountId: string, check: BalanceCheckView | null) => {

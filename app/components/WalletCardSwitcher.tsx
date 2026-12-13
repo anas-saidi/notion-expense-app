@@ -56,7 +56,6 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
     ? Math.round(contributionDue(contribStatus, "anas") + contributionDue(contribStatus, "salma")) : null;
   const liveOverview = jointReady && contribStatus ? couplePlanOverview(contribStatus, true) : null;
   const preview = isJoint && !liveOverview && (monthlyLoading || monthlyError || stale) ? savedOverview : null;
-  const updatingSavedJoint = isJoint && !!preview && (monthlyLoading || refreshPending) && !stale && online;
   const overview = liveOverview ?? preview;
   const jointPending = isJoint && monthlyLoading && !monthlyError && !overview;
   const heroValue = isJoint ? totalDue : available != null ? Math.round(available) : null;
@@ -79,7 +78,7 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
       summary={summary}
       supporting={!isJoint && !spendingLoading && !spendingError && remaining != null ? <span>{remaining}% of monthly budget remaining{overspentProp > 0 ? ` · ${fmt(Math.round(overspentProp))} MAD overspent` : ""}</span> : undefined}
       actions={<>
-        <InlineRefreshStatus pending={isJoint ? updatingSavedJoint : refreshPending} failed={!!stale} hasFigures={heroValue != null || !!overview} conciseSavedFigures={isJoint} label="Home overview" onRetry={stale?.onRetry} />
+        <InlineRefreshStatus pending={online && refreshPending && !stale} failed={!!stale} hasFigures={heroValue != null || !!overview} conciseSavedFigures={isJoint} label="Home overview" onRetry={stale?.onRetry} />
         {!online && !stale && <p className="home-finance-status" role="status">Offline, showing the last figures.</p>}
 
         {balanceDetail && <div className="wallet-balance-detail">{balanceDetail}</div>}{feedback}

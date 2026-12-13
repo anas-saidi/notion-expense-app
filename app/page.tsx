@@ -1589,7 +1589,8 @@ export default function App() {
           savedWink={savedWink}
           moneyMoved={moneyMoved}
           savedOverview={savedOverview}
-          refreshPending={monthLoading}
+          refreshPending={(monthLoading && (budgetScope !== "joint" || !!savedOverview || !!billsData))
+            || (!!billsData && (billsLoading || refreshState === "updating" || balanceChecks.loading))}
           refreshStale={refreshState === "stale" || monthError ? { onRetry: retryLoading } : null}
           contributions={!monthLoading && !monthError && (monthlySummary.contributionError ? <p role="note" style={{ color: "var(--muted)", fontSize: 13 }}>Confirmed contributions unavailable</p> : null)}
           savingsGap={savingsGap ?? undefined}

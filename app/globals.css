@@ -1155,7 +1155,7 @@ html[data-theme="dark"] .app-nav-btn[aria-selected="true"] {
   border-bottom: 0 !important;
 }
 
-.transaction-row {
+.transaction-row:not(:where(.home-account-card)) {
   border-bottom: 0 !important;
 }
 
