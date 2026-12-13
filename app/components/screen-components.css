@@ -168,11 +168,6 @@ button.home-account-card:active { background: var(--surface2); }
 .home-account-stack[data-swipe] .home-account-card > .category-art {
   grid-area: 1 / 2 / span 2; justify-self: end;
 }
-.home-account-stack[data-swipe] .home-account-card > svg {
-  position: absolute;
-  inset-block-start: 12px;
-  inset-inline-end: 10px;
-}
 .home-account-stack[data-swipe] .home-account-card .account-item-amount {
   grid-area: 2 / 1;
   max-width: 100%;

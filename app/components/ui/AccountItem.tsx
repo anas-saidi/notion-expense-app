@@ -26,7 +26,7 @@ export function AccountItem({ label, type, balance, unassigned, current, onOpen,
         <span style={readyStyle(unassigned < 0)}>Unassigned <Money value={unassigned} /></span>
       )}
     </span>
-    {home && <ChevronRightIcon size={16} aria-hidden="true" />}
+    {home && !featured && <ChevronRightIcon size={16} aria-hidden="true" />}
   </button>;
 }
 
