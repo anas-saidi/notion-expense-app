@@ -1591,7 +1591,17 @@ export default function App() {
       {visitedTabs.has("home") && (<KeptScreen active={tab === "home"}>
         <HomeScreen
           personalScope={mode === "wife" ? "salma" : "anas"}
-          accountCard={homeAccounts.length > 0 ? <ul className="home-account-stack" role="list" aria-label="Accounts">
+          accountCard={homeAccounts.length > 0 ? <ul key={homeAccountScope} className="home-account-stack" role="list" aria-label="Accounts"
+            data-swipe={homeAccounts.length > 1 || undefined}
+            onFocus={event => {
+              if (homeAccounts.length < 2 || !event.target.matches(":focus-visible")) return;
+              const rail = event.currentTarget;
+              const card = event.target.getBoundingClientRect();
+              const viewport = rail.getBoundingClientRect();
+              const shift = card.left < viewport.left ? card.left - viewport.left
+                : card.right > viewport.right ? card.right - viewport.right : 0;
+              if (shift) rail.scrollTo({ left: rail.scrollLeft + shift, behavior: "auto" });
+            }}>
             {homeAccounts.map(account => <li key={account.id}>
               <AccountItem home
                 label={homeAccountScope === "anas"

@@ -32,3 +32,7 @@ The permanent hierarchy is **account identity → choose view → act or inspect
 
 ## Follow-up: Rebalance context
 - Reuse the existing wallet-scope art as a static, named avatar, never a new control. The number being edited stays the hero. Unassigned is live supporting context (12px label, 20px tabular amount); it remains noticeably smaller than the amount being edited. An actual over-assignment still has danger text and a distinct label.
+
+## Home → Account carousel
+- The merchant-row reference uses a **peeking carousel**: one wide card is readable, with the edge of another as a swipe cue. See [Mobbin Carousel](https://mobbin.com/glossary/carousel), [shadcn Carousel sizing](https://ui.shadcn.com/docs/components/base/carousel#size), and [Aceternity Apple Cards Carousel](https://ui.aceternity.com/components/apple-cards-carousel).
+- Keep our matte account buttons and typography. One account fills the row. Multiple accounts use native swipe and scroll snapping on phone; wider screens fit two cards side by side. Tab focus reveals clipped cards and each card still opens its own account. No autoplay or new dependency.

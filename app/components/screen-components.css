@@ -123,3 +123,43 @@ button.home-account-card:active { background: var(--surface2); }
 }
 .home-account-value > span { flex-wrap: wrap; justify-content: end; row-gap: 3px !important; }
 .home-account-unavailable { color: var(--text2); font-size: .75rem; }
+
+/* Let the edge of the next account invite a swipe; keep a single account full width. */
+.home-account-stack[data-swipe] {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+.home-account-stack[data-swipe] > li {
+  min-width: 0;
+  flex: 0 0 calc(100% - 52px);
+  scroll-snap-align: start;
+}
+.home-account-stack[data-swipe] > li:last-child { scroll-snap-align: end; }
+.home-account-stack[data-swipe] .home-account-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 3px;
+  align-content: center;
+}
+.home-account-stack[data-swipe] .home-account-card > .category-art,
+.home-account-stack[data-swipe] .home-account-card > svg { grid-row: 1 / span 2; }
+.home-account-stack[data-swipe] .home-account-card > svg { grid-column: 3; }
+.home-account-stack[data-swipe] .home-account-card .account-item-amount {
+  grid-area: 2 / 2;
+  max-width: 100%;
+  justify-items: start !important;
+}
+.home-account-stack[data-swipe] .home-account-value { text-align: start; }
+.home-account-stack[data-swipe] .home-account-value > span { justify-content: start; }
+@media (pointer: coarse) {
+  .home-account-stack[data-swipe] { scrollbar-width: none; }
+  .home-account-stack[data-swipe]::-webkit-scrollbar { display: none; }
+}
+@media (min-width: 680px) {
+  .home-account-stack[data-swipe] > li { flex-basis: calc(50% - var(--space-2) / 2); }
+}
