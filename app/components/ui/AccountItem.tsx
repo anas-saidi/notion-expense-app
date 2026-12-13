@@ -1,12 +1,11 @@
 import type { CSSProperties } from "react";
 import { CategoryIcon } from "./CategoryIcon";
-import { ChevronRightIcon } from "./icons";
 import { Money } from "../Money";
 import { accountIconSource } from "@/lib/category-icons";
 
-export function AccountItem({ label, type, balance, unassigned, current, onOpen, home = false, featured = false }: {
+export function AccountItem({ label, type, balance, unassigned, current, onOpen, home = false }: {
   label: string; type?: string | null; balance: number | null; unassigned?: number | null;
-  current?: boolean; onOpen: () => void; home?: boolean; featured?: boolean;
+  current?: boolean; onOpen: () => void; home?: boolean;
 }) {
   return <button type="button" onClick={event => { event.currentTarget.focus(); onOpen(); }}
     aria-label={home ? undefined : `View ${label} details`}
@@ -25,7 +24,6 @@ export function AccountItem({ label, type, balance, unassigned, current, onOpen,
         <span style={readyStyle(unassigned < 0)}>Unassigned <Money value={unassigned} /></span>
       )}
     </span>
-    {home && !featured && <ChevronRightIcon size={16} aria-hidden="true" />}
   </button>;
 }
 

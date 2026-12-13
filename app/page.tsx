@@ -1304,8 +1304,8 @@ export default function App() {
       salma: contributionDue(contribStatus, "salma"),
     } : undefined,
   ), [accounts, contribStatus]);
-  // Only a recognized signed-in owner gets their personal shortcut. A saved
-  // mode or a tap on the other mascot is not permission to show private cards.
+  // Use the same loaded account catalog as Settings → Accounts. Only a
+  // recognized household sign-in can get a personal Home shortcut.
   const ownHubby = (sessionPartner ?? (mode === "husband" ? "anas" : "salma")) === "anas";
   const homeAccountScope = homeAccountScopeFor(budgetScope, homeAccountViewer(sessionUser));
   const cashAccountsIn = (scope: "joint" | "anas") => displayAccounts.filter(account => scopeFromAccountLabel(account.label) === scope && !isSavingsAccount(account));
@@ -1608,7 +1608,7 @@ export default function App() {
               if (shift) rail.scrollTo({ left: rail.scrollLeft + shift, behavior: "auto" });
             }}>
             {homeAccounts.map(account => <li key={account.id}>
-              <AccountItem home featured={homeAccounts.length > 1}
+              <AccountItem home
                 label={homeAccountLabel(account, homeAccountScope, homeAccounts.length > 1)}
                 type={account.type} balance={account.balance}
                 onOpen={() => { setStartBalanceCheck(false); setDetailsAccount(account); }} />

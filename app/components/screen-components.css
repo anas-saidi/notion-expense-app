@@ -122,15 +122,6 @@ button.manage-account-row-button.home-account-card {
 button.home-account-card:active { background: var(--surface2); }
 .home-account-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
 .home-account-card > .category-art { grid-area: 1 / 2 / span 2; justify-self: end; align-self: center; }
-.home-account-card > svg {
-  grid-area: 1 / 2 / span 2;
-  justify-self: end;
-  align-self: center;
-  transform: translateX(9px);
-  color: var(--muted);
-}
-button.manage-account-row-button.home-account-card:has(> svg) { grid-template-columns: minmax(0, 1fr) 66px; }
-.home-account-card:has(> svg) > .category-art { margin-inline-end: 18px; }
 .home-account-card .account-item-title {
   white-space: normal !important;
   overflow-wrap: anywhere;
@@ -212,7 +203,32 @@ button.manage-account-row-button.home-account-card:has(> svg) { grid-template-co
 
 /* An inline-size query also respects tighter dashboard columns and larger root text.
    The same list/button DOM and its native swipe fallback stay mounted. */
-.home-account-layout { container: finance-home-wallet / inline-size; min-width: 0; }
+.home-account-layout {
+  container: finance-home-wallet / inline-size;
+  min-width: 0;
+  --apple-account-fill: var(--surface2);
+  --apple-account-fill: color-mix(in srgb, var(--text2) 5%, var(--surface));
+  --apple-account-pressed: var(--surface2);
+  --apple-account-pressed: color-mix(in srgb, var(--text2) 11%, var(--surface));
+  --apple-account-shadow: 0 1px 2px rgb(0 0 0 / .045), 0 3px 9px rgb(0 0 0 / .035);
+}
+/* One account keeps the compact full-width row; use the tiles' finish, not the swipe rim. */
+.home-account-stack:not([data-swipe]) button.home-account-card {
+  background: var(--apple-account-fill);
+  border: 1px solid transparent;
+  border-radius: 22px;
+  box-shadow: var(--apple-account-shadow);
+}
+.home-account-stack:not([data-swipe]) button.home-account-card:active { background: var(--apple-account-pressed); }
+.home-account-stack:not([data-swipe]) .account-item-title { color: var(--text) !important; font-weight: 500 !important; }
+.home-account-stack:not([data-swipe]) .home-account-value { color: var(--text); }
+@media (forced-colors: active), (prefers-reduced-transparency: reduce) {
+  .home-account-stack:not([data-swipe]) button.home-account-card {
+    background: var(--surface);
+    border-color: var(--border);
+    box-shadow: none;
+  }
+}
 @container finance-home-wallet (min-width: 20rem) {
   .home-account-stack[data-two-account-tiles] {
     --account-card-height: max(110px, 6.875rem);
@@ -224,8 +240,6 @@ button.manage-account-row-button.home-account-card:has(> svg) { grid-template-co
     scroll-snap-type: none;
   }
   .home-account-stack[data-two-account-tiles] button.home-account-card {
-    --tile-fill: var(--surface2);
-    --tile-fill: color-mix(in srgb, var(--text2) 5%, var(--surface));
     display: grid;
     grid-template-columns: 34px minmax(0, 1fr);
     grid-template-rows: minmax(34px, auto) auto;
@@ -233,14 +247,13 @@ button.manage-account-row-button.home-account-card:has(> svg) { grid-template-co
     row-gap: 12px;
     align-content: space-between;
     padding: 12px 11px;
-    background: var(--tile-fill);
+    background: var(--apple-account-fill);
     border: 1px solid transparent;
     border-radius: 22px;
-    box-shadow: 0 1px 2px rgb(0 0 0 / .045), 0 3px 9px rgb(0 0 0 / .035);
+    box-shadow: var(--apple-account-shadow);
   }
   .home-account-stack[data-two-account-tiles] button.home-account-card:active {
-    background: var(--surface2);
-    background: color-mix(in srgb, var(--text2) 11%, var(--surface));
+    background: var(--apple-account-pressed);
   }
   .home-account-stack[data-two-account-tiles] .home-account-card > .category-art {
     grid-area: 1 / 1;

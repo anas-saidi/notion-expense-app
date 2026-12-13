@@ -11,9 +11,10 @@ const salma = account("salma", "Wife Checking");
 const fixtures = [saved, joined, salma, anas, account("unknown", "Unowned")];
 
 describe("Home account access", () => {
-  it("only shows personal cards for the signed-in owner", () => {
+  it("shows own cards and allows the requested Anas-to-Wife shortcut", () => {
     expect(homeAccountScopeFor("anas", "salma")).toBeNull();
-    expect(homeAccountScopeFor("salma", "anas")).toBeNull();
+    expect(homeAccountScopeFor("salma", "anas")).toBe("salma");
+    expect(homeAccountsFor(fixtures, homeAccountScopeFor("salma", "anas"))).toEqual([salma]);
     expect(homeAccountScopeFor("anas", null)).toBeNull();
     expect(homeAccountScopeFor("salma", null)).toBeNull();
     expect(homeAccountsFor(fixtures, homeAccountScopeFor("anas", "anas"))).toEqual([anas, saved]);

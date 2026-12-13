@@ -11,7 +11,10 @@ export function homeAccountViewer(user: { name?: string | null; email?: string |
 }
 
 export function homeAccountScopeFor(view: BudgetScope, signedIn: Exclude<BudgetScope, "joint"> | null): BudgetScope | null {
-  return view === "joint" || view === signedIn ? view : null;
+  if (view === "joint" || view === signedIn) return view;
+  // Anas requested a Home shortcut to the Wife account already available to
+  // him in Accounts. This is one-way presentation, not an access-control rule.
+  return view === "salma" && signedIn === "anas" ? view : null;
 }
 
 export function homeAccountsFor(accounts: Account[], scope: BudgetScope | null): Account[] {
