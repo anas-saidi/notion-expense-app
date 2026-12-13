@@ -50,6 +50,13 @@ async function handleGET(req: NextRequest) {
   const pageSize = Math.min(parseInt(searchParams.get("page_size") ?? "10", 10) || 10, 100);
   const start = searchParams.get("start");
   const end   = searchParams.get("end");
+  const account = searchParams.get("account");
+  if (account !== null && (!start || !end || !/^(?:[\da-f]{32}|[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})$/i.test(account))) {
+    return NextResponse.json({ error: "An account ID and date range are required" }, { status: 400 });
+  }
+  const accountFilter = account ? [{ or: ["Account", PROP_ACCOUNT_IN, PROP_ACCOUNT_OUT].map(property => ({
+    property, relation: { contains: account },
+  })) }] : [];
 
   const dateFilter = start && end ? {
     and: [
@@ -70,7 +77,7 @@ async function handleGET(req: NextRequest) {
         method: "POST",
         _mirrorAllRows: paginate,
         body: {
-          filter: { and: [{ property: "Type", select: { does_not_equal: "Due" } }, ...(dateFilter?.and ?? [])] },
+          filter: { and: [{ property: "Type", select: { does_not_equal: "Due" } }, ...(dateFilter?.and ?? []), ...accountFilter] },
           sorts: [{ property: "Date", direction: "descending" }],
           page_size: paginate ? 100 : pageSize,
           ...(cursor ? { start_cursor: cursor } : {}),

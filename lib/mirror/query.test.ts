@@ -28,3 +28,25 @@ it("falls back for unknown operators, missing properties and live cursors", () =
   expect(() => queryMirrorPages([page(1)], { start_cursor: "notion-cursor" })).toThrow(UnsupportedMirrorQuery);
   expect(() => queryMirrorPages([page(1)], { filter: { property: "Type", select: { unknown: "Expense" } } })).toThrow(UnsupportedMirrorQuery);
 });
+
+it("selects an account ledger including either direction of transfers, but excludes bills and other accounts", () => {
+  function entry(id: number, type: string, account?: string, incoming?: string, outgoing?: string) {
+    return { ...page(id, type), properties: { ...page(id, type).properties,
+      "Account": { relation: account ? [{ id: account }] : [] },
+      "🏦 account ( in )": { relation: incoming ? [{ id: incoming }] : [] },
+      "🏦 account ( out )": { relation: outgoing ? [{ id: outgoing }] : [] },
+    } };
+  }
+  const filter = { and: [
+    { property: "Type", select: { does_not_equal: "Due" } },
+    { property: "Date", date: { on_or_after: "2026-10-01" } },
+    { property: "Date", date: { on_or_before: "2026-10-19" } },
+    { or: ["Account", "🏦 account ( in )", "🏦 account ( out )"].map(property => ({ property, relation: { contains: "a-b-a" } })) },
+  ] };
+  const result = queryMirrorPages([
+    entry(1, "Expense", "aba"), entry(2, "Income", "aba"),
+    entry(3, "Transfer", undefined, "aba", "other"), entry(4, "Transfer", undefined, "other", "aba"),
+    entry(5, "Expense", "other"), entry(6, "Due", "aba"), entry(25, "Expense", "aba"),
+  ], { filter });
+  expect(result.results.map(p => p.id)).toEqual(["1", "2", "3", "4"]);
+});

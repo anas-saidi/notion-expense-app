@@ -41,3 +41,10 @@
   .account-history-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 8px; }
   .account-history-totals div:last-child { grid-column: 1 / -1; }
 }
+.account-history-chart figcaption span { margin-inline-start: 4px; font-weight: 400; color: var(--muted); }
+.account-history-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; padding: 0; list-style: none; color: var(--text2); font-size: .75rem; }
+.account-history-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.account-history-legend li span { width: 8px; height: 8px; border-radius: 2px; }
+.account-history-income-key { background: var(--success); }
+.account-history-spending-key { background: var(--text2); }
+.account-history-note { margin: 0; color: var(--text2); font-size: .75rem; }

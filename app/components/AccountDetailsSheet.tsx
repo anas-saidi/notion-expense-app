@@ -15,6 +15,7 @@ import { useState, useMemo, useEffect, useRef, type CSSProperties, type ReactNod
 import { motion, useReducedMotion } from "motion/react";
 import { createPortal } from "react-dom";
 import { Tabs } from "@base-ui/react/tabs";
+import type { AccountHistorySnapshot } from "@/lib/account-history";
 import { AccountHistory } from "./AccountHistory";
 import { BottomSheet } from "./ui/BottomSheet";
 import { CategoryIcon } from "./ui/CategoryIcon";
@@ -51,6 +52,8 @@ type AccountDetailsSheetProps = {
   onBalanceCheckSaved?: (accountId: string, check: BalanceCheckView | null) => void;
   account: Account | null;
   transactions: Transaction[];
+  historySnapshot?: AccountHistorySnapshot | null;
+  historyRefreshing?: boolean;
   categories: Category[];
   homeMonth: string;
   onClose: () => void;
@@ -88,6 +91,8 @@ export function AccountDetailsSheet({
   onBalanceCheckSaved,
   account,
   transactions,
+  historySnapshot,
+  historyRefreshing = false,
   categories,
   homeMonth,
   onClose,
@@ -584,8 +589,10 @@ export function AccountDetailsSheet({
         </div>
         </Tabs.Panel>
 
-        <Tabs.Panel value="history" className="account-history-panel">
-          {view === "history" && <AccountHistory account={account} month={historyMonth} onMonthChange={setHistoryMonth} categories={categories} />}
+        <Tabs.Panel value="history" className="account-history-panel" keepMounted>
+          {open && <AccountHistory key={account.id} account={account} active={view === "history"}
+            month={historyMonth} onMonthChange={setHistoryMonth} categories={categories} snapshot={historySnapshot}
+            refreshing={historyRefreshing} />}
         </Tabs.Panel>
       </Tabs.Root>
   );

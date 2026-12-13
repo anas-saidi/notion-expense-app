@@ -94,7 +94,12 @@ export function fetchApiJson<T>(url: string, retries = 2): Promise<T> {
 }
 
 /** A successful mutation must not join a read that started before the write. */
-export function invalidateFinancialReads() { inFlight.clear(); }
+let financialReadRevision = 0;
+export function getFinancialReadRevision() { return financialReadRevision; }
+export function invalidateFinancialReads() {
+  financialReadRevision++;
+  inFlight.clear();
+}
 
 export type MonthlyData = { summary: MonthlySummary; transactions: Transaction[]; funds: PlanningFund[]; jointDebtTransactions?: Transaction[] };
 export function monthlyDataUrl(startMonth: string, endMonth = startMonth, includeJointDebt = false) {

@@ -4,6 +4,7 @@ import { runwayWindow } from "./components/category-runway";
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
+import type { AccountHistorySnapshot } from "@/lib/account-history";
 import { fetchApiJson, fetchMonthlyData, monthlyDataUrl, readSavedApiJson, fetchHistoryData, historyReadUrls, invalidateFinancialReads, restartFinancialReads, loadHomeData, type MonthlyData } from "@/lib/app-data";
 import { getPlanningMonth, getNextMonth, type PlanningFund } from "@/lib/planning-month";
 import { createCategorySuggester } from "@/lib/category-suggest";
@@ -157,6 +158,7 @@ export default function App() {
   const [currentPlanCapacity, setCurrentPlanCapacity] = useState<PlanAmounts | null>(null);
   const calendarMonth = formatMonthInput(today());
   const nextCalendarMonth = getNextMonth(calendarMonth);
+  const [accountHistorySnapshot, setAccountHistorySnapshot] = useState<AccountHistorySnapshot | null>(null);
   const monthlySnapshot = useRef<{ month: string; data: MonthlyData; expires: number } | null>(null);
   const budgetRefresh = useRef<{ month: string; promise: Promise<void>; rerun: boolean; started: boolean } | null>(null);
   // Once opened, keep the sheet mounted for exit animations and its draft state.
@@ -469,6 +471,9 @@ export default function App() {
       const { start, end } = monthBounds(`${target}-01`);
       if (target === formatMonthInput(today())) setCurrentMonthFunds(data.funds ?? []);
       setContributionTransactions(data.transactions ?? []);
+      if (data.summary?.start === start && data.summary?.end === end && Array.isArray(data.transactions)) {
+        setAccountHistorySnapshot({ month: target, transactions: data.transactions });
+      }
       setJointDebtTransactions(data.jointDebtTransactions ?? []);
       setMonthlySummary({
         contributionAgreements: data.summary.contributionAgreements,
@@ -2001,6 +2006,8 @@ export default function App() {
         onBalanceCheckSaved={balanceChecks.applySavedCheck}
         account={detailsAccount && (displayAccounts.find((a) => a.id === detailsAccount.id) ?? detailsAccount)}
         transactions={transactions}
+        historySnapshot={accountHistorySnapshot}
+        historyRefreshing={monthLoading || budgetRefreshing || refreshState === "updating"}
         categories={categories}
         homeMonth={homeMonth}
         onClose={() => { setDetailsAccount(null); setStartBalanceCheck(false); }}
