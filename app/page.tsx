@@ -224,7 +224,7 @@ export default function App() {
   const [detailsCategory, setDetailsCategory] = useState<Category | null>(null);
   const [showRebalance, setShowRebalance] = useState(false);
   const [showManageScreen, setShowManageScreen] = useState(false);
-  const [manageFromHome, setManageFromHome] = useState(false);
+  const [homeAccountListScope, setHomeAccountListScope] = useState<"joint" | "anas" | null>(null);
   const [fundingAccountId, setFundingAccountId] = useState<string | null>(null);
   // Wide screens show Accounts as list and detail: the selected account renders into the panel's pane.
   const [accountsWide, setAccountsWide] = useState(false);
@@ -1299,13 +1299,21 @@ export default function App() {
       salma: contributionDue(contribStatus, "salma"),
     } : undefined,
   ), [accounts, contribStatus]);
-  const joinedCashAccounts = displayAccounts.filter(account => scopeFromAccountLabel(account.label) === "joint" && !isSavingsAccount(account));
-  const homeJoinedAccount = joinedCashAccounts.length === 1 ? joinedCashAccounts[0] : null;
+  // The other partner's view does not gain a new ledger shortcut.
+  const ownHubby = (sessionPartner ?? (mode === "husband" ? "anas" : "salma")) === "anas";
+  const homeAccountScope = budgetScope === "joint" || (budgetScope === "anas" && ownHubby) ? budgetScope : null;
+  const cashAccountsIn = (scope: "joint" | "anas") => displayAccounts.filter(account => scopeFromAccountLabel(account.label) === scope && !isSavingsAccount(account));
+  const homeAccounts = homeAccountScope ? cashAccountsIn(homeAccountScope) : [];
+  const homeAccount = homeAccounts.length === 1 ? homeAccounts[0] : null;
+  const homeAccountName = homeAccountScope === "joint" ? "Joined" : "Hubby";
+  const detailsScope = detailsAccount ? scopeFromAccountLabel(detailsAccount.label) : null;
   const fundingInputsReady = currentSummaryReady && !monthLoading && !monthError && !budgetRefreshing && refreshState === "idle";
-  const fundChoices = fundingInputsReady && detailsAccount && joinedCashAccounts.some(account => account.id === detailsAccount.id) && homeMonth === calendarMonth
+  const fundChoices = fundingInputsReady && detailsAccount && homeMonth === calendarMonth
+    && (detailsScope === "joint" || (detailsScope === "anas" && ownHubby))
+    && cashAccountsIn(detailsScope).some(account => account.id === detailsAccount.id)
     ? categories.filter(category => !category.archived && !category.snoozed && !isSavingsCategory(category)
       && category.defaultAccount && accountKey(category.defaultAccount) === accountKey(detailsAccount.id)
-      && getCategoryScope(category, accounts) === "joint")
+      && getCategoryScope(category, accounts) === detailsScope)
     : [];
   const contributionRemainingByScope = useMemo((): Record<BudgetScope, number> => ({
     joint: 0,
@@ -1489,7 +1497,7 @@ export default function App() {
         setAddInForm(false);
         setShowAddModal(true);
       }}
-      onOpenManage={() => { setManageFromHome(false); setShowManageScreen(true); }}
+      onOpenManage={() => { setHomeAccountListScope(null); setShowManageScreen(true); }}
       manageOpen={showManageScreen}
       onCloseManage={() => { setShowManageScreen(false); setDetailsAccount(null); setStartBalanceCheck(false); }}
       onRecordZakat={(draft) => {
@@ -1530,12 +1538,12 @@ export default function App() {
       )}
       {showManageScreen && (
         <ManageScreen
-          accounts={manageFromHome ? joinedCashAccounts : displayAccounts}
-          budgetScope={budgetScope}
+          accounts={homeAccountListScope ? cashAccountsIn(homeAccountListScope) : displayAccounts}
+          budgetScope={homeAccountListScope ?? budgetScope}
           onClose={() => { setShowManageScreen(false); if (accountsWide) { setDetailsAccount(null); setStartBalanceCheck(false); } }}
           onOpenDetails={setDetailsAccount}
           wide={accountsWide}
-          lockBackground={!manageFromHome}
+          lockBackground={!homeAccountListScope}
           selectedId={detailsAccount?.id ?? null}
           onDetailPane={setAccountsPane}
         />
@@ -1579,12 +1587,12 @@ export default function App() {
       {visitedTabs.has("home") && (<KeptScreen active={tab === "home"}>
         <HomeScreen
           personalScope={mode === "wife" ? "salma" : "anas"}
-          accountCard={budgetScope === "joint" && joinedCashAccounts.length > 0 ? <AccountItem home
-            label={homeJoinedAccount ? homeJoinedAccount.label === "Joined" ? "Joined account" : homeJoinedAccount.label : "Joined accounts"}
-            type={homeJoinedAccount?.type} balance={homeJoinedAccount?.balance ?? null}
+          accountCard={homeAccountScope && homeAccounts.length > 0 ? <AccountItem home
+            label={homeAccount ? homeAccount.label === homeAccountName ? `${homeAccountName} account` : homeAccount.label : `${homeAccountName} accounts`}
+            type={homeAccount?.type} balance={homeAccount?.balance ?? null}
             onOpen={() => {
-              if (homeJoinedAccount) { setStartBalanceCheck(false); setDetailsAccount(homeJoinedAccount); }
-              else { setManageFromHome(true); setShowManageScreen(true); }
+              if (homeAccount) { setStartBalanceCheck(false); setDetailsAccount(homeAccount); }
+              else { setHomeAccountListScope(homeAccountScope); setShowManageScreen(true); }
             }} /> : undefined}
           savedWink={savedWink}
           moneyMoved={moneyMoved}

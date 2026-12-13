@@ -31,7 +31,7 @@ Keep at least 44px control targets, visible keyboard focus, native disabled stat
 
 Couple Home uses the two light mascots and a shallow dotted path to the joint category plan. Partner names and contribution amounts sit below their respective lights and open that partner’s contribution details. A colored path represents the fraction of a confirmed partner target contributed; without an agreement, paths stay neutral and contribution amounts are labeled estimates. Repayments owed to Couple are stated separately. Unknown data stays an error/loading state. The illustration is decorative; exact amounts and actions remain accessible in text.
 
-The Joined account entry is a matte, tappable card for the recorded ledger balance, distinct from the Joint plan. Its outline is continuous in both themes; transaction-row dividers do not style the card.
+The Joined and Hubby Home account entries use the same matte, tappable card for the recorded ledger balance, distinct from the Joint plan or Left to spend. If there are several matching cash accounts, the card opens the scoped account list without showing a made-up single balance. Its outline is continuous in both themes; transaction-row dividers do not style the card.
 
 Home, Budget and Reflect lead with their financial information rather than a large decorative mascot. Keep the partner artwork in the scope picker; use named controls for partner contributions and keep charts and exact values visible. Small mascots may still support genuine empty or completed states. This direction supersedes the main-screen hero mascot rules below; it does not change planning and allocation sheets.
 
