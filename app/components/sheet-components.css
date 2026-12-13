@@ -121,3 +121,19 @@
   letter-spacing: normal !important;
   color: var(--text);
 }
+
+/* Scroll the composer fields, not its confirmation. When iOS reduces the
+   visual viewport, the fitted frame already stops at the keyboard edge. */
+.transaction-composer-footer {
+  padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.bottom-sheet-frame[data-keyboard-fitted] .transaction-composer-footer {
+  padding-bottom: 8px;
+}
+@media (min-width: 900px) {
+  .transaction-composer-footer {
+    padding-inline: var(--dialog-body-padding, 24px);
+    padding-bottom: var(--dialog-body-padding, 24px);
+  }
+}

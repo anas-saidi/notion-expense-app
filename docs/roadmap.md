@@ -119,6 +119,10 @@ Preserved from the previous roadmap. Do not treat old architectural assumptions 
 
 | L15 | P2 | verify | Collapse unused space between the mobile Home overview and Due bills. Preserve real summaries, partner controls, artwork, the desktop layout, and bill rows. Verify compact, populated, and loading states and recheck on iPhone. | Dec 7 Home spacing feedback; Mobbin stacked-list reference. |
 
+### L03 Add Expense keyboard slice (verify)
+
+Keep the existing composer, decimal input and guards. In its manual form, anchor the existing matte sheet to the mobile visual viewport while the keyboard is present and put the existing submit action outside its scrolling fields. Restore focus to the dock Add after dismissal, including Safari taps. Local fixture verification: TypeScript passed; WebKit and Chromium passed at 390×844 light and 320×720 dark with Reduce Motion, simulating the panned keyboard viewport; no transaction writes. Full suite: 768 passed, 5 skipped, 2 Casablanca date assertions reproduced on the unchanged live baseline. Physical iPhone Safari and Home Screen acceptance remains open.
+
 ## Done
 
 No item from this intake has shipped/accepted completion evidence yet. Move completed rows here with their stable ID, outcome and commit/verification/release references; future agents must not pick them again.

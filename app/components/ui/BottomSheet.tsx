@@ -35,6 +35,8 @@ type BottomSheetProps = {
   /** Own the whole viewport, including the mobile header, while this modal is open. */
   lockBackground?: boolean;
   restoreFocusTo?: () => HTMLElement | null;
+  /** Keep an opt-in mobile composer above the software keyboard. */
+  fitKeyboard?: boolean;
   onClose: () => void;
   children: ReactNode;
   label?: string;
@@ -79,6 +81,7 @@ export function BottomSheet({
   open,
   lockBackground = false,
   restoreFocusTo,
+  fitKeyboard = false,
   onClose,
   children,
   label,
@@ -144,6 +147,36 @@ export function BottomSheet({
     return () => window.removeEventListener("resize", check);
   }, []);
   const isInspector = desktopInspector && isWide;
+  const [keyboardBounds, setKeyboardBounds] = useState<{ top: number; bottom: number; height: number }>();
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!open || !fitKeyboard || isDesktop || !viewport) {
+      setKeyboardBounds(undefined);
+      return;
+    }
+    const sync = () => {
+      // Safari pans the visual viewport when focusing a field. Both its
+      // offset and its size matter; browser chrome and pinch zoom do not.
+      const layoutHeight = window.innerHeight;
+      const height = viewport.height;
+      const top = Math.max(0, viewport.offsetTop);
+      const bottom = Math.max(0, layoutHeight - height - top);
+      const keyboard = Math.abs(viewport.scale - 1) < 0.01 && layoutHeight - height >= 140;
+      setKeyboardBounds(previous => !keyboard ? undefined
+        : previous?.top === top && previous.bottom === bottom && previous.height === height
+        ? previous : { top, bottom, height });
+    };
+    sync();
+    viewport.addEventListener("resize", sync);
+    viewport.addEventListener("scroll", sync);
+    window.addEventListener("resize", sync);
+    return () => {
+      viewport.removeEventListener("resize", sync);
+      viewport.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [open, fitKeyboard, isDesktop]);
+  const fittedKeyboard = !isDesktop && fitKeyboard ? keyboardBounds : undefined;
 
   // Lets the app content shrink so the docked panel never covers it.
   useEffect(() => {
@@ -282,6 +315,7 @@ export function BottomSheet({
       <SheetPresenceLayer
         key="sheet-panel"
         className="bottom-sheet-frame"
+        data-keyboard-fitted={fittedKeyboard ? "true" : undefined}
         initial={reduceMotion ? false : isInspector ? { x: "100%" } : isDesktop ? { scale: 0.97 } : { y: "100%" }}
         animate={isInspector ? { x: 0 } : isDesktop ? { opacity: 1, scale: 1 } : { y: 0 }}
         exit={isInspector ? { x: "100%" } : isDesktop ? { opacity: 0, scale: 0.97 } : { y: "100%" }}
@@ -354,13 +388,13 @@ export function BottomSheet({
                 }
             : {
                 position: "fixed",
-                top: usesContentDetent ? "auto" : layered ? "calc(var(--safe-top) + 88px)" : MOBILE_SHEET_TOP,
-                bottom: 0,
+                top: fittedKeyboard?.top ?? (usesContentDetent ? "auto" : layered ? "calc(var(--safe-top) + 88px)" : MOBILE_SHEET_TOP),
+                bottom: fittedKeyboard?.bottom ?? 0,
                 left: "50%",
                 x: "-50%",
                 width: mobileFullWidth ? "100vw" : `min(${maxWidth}, 90vw)`,
                 height: "auto",
-                maxHeight: maxHeight ?? (mobileTop ? `calc(100dvh - ${mobileTop})` : `calc(100dvh - ${MOBILE_SHEET_TOP})`),
+                maxHeight: fittedKeyboard?.height ?? maxHeight ?? (mobileTop ? `calc(100dvh - ${mobileTop})` : `calc(100dvh - ${MOBILE_SHEET_TOP})`),
                 background: "var(--surface)",
                 borderRadius: "var(--radius-sheet) var(--radius-sheet) 0 0",
                 boxShadow: "var(--elevation-sheet)",

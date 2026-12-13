@@ -156,7 +156,6 @@ export function AddTransactionSheet(props: AddTransactionSheetProps) {
   const repeat = props.repeat ?? "None";
   const setRepeat = (value: BillRepeat) => props.onRepeatChange?.(value);
   const [showKeypad, setShowKeypad] = useState(false);
-  const [amountFocused, setAmountFocused] = useState(false);
   const fundPickerRef = useRef<HTMLDivElement>(null);
   const amountInputRef = useRef<HTMLInputElement>(null);
   const sheetContentRef = useRef<HTMLDivElement>(null);
@@ -176,7 +175,6 @@ export function AddTransactionSheet(props: AddTransactionSheetProps) {
       setConfirmingDelete(false);
       setShowKeypad(false);
       setShowRepeat(false);
-      setAmountFocused(false);
     }
   }, [props.open]);
 
@@ -218,6 +216,7 @@ export function AddTransactionSheet(props: AddTransactionSheetProps) {
 
   const isEditMode = props.modeVariant === "edit";
   const isIncome = props.transactionType === "Income";
+  const showForm = isEditMode || entryMode === "form";
   const submit = () => props.onSubmit(!isEditMode && !isIncome ? repeat : "None");
   const nextDue = repeat !== "None" && isCalendarDate(props.date) ? anchoredDate(props.date, nextPeriod(props.date.slice(0, 7), repeat === "Yearly" ? 12 : 1)) : "";
   const todayValue = today();
@@ -272,15 +271,16 @@ export function AddTransactionSheet(props: AddTransactionSheetProps) {
       onClose={closeSheet}
       label={isEditMode ? "Edit transaction" : "Add transaction"}
       lockBackground
+      fitKeyboard={showForm}
       size="standard" desktopHeight="fill"
       mobileFullWidth
       detent="default"
       backdropStrength={0.12}
       backdropTop={typedBusy ? "0px" : undefined}
       panelStyle={panelStyle}
-      contentStyle={{ paddingTop: 0, overflow: "hidden" }}
+      contentStyle={{ paddingTop: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}
     >
-      <div className="sheet-body" ref={sheetContentRef} data-leaving={leavingMode || undefined} style={{ ...sheetInnerStyle, ...(entryMode === "type" ? { padding: "12px max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-bottom))" } : {}), overflowY: entryMode !== "type" && (amountFocused || showKeypad || props.categoryUnfunded || props.categoryOverBudget || props.actualAfterSpending != null || props.balanceCheckUnavailable) ? "auto" : "hidden" }}>
+      <div className="sheet-body" ref={sheetContentRef} data-leaving={leavingMode || undefined} style={{ ...sheetInnerStyle, ...(showForm ? { flex: "1 1 auto", height: "auto", overflowY: "auto", paddingBottom: 4 } : { padding: "12px max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-bottom))" }) }}>
 
         {/* ── Header ── */}
         <SheetHeader style={topBarStyle}>
@@ -352,8 +352,6 @@ export function AddTransactionSheet(props: AddTransactionSheetProps) {
             inputMode="decimal"
             autoComplete="off"
             ref={amountInputRef}
-            onFocus={() => setAmountFocused(true)}
-            onBlur={() => setAmountFocused(false)}
           />
           {isExpression(props.amount) && (
             <p style={{ ...exprPreviewStyle, color: "var(--text2)" }}>
@@ -594,8 +592,13 @@ export function AddTransactionSheet(props: AddTransactionSheetProps) {
 
           {props.errorMsg && !formSaving && <Banner tone="danger" role="alert" compact>{props.errorMsg}</Banner>}
 
-          {/* Edit actions / Save button */}
-          <SheetFooter style={footerActionsStyle}>
+
+
+        </section>
+        </div>}
+      </div>
+      {showForm && (
+          <SheetFooter className={isEditMode ? "transaction-composer-footer" : "transaction-composer-footer composer-pane"} data-leaving={leavingMode || undefined} style={footerActionsStyle}>
           {isEditMode && props.onDelete && (
             <Button variant="destructive" icon={<DeleteIcon />} style={{ flex: "0.85 1 0" }} onClick={() => { haptic("warning"); setConfirmingDelete(true); }}>
               Delete
@@ -605,10 +608,7 @@ export function AddTransactionSheet(props: AddTransactionSheetProps) {
             {!isIncome && props.advanceBelowZero != null ? "Save as advance" : !isIncome && (props.overspendBelowZero != null || (props.billShortfall ?? 0) > 0) ? "Save anyway" : isEditMode ? (isIncome ? "Update income" : "Update expense") : isIncome ? "Add income" : "Add expense"}
           </Button>
           </SheetFooter>
-
-        </section>
-        </div>}
-      </div>
+      )}
       <SavingCover saving={sheetSaving && !deletion.saving} label={typedSavingLabel ?? "Saving"} />
 
       {confirmingDelete && props.onDelete && (

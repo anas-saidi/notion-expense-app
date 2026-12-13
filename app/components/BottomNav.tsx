@@ -85,7 +85,11 @@ export function BottomNav({ tab, onTabChange, onMobileAdd, desktopPrimaryAction,
           ))}
         </div>
         {onMobileAdd && (
-          <button type="button" className="finance-dock-add" aria-label="Add transaction" onClick={onMobileAdd}>
+          <button type="button" className="finance-dock-add" aria-label="Add transaction" onClick={event => {
+            // Safari does not focus buttons on tap; the sheet needs this opener when it closes.
+            event.currentTarget.focus({ preventScroll: true });
+            onMobileAdd();
+          }}>
             <PlusIcon size={24} strokeWidth={2.5} aria-hidden="true" />
           </button>
         )}
