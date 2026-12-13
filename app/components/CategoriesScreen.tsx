@@ -354,13 +354,14 @@ export function CategoriesScreen({
             {/* Categories as the plan sheet lists them: collapsible sections of jar rows. */}
             {!loading && !monthError && activeGroups.map((group) => {
               const open = !collapsed.has(group.label);
+              const pairSavings = budgetScope === "anas" && group.rows.length === 2 && group.rows.every(row => row.savings);
               const total = group.rows.reduce((sum, row) => sum + (row.savings ? Math.max(0, row.cat.available ?? 0) : row.status.amount), 0);
               const id = `budget-${group.label.toLowerCase().replace(/\s+/g, "-")}`;
               return (
-                <section className="budget-desktop-group" key={group.label} aria-labelledby={id} style={sectionStyle}>
+                <section className={`budget-desktop-group${pairSavings ? " budget-savings-pair" : ""}`} key={group.label} aria-labelledby={id} style={sectionStyle}>
                   <SectionToggle id={id} label={group.label} count={group.rows.length} total={total} open={open} onToggle={() => toggleSection(group.label)} />
                   {open && (
-                    <div style={listSurfaceStyle}>
+                    <div className={pairSavings ? "budget-savings-pair-list" : undefined} style={listSurfaceStyle}>
                       <div className="budget-table-head" aria-hidden="true">
                         <span>Category</span><span>Budgeted</span><span>Spent</span><span>Available</span>
                       </div>

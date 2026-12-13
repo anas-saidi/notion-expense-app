@@ -9,7 +9,7 @@ import { runwayLabel } from "./category-runway";
 import { displayedOverspend, type BudgetStatus } from "./category-status";
 import type { CategoryJarState } from "./mascot/CategoryJar";
 import { CategoryIcon } from "./ui/CategoryIcon";
-import { Currency, ratioCurrencyStyle } from "./Money";
+import { Currency, Money, ratioCurrencyStyle } from "./Money";
 import "./screen-components.css";
 import { useScreenActive } from "./ui/KeptScreen";
 
@@ -87,6 +87,7 @@ export function SavingsJarRow({ cat, scope, available, planned, spent, onOpen }:
   const goal = Math.max(0, cat.goal ?? 0);
   const reached = goal > 0 && saved >= goal;
   const pct = goal > 0 ? Math.min(1, saved / goal) : 0;
+  const showProgress = scope === "anas" && goal > 0 && !reached;
   const when = goalLabel(cat.goalDate);
   // A goal that missed its date gets its own line, in the colour for money that's short.
   const pastDue = goal > 0 && !reached && when?.past ? `Past due since ${when.label}` : null;
@@ -101,16 +102,25 @@ export function SavingsJarRow({ cat, scope, available, planned, spent, onOpen }:
     : null;
   // Without a goal, keep funded artwork clear.
   const level = goal > 0 ? pct : saved > 0 ? 1 : 0;
+  const label = `${cat.name}, savings, ${fmt(Math.round(saved))} MAD${line ? `, ${line}` : ""}${pastDue ? `, goal past due since ${when!.label}` : ""}`;
   return (
-    <button type="button" onClick={onOpen} className="budget-row budget-jar-row" aria-label={`${cat.name}, savings, ${fmt(Math.round(saved))} MAD${line ? `, ${line}` : ""}${pastDue ? `, goal past due since ${when!.label}` : ""}`}>
-      <BudgetCategoryArtwork level={level} state={saved > 0 ? "normal" : "unfunded"} icon={categoryIconSource(cat.icon, cat.name)} burst={burst?.kind === "burst" ? { kind: "burst", id: burst.id } : null} />
-      <span style={textStyle}>
-        <span style={nameStyle}>{cat.name}</span>
-        {line && <span style={{ ...lineStyle, color: reached ? "var(--status-good)" : "var(--muted)", fontWeight: reached ? 600 : 500 }}>{line}</span>}
-        {pastDue && <span style={{ ...lineStyle, color: "var(--danger)", fontWeight: 600 }}>{pastDue}</span>}
+    <button type="button" onClick={onOpen} className={`budget-row budget-jar-row${scope === "anas" ? " savings-goal-card" : ""}`} aria-label={label}>
+      <span className="savings-goal-art">
+        <BudgetCategoryArtwork level={level} state={saved > 0 ? "normal" : "unfunded"} icon={categoryIconSource(cat.icon, cat.name)} burst={burst?.kind === "burst" ? { kind: "burst", id: burst.id } : null} />
+      </span>
+      <span className="savings-goal-copy" style={textStyle}>
+        <span className="savings-goal-title" style={nameStyle}>{cat.name}</span>
+        {(line || pastDue) && <span className="savings-goal-meta">
+          {showProgress && <span className="savings-goal-progress" aria-hidden="true"><span style={{ width: `${pct * 100}%` }} /></span>}
+          {line && <span className={showProgress ? "savings-goal-progress-label" : undefined} style={{ ...lineStyle, color: reached ? "var(--status-good)" : "var(--savings-goal-text, var(--muted))", fontWeight: reached ? 600 : "var(--savings-goal-weight, 500)" }}>{line}</span>}
+          {pastDue && <span style={{ ...lineStyle, color: "var(--danger)", fontWeight: 600 }}>{pastDue}</span>}
+        </span>}
       </span>
       <TableCols planned={planned} spent={spent} />
-      <span style={{ ...amountStyle, color: "var(--text2)" }}>{fmt(Math.round(saved))}</span>
+      <span className="savings-goal-amount">
+        <span className="home-account-value"><Money value={Math.round(saved)} currency /></span>
+        <span className="savings-table-amount" style={{ ...amountStyle, color: "var(--text2)" }}>{fmt(Math.round(saved))}</span>
+      </span>
     </button>
   );
 }
