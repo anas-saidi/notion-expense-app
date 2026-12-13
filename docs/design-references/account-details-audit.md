@@ -28,7 +28,7 @@ The permanent hierarchy is **account identity → choose view → act or inspect
 
 ## Follow-up: Home accounts
 - [shadcn Item](https://ui.shadcn.com/docs/components/base/item) is the better interaction model than a stat tile: artwork and label lead to an account, one trailing figure is dominant inside the row, and the chevron promises the detail. [affectUI Stat Card](https://www.affectui.com/components/stat-card) is a hierarchy reference, not a new outer card or dependency.
-- Use one matte grouped list, checking before savings, with a full outline and individually tappable rows. No “Recorded balance” subtitle, aggregate, or intermediate list. Preserve exact visible cents, quiet currency, a distinct unavailable state, and the app's existing scope/access, hero and account actions.
+- Stack separate matte account cards with a small gap, checking before savings. Each has a full outline and opens directly. No “Recorded balance” subtitle, aggregate, or intermediate list. Preserve exact visible cents, quiet currency, a distinct unavailable state, and the app's existing scope/access, hero and account actions.
 
 ## Follow-up: Rebalance context
-- Reuse the existing wallet-scope art as a static, named avatar, never a new control. The number being edited stays the hero. Unassigned is readable supporting context (12px label, 13px amount); an actual over-assignment still has danger text and a distinct label.
+- Reuse the existing wallet-scope art as a static, named avatar, never a new control. The number being edited stays the hero. Unassigned is live supporting context (12px label, 20px tabular amount); it remains noticeably smaller than the amount being edited. An actual over-assignment still has danger text and a distinct label.

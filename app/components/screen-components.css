@@ -92,26 +92,22 @@ button.over-budget-row { display: flex; align-items: center; gap: var(--space-3)
 .summary.reflect-recap::first-letter { text-transform:none; }
 
 
-/* One matte surface with separately tappable account rows. The single-row
-   version keeps the same full perimeter as the existing Home card. */
+/* Independent account rows with a little space between their outlines. */
 .home-account-stack {
+  display: grid;
+  gap: var(--space-2);
   margin: 8px 0 12px;
   padding: 0;
   list-style: none;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
 }
-.home-account-stack li + li { border-block-start: 1px solid var(--border); }
 button.manage-account-row-button.home-account-card {
   gap: clamp(6px, 2.5vw, 12px);
   padding: 10px 12px;
-  border: 0;
-  border-radius: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   min-height: 62px;
 }
-.home-account-stack li:first-child .home-account-card { border-start-start-radius: calc(var(--radius-card) - 1px); border-start-end-radius: calc(var(--radius-card) - 1px); }
-.home-account-stack li:last-child .home-account-card { border-end-start-radius: calc(var(--radius-card) - 1px); border-end-end-radius: calc(var(--radius-card) - 1px); }
 button.home-account-card:active { background: var(--surface2); }
 .home-account-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -3px; }
 .home-account-card .account-item-title { white-space: normal !important; overflow-wrap: anywhere; }

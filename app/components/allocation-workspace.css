@@ -5,9 +5,9 @@
 .ws-balance { display:grid; gap:4px; padding:var(--space-3) 4px; }
 .ws-context { display:flex; align-items:center; justify-content:space-between; gap:4px 12px; }
 .ws-context-amount { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; gap:3px 6px; min-width:0; text-align:end; color:var(--text2); font-size:.75rem; }
-.ws-context-value { font-size:.8125rem; font-weight:500; font-variant-numeric:tabular-nums; }
+.ws-context-value { min-inline-size:4ch; color:var(--text); font-size:1.25rem; line-height:1.2; font-weight:600; font-variant-numeric:tabular-nums; }
 .ws-context-amount[data-danger] { color:var(--danger); }
-.ws-context-amount[data-danger] .ws-context-value { font-weight:600; }
+.ws-context-amount[data-danger] .ws-context-value { color:inherit; }
 .ws-balance .rebalance-short { text-align:start; }
 
 .ws-main {
