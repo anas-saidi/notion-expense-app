@@ -1,4 +1,5 @@
 "use client";
+import { WalletScopeAvatar } from "./ui/WalletScopeSwitch";
 import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Money, Currency } from "./Money";
@@ -193,12 +194,14 @@ export function AllocationFlow({
           <SheetCloseButton className="sheet-close-end" onClick={close} aria-label={`Close ${title.toLowerCase()}`} />
         </SheetHeader>
   );
-  const scopeLabel = jarScope === "anas" ? "Anas" : jarScope === "salma" ? "Salma" : "Joint";
   const balanceEl = (
     <section className="ws-balance" aria-label="Allocation pool">
       <div className="ws-context">
-        <span>{scopeLabel}</span>
-        <span>{readOnly ? poolLabel : isOver ? "Over-assigned" : unassignedLabel} <strong data-danger={isOver || undefined}><Money value={readOnly ? availablePool : Math.abs(Math.round(leftToAssign))} currency /></strong></span>
+        <WalletScopeAvatar scope={jarScope ?? "joint"} />
+        <span className="ws-context-amount" data-danger={isOver || undefined}>
+          <span>{readOnly ? poolLabel : isOver ? "Over-assigned" : unassignedLabel}</span>
+          <span className="ws-context-value"><Money value={readOnly ? availablePool : Math.abs(Math.round(leftToAssign))} currency /></span>
+        </span>
       </div>
       {isBalanced && balancedNote}
     </section>

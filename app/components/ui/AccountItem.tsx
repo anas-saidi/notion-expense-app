@@ -15,10 +15,12 @@ export function AccountItem({ label, type, balance, unassigned, current, onOpen,
     <CategoryIcon icon={accountIconSource(type)} size={home ? 32 : 24} />
     <span style={accountCopyStyle}>
       <span className="account-item-title" style={rowTitleStyle}>{label}</span>
-      {(home || type) && <span style={rowMetaStyle}>{home ? balance == null ? "Open account details" : "Recorded balance" : type}</span>}
+      {!home && type && <span style={rowMetaStyle}>{type}</span>}
     </span>
     <span className="account-item-amount" style={amountStackStyle}>
-      {balance != null && <span style={balanceStyle}><Money value={balance} currency={home} subtleDecimals={home} /></span>}
+      {balance != null
+        ? <span className={home ? "home-account-value" : undefined} style={home ? undefined : balanceStyle}><Money value={balance} currency={home} subtleDecimals={home} /></span>
+        : home && <span className="home-account-unavailable">Unavailable</span>}
       {!home && unassigned != null && Math.abs(unassigned) >= 0.005 && (
         <span style={readyStyle(unassigned < 0)}>Unassigned <Money value={unassigned} /></span>
       )}

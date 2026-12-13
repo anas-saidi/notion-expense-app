@@ -226,7 +226,6 @@ export default function App() {
   const [detailsCategory, setDetailsCategory] = useState<Category | null>(null);
   const [showRebalance, setShowRebalance] = useState(false);
   const [showManageScreen, setShowManageScreen] = useState(false);
-  const [homeAccountListScope, setHomeAccountListScope] = useState<"joint" | "anas" | null>(null);
   const [fundingAccountId, setFundingAccountId] = useState<string | null>(null);
   // Wide screens show Accounts as list and detail: the selected account renders into the panel's pane.
   const [accountsWide, setAccountsWide] = useState(false);
@@ -1308,8 +1307,9 @@ export default function App() {
   const ownHubby = (sessionPartner ?? (mode === "husband" ? "anas" : "salma")) === "anas";
   const homeAccountScope = budgetScope === "joint" || (budgetScope === "anas" && ownHubby) ? budgetScope : null;
   const cashAccountsIn = (scope: "joint" | "anas") => displayAccounts.filter(account => scopeFromAccountLabel(account.label) === scope && !isSavingsAccount(account));
-  const homeAccounts = homeAccountScope ? cashAccountsIn(homeAccountScope) : [];
-  const homeAccount = homeAccounts.length === 1 ? homeAccounts[0] : null;
+  const homeAccounts = homeAccountScope ? displayAccounts
+    .filter(account => scopeFromAccountLabel(account.label) === homeAccountScope)
+    .sort((a, b) => Number(isSavingsAccount(a)) - Number(isSavingsAccount(b))) : [];
   const homeAccountName = homeAccountScope === "joint" ? "Joined" : "Hubby";
   const detailsScope = detailsAccount ? scopeFromAccountLabel(detailsAccount.label) : null;
   const fundingInputsReady = currentSummaryReady && !monthLoading && !monthError && !budgetRefreshing && refreshState === "idle";
@@ -1502,7 +1502,7 @@ export default function App() {
         setAddInForm(false);
         setShowAddModal(true);
       }}
-      onOpenManage={() => { setHomeAccountListScope(null); setShowManageScreen(true); }}
+      onOpenManage={() => setShowManageScreen(true)}
       manageOpen={showManageScreen}
       onCloseManage={() => { setShowManageScreen(false); setDetailsAccount(null); setStartBalanceCheck(false); }}
       onRecordZakat={(draft) => {
@@ -1543,12 +1543,12 @@ export default function App() {
       )}
       {showManageScreen && (
         <ManageScreen
-          accounts={homeAccountListScope ? cashAccountsIn(homeAccountListScope) : displayAccounts}
-          budgetScope={homeAccountListScope ?? budgetScope}
+          accounts={displayAccounts}
+          budgetScope={budgetScope}
           onClose={() => { setShowManageScreen(false); if (accountsWide) { setDetailsAccount(null); setStartBalanceCheck(false); } }}
           onOpenDetails={setDetailsAccount}
           wide={accountsWide}
-          lockBackground={!homeAccountListScope}
+          lockBackground
           selectedId={detailsAccount?.id ?? null}
           onDetailPane={setAccountsPane}
         />
@@ -1592,13 +1592,16 @@ export default function App() {
       {visitedTabs.has("home") && (<KeptScreen active={tab === "home"}>
         <HomeScreen
           personalScope={mode === "wife" ? "salma" : "anas"}
-          accountCard={homeAccountScope && homeAccounts.length > 0 ? <AccountItem home
-            label={homeAccount ? homeAccount.label === homeAccountName ? `${homeAccountName} account` : homeAccount.label : `${homeAccountName} accounts`}
-            type={homeAccount?.type} balance={homeAccount?.balance ?? null}
-            onOpen={() => {
-              if (homeAccount) { setStartBalanceCheck(false); setDetailsAccount(homeAccount); }
-              else { setHomeAccountListScope(homeAccountScope); setShowManageScreen(true); }
-            }} /> : undefined}
+          accountCard={homeAccounts.length > 0 ? <ul className="home-account-stack" role="list" aria-label="Accounts">
+            {homeAccounts.map(account => <li key={account.id}>
+              <AccountItem home
+                label={account.label === homeAccountName
+                  ? `${homeAccountName} ${homeAccounts.length > 1 && account.type ? account.type : "account"}`
+                  : account.label}
+                type={account.type} balance={account.balance}
+                onOpen={() => { setStartBalanceCheck(false); setDetailsAccount(account); }} />
+            </li>)}
+          </ul> : undefined}
           savedWink={savedWink}
           moneyMoved={moneyMoved}
           savedOverview={savedOverview}

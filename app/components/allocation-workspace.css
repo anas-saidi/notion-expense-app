@@ -3,9 +3,11 @@
 .ws-head { min-width:0; padding:env(safe-area-inset-top,0px) var(--space-4) 0; }
 .ws-head .sheet-header { padding:12px 4px 0 !important; }
 .ws-balance { display:grid; gap:4px; padding:var(--space-3) 4px; }
-.ws-context { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; color:var(--muted); font-size:var(--type-label); }
-.ws-context strong { color:var(--text); font-weight:600; font-variant-numeric:tabular-nums; }
-.ws-context strong[data-danger] { color:var(--danger); }
+.ws-context { display:flex; align-items:center; justify-content:space-between; gap:4px 12px; }
+.ws-context-amount { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:baseline; gap:3px 6px; min-width:0; text-align:end; color:var(--text2); font-size:.75rem; }
+.ws-context-value { font-size:.8125rem; font-weight:500; font-variant-numeric:tabular-nums; }
+.ws-context-amount[data-danger] { color:var(--danger); }
+.ws-context-amount[data-danger] .ws-context-value { font-weight:600; }
 .ws-balance .rebalance-short { text-align:start; }
 
 .ws-main {
