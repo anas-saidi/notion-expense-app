@@ -1,0 +1,43 @@
+/* Account details reuses Finance's matte line-tabs from Reflect. The close control
+   stays on the shared sheet chrome; content, analytics and quick actions are solid. */
+.account-view-tabs,
+.account-overview-panel,
+.account-history-panel { grid-column: 1 / -1; min-width: 0; }
+.account-overview-panel:not([hidden]) { display: grid; gap: var(--space-4); }
+.account-history-panel:not([hidden]) { display: grid; align-content: start; }
+.account-desktop-overview { min-width: 0; }
+.account-balance-unavailable { font-size: 1rem; }
+.account-desktop-layout .contribution-entry { min-height: 44px; padding-block: var(--space-3); }
+.account-desktop-layout .account-action-tile { min-width: 0; }
+.account-desktop-layout .account-action-tile:focus-visible,
+.account-overview-panel:focus-visible, .account-history-panel:focus-visible {
+  outline: 2px solid var(--focus-ring); outline-offset: 2px;
+}
+.account-section-heading { margin: 0; font: 600 .9375rem/1.35 var(--font-body); color: var(--text); }
+.account-activity { display: grid; gap: var(--space-4); min-width: 0; }
+.account-activity-day h4 { margin: 0; color: var(--text2); font: 500 .8125rem/1.3 var(--font-body); }
+.account-history { display: grid; min-width: 0; gap: var(--space-4); align-content: start; }
+.account-history-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+.account-history-chart { display: grid; min-width: 0; gap: 6px; margin: 0; }
+.account-history-chart figcaption { font: 500 .8125rem/1.3 var(--font-body); color: var(--text2); }
+.account-history-chart .recharts-wrapper:focus-within { outline-color: var(--focus-ring); }
+.account-history-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.account-history-totals div { min-width: 0; }
+.account-history-totals dt { font-size: 12px; line-height: 1.4; color: var(--text2); }
+.account-history-totals dd { margin: 2px 0 0; font-size: .875rem; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
+.account-history-totals div:last-child dd { font-weight: 600; }
+.account-history-categories { display: grid; gap: var(--space-3); min-width: 0; }
+.account-history-categories ul { display: grid; gap: var(--space-3); list-style: none; padding: 0; margin: 0; }
+.account-history-categories li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--space-2); align-items: center; }
+.account-history-category { display: grid; gap: 5px; min-width: 0; }
+.account-history-category-line { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; font-size: .875rem; color: var(--text2); overflow-wrap: anywhere; }
+.account-history-bar { height: 3px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.account-history-bar span { display: block; height: 100%; background: var(--select-color); border-radius: inherit; opacity: .65; }
+@media (min-width: 900px) {
+  .account-overview-panel:not([hidden]) { grid-template-columns: minmax(210px, .8fr) minmax(0, 1.2fr); gap: var(--space-6); }
+  .account-history { width: min(100%, 640px); margin-inline: auto; }
+}
+@media (max-width: 359px) {
+  .account-history-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 8px; }
+  .account-history-totals div:last-child { grid-column: 1 / -1; }
+}

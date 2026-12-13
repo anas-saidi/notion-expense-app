@@ -33,6 +33,8 @@ Couple Home uses the two light mascots and a shallow dotted path to the joint ca
 
 The Joined and Hubby Home account entries use the same matte, tappable card for the recorded ledger balance, distinct from the Joint plan or Left to spend. If there are several matching cash accounts, the card opens the scoped account list without showing a made-up single balance. Its outline is continuous in both themes; transaction-row dividers do not style the card.
 
+Account details uses the Reflect line-tab pattern for Overview and History. Overview owns the recorded balance, actions, contribution row, and date-grouped ledger. History owns the selected month and all metrics derived from it; historical movement is not a reconstructed opening balance. See [the component audit](docs/design-references/account-details-audit.md).
+
 Home, Budget and Reflect lead with their financial information rather than a large decorative mascot. Keep the partner artwork in the scope picker; use named controls for partner contributions and keep charts and exact values visible. Small mascots may still support genuine empty or completed states. This direction supersedes the main-screen hero mascot rules below; it does not change planning and allocation sheets.
 
 ### Chart and mascot motion

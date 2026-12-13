@@ -7,20 +7,22 @@ import { SheetHeader } from "./ui/SheetLayout";
 import { changeBalanceCheck } from "../../lib/balance-check-actions";
 import { money, type BalanceCheckView } from "../../lib/balance-checks";
 import { Skeleton, SkeletonRegion } from "./ui/Skeleton";
-import { DatePicker, MonthPicker } from "./DatePicker";
+import { DatePicker } from "./DatePicker";
 import { ChoicePicker } from "./ChoicePicker";
 import { SingleSelectMenu } from "./ui/SingleSelectMenu";
 
 import { useState, useMemo, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { createPortal } from "react-dom";
-import { ComposedChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { Tabs } from "@base-ui/react/tabs";
+import { AccountHistory } from "./AccountHistory";
 import { BottomSheet } from "./ui/BottomSheet";
 import { CategoryIcon } from "./ui/CategoryIcon";
 import { Banner } from "./ui/Banner";
 import { Button } from "./ui/Button";
 import "./sheet-components.css";
-import { ScreenChip } from "./ui/ScreenChip";
+import "./ui/screen-hero.css";
+import "./account-details.css";
 import { EmptyState } from "./ui/EmptyState";
 import { LiquidSegments } from "./ui/LiquidGlass";
 import { SavingCover, useBlockingSave } from "./ui/SavingCover";
@@ -28,7 +30,7 @@ import { TransactionRow } from "./ui/TransactionRow";
 import { canEditActivityTransaction } from "@/lib/activity-transaction";
 import { Money, Currency } from "./Money";
 import type { Account, Category, Transaction } from "./app-types";
-import { fmt, fmtDate, monthBounds, parseAmount, assignableOf } from "./app-utils";
+import { fmt, fmtDate, parseAmount, assignableOf } from "./app-utils";
 import {
   BanknoteIcon,
   TransferIcon,
@@ -37,7 +39,6 @@ import {
   ArrowLeftIcon,
   ChevronLeftIcon,
   PlusIcon,
-  TrendingUpIcon,
 } from "./ui/icons";
 
 type AccountDetailsSheetProps = {
@@ -71,8 +72,6 @@ type AddedTxn = {
   type: "Expense" | "Income";
   date: string;
 };
-
-const CURRENT_MONTH = () => new Date().toISOString().slice(0, 7);
 
 function fmtMonth(m: string) {
   const [y, mo] = m.split("-").map(Number);
@@ -120,18 +119,14 @@ export function AccountDetailsSheet({
   const [txnDate, setTxnDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [txnError, setTxnError] = useState("");
 
-  // Balance history chart
-  const [showChart, setShowChart] = useState(false);
-  const [chartMonth, setChartMonth] = useState(homeMonth);
-  const [chartTxns, setChartTxns] = useState<Transaction[]>([]);
-  const [chartLoading, setChartLoading] = useState(false);
+  const [view, setView] = useState<"overview" | "history">("overview");
+  const [historyMonth, setHistoryMonth] = useState(homeMonth);
 
   // Reset when sheet opens for a (possibly different) account
   useEffect(() => {
     if (open) {
-      setChartMonth(homeMonth);
-      setShowChart(false);
-      setChartTxns([]);
+      setHistoryMonth(homeMonth);
+      setView("overview");
       setLiveBalance(account?.balance ?? 0);
       setShowReconcile(startBalanceCheck);
       setCheckVersion(balanceCheck?.version ?? null);
@@ -149,78 +144,12 @@ export function AccountDetailsSheet({
     }
   }, [open, homeMonth, account?.id]);
 
-  // Fetch transactions for the chart month
-  useEffect(() => {
-    if (!showChart || !account || !chartMonth) return;
-    let cancelled = false;
-    setChartLoading(true);
-    const { start, end } = monthBounds(`${chartMonth}-01`);
-    fetch(`/api/transactions?start=${start}&end=${end}&page_size=200`)
-      .then(r => r.json())
-      .then(data => {
-        if (cancelled) return;
-        const id = account.id;
-        const acctTxns = (data.transactions ?? []).filter((t: Transaction) =>
-          t.type === "Transfer"
-            ? t.fromAccountId === id || t.toAccountId === id
-            : t.accountId === id,
-        );
-        setChartTxns(acctTxns);
-        setChartLoading(false);
-      })
-      .catch(() => { if (!cancelled) setChartLoading(false); });
-    return () => { cancelled = true; };
-  }, [showChart, chartMonth, account]);
-
-  const chartData = useMemo(() => {
-    if (!chartMonth) return { points: [], daysInMonth: 30, todayDay: 30, netChange: 0 };
-    const [y, m] = chartMonth.split("-").map(Number);
-    const daysInMonth = new Date(y, m, 0).getDate();
-    const todayDay = chartMonth === CURRENT_MONTH() ? new Date().getDate() : daysInMonth;
-
-    const incomeByDay = new Array(daysInMonth + 1).fill(0);
-    const expenseByDay = new Array(daysInMonth + 1).fill(0);
-    const id = account?.id;
-    for (const t of chartTxns) {
-      if (!t.date) continue;
-      const day = parseInt(t.date.split("-")[2], 10);
-      if (day < 1 || day > daysInMonth) continue;
-      if (t.type === "Transfer") {
-        // transfer in → balance goes up; transfer out → balance goes down
-        if (t.toAccountId === id) incomeByDay[day] += t.amount;
-        else expenseByDay[day] += t.amount;
-      } else if (t.type === "Income") {
-        incomeByDay[day] += t.amount;
-      } else {
-        expenseByDay[day] += t.amount;
-      }
-    }
-
-    // For current month derive the actual start balance; for past months start from 0 (net movement)
-    const totalIn  = incomeByDay.reduce((s, v) => s + v, 0);
-    const totalOut = expenseByDay.reduce((s, v) => s + v, 0);
-    const isNow = chartMonth === CURRENT_MONTH();
-    const startBalance = isNow ? (account?.balance ?? 0) + totalOut - totalIn : 0;
-
-    let balance = startBalance;
-    const points = Array.from({ length: todayDay + 1 }, (_, d) => {
-      if (d > 0) balance = balance + incomeByDay[d] - expenseByDay[d];
-      return { day: d, balance: Math.round(balance) };
-    });
-    const netChange = Math.round((points[points.length - 1]?.balance ?? 0) - startBalance);
-    return { points, daysInMonth, todayDay, netChange };
-  }, [chartTxns, chartMonth, account]);
-
-  const xTicks = [1, Math.round(chartData.daysInMonth / 2), chartData.daysInMonth]
-    .filter(t => t <= chartData.todayDay);
-
   const handleClose = () => {
     if (save.saving) return;
     setShowReconcile(false);
     setActualBalance("");
     setReconcileError("");
-    setShowChart(false);
-    setChartTxns([]);
+    setView("overview");
     setShowAddTxn(false);
     setAddedTxns([]);
     setTxnError("");
@@ -252,42 +181,6 @@ export function AccountDetailsSheet({
       return t.accountId === id;
     });
   }, [account, transactions, homeMonth]);
-
-  // Category spend breakdown — expenses only (transfers have no category)
-  const catBreakdown = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const t of monthTxns) {
-      if (!t.category || (t.type && t.type !== "Expense")) continue;
-      map.set(t.category, (map.get(t.category) ?? 0) + t.amount);
-    }
-    return Array.from(map.entries())
-      .map(([catId, total]) => ({ cat: categories.find(c => c.id === catId) ?? null, total }))
-      .filter(({ cat }) => cat !== null)
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 5);
-  }, [monthTxns, categories]);
-
-  const maxCatSpend = catBreakdown[0]?.total ?? 1;
-
-  // Out = expenses + transfers out; In = income + transfers in
-  const totalSpentFromAcct = useMemo(
-    () => monthTxns
-      .filter(t =>
-        (!t.type || t.type === "Expense") ||
-        (t.type === "Transfer" && t.fromAccountId === account?.id),
-      )
-      .reduce((s, t) => s + t.amount, 0),
-    [monthTxns, account],
-  );
-  const totalIncomeToAcct = useMemo(
-    () => monthTxns
-      .filter(t =>
-        t.type === "Income" ||
-        (t.type === "Transfer" && t.toAccountId === account?.id),
-      )
-      .reduce((s, t) => s + t.amount, 0),
-    [monthTxns, account],
-  );
 
   // All activity for this month, sorted newest first
   const allActivityTxns = useMemo(() => {
@@ -432,7 +325,8 @@ export function AccountDetailsSheet({
   const isNegative = liveBalance < 0;
 
   const body = (
-      <div className="account-desktop-layout" data-embedded={embedIn ? "" : undefined} style={innerStyle}>
+      <Tabs.Root value={view} onValueChange={value => { if (value === "overview" || value === "history") setView(value); }}
+        className="account-desktop-layout" data-embedded={embedIn ? "" : undefined} style={innerStyle}>
 
         {/* Header */}
         <SheetHeader className="account-desktop-header" style={headerStyle}>
@@ -446,6 +340,12 @@ export function AccountDetailsSheet({
           {!embedIn && <SheetCloseButton onClick={handleClose} aria-label="Close" />}
         </SheetHeader>
 
+        {!showReconcile && <Tabs.List className="reflect-hero-switch account-view-tabs" aria-label="Account view">
+          <Tabs.Tab value="overview" className="reflect-view-tab">Overview</Tabs.Tab>
+          <Tabs.Tab value="history" className="reflect-view-tab">History</Tabs.Tab>
+        </Tabs.List>}
+
+        <Tabs.Panel value="overview" className="account-overview-panel">
         <div className="account-desktop-overview">
         {showReconcile ? (
           // Check balance is a step inside this sheet, not a second dialog: it takes the balance panel's place,
@@ -610,157 +510,21 @@ export function AccountDetailsSheet({
             })()}
           </motion.section>
         ) : (<>
-        {/* Balance hero */}
         <div style={heroStyle}>
-          <div style={heroTopRowStyle}>
-            <p style={heroLabelStyle}>Current balance</p>
-            <ScreenChip mode="filter" selected={showChart} onClick={() => setShowChart(v => !v)}
-              ariaLabel={showChart ? "Hide balance history" : "Show balance history"} icon={<TrendingUpIcon size={16} />}>
-              History
-            </ScreenChip>
-          </div>
+          <p style={heroLabelStyle}>Recorded balance</p>
           <p style={{ ...heroValueStyle, color: isNegative ? "var(--danger)" : "var(--text)" }}>
-            <Money value={liveBalance} absolute={isNegative} currency animated />
+            {account.balance == null ? <span className="account-balance-unavailable">Unavailable</span> : <Money value={liveBalance} currency subtleDecimals />}
           </p>
           {assignableOf(account) != null && (
-            <p style={heroSubStyle}>
-              {fmt(assignableOf(account) ?? 0)} unassigned
-            </p>
+            <p style={heroSubStyle}><Money value={assignableOf(account) ?? 0} /> unassigned</p>
           )}
         </div>
-
-        {contributions}
-        {/* Balance history chart */}
-        {showChart && (
-          <div style={chartPanelStyle}>
-            {/* Period filter inside a detail sheet: the shared month chip, not steppers. */}
-            <div style={chartNavStyle}>
-              <MonthPicker value={chartMonth} max={CURRENT_MONTH()} onChange={event => event.target.value && setChartMonth(event.target.value)} aria-label="Balance history month" variant="chip" />
-            </div>
-
-            {chartLoading ? (
-              <SkeletonRegion label="Loading account chart">
-                <Skeleton style={{ height: 148, borderRadius: 12 }} />
-              </SkeletonRegion>
-            ) : (
-              <>
-                <ResponsiveContainer width="100%" height={148}>
-                  <ComposedChart data={chartData.points} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="acctBalGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%"  stopColor="var(--select-color)" stopOpacity={0.20} />
-                        <stop offset="95%" stopColor="var(--select-color)" stopOpacity={0.02} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 4" stroke="var(--border)" vertical={false} strokeOpacity={0.55} />
-                    <XAxis
-                      dataKey="day"
-                      ticks={xTicks}
-                      tick={{ fontSize: 12, fill: "var(--muted)" }}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <YAxis
-                      tick={{ fontSize: 12, fill: "var(--muted)" }}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={v => Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(v)}
-                      width={34}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        background: "var(--surface)",
-                        border: "none",
-                        borderRadius: "var(--radius-control)",
-                        fontSize: 12,
-                        color: "var(--text2)",
-                        boxShadow: "var(--elevation-float)",
-                      }}
-                      formatter={(value) => [fmt(Number(value)), "Balance"]}
-                      labelFormatter={day => `Day ${day}`}
-                      cursor={{ stroke: "var(--border2)", strokeWidth: 1 }}
-                    />
-                    <Area
-                      isAnimationActive={!reducedMotion}
-                      animationBegin={0}
-                      animationDuration={360}
-                      animationEasing="ease-out"
-                      type="monotone"
-                      dataKey="balance"
-                      stroke="var(--select-color)"
-                      strokeWidth={2}
-                      fill="url(#acctBalGrad)"
-                      dot={false}
-                      activeDot={{ r: 4, fill: "var(--select-color)", strokeWidth: 0 }}
-                    />
-                  </ComposedChart>
-                </ResponsiveContainer>
-
-                {/* Net change footer */}
-                {chartData.netChange !== 0 && (
-                  <div style={chartFooterStyle}>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: "var(--text2)" }}>
-                      {chartData.netChange > 0 ? "+" : ""}{fmt(chartData.netChange)} this month
-                    </span>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        )}
-
-        {/* Month totals: passive figures, so plain label and value (not pills). Only with the chart open. */}
-        {showChart && (totalSpentFromAcct > 0 || totalIncomeToAcct > 0) && (
-          <dl style={statsRowStyle}>
-            {totalSpentFromAcct > 0 && (
-              <div style={statItemStyle}>
-                <dt style={statLabelStyle}>Out</dt>
-                <dd style={statValueStyle}><Money value={totalSpentFromAcct} /></dd>
-              </div>
-            )}
-            {totalIncomeToAcct > 0 && (
-              <div style={statItemStyle}>
-                <dt style={statLabelStyle}>In</dt>
-                <dd style={statValueStyle}><Money value={totalIncomeToAcct} /></dd>
-              </div>
-            )}
-          </dl>
-        )}
-
-        {/* Category breakdown, history panel only */}
-        {showChart && catBreakdown.length > 0 && (
-          <div style={sectionStyle}>
-            <p style={sectionLabelStyle}>Top categories</p>
-            <div style={{ display: "grid", gap: 12 }}>
-              {catBreakdown.map(({ cat, total }) => {
-                if (!cat) return null;
-                const pct = Math.round((total / maxCatSpend) * 100);
-                return (
-                  <div key={cat.id} style={catRowStyle}>
-                    <div style={catIconWrapStyle}>
-                      <CategoryIcon icon={cat.icon} categoryName={cat.name} size={16} />
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0, display: "grid", gap: 4 }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                        <span style={catNameStyle}>{cat.name}</span>
-                        <span style={catAmtStyle}><Money value={total} /></span>
-                      </div>
-                      <div style={barTrackStyle}>
-                        <div style={{ ...barFillStyle, width: `${pct}%` }} />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
 
         {/* Action buttons */}
         <div style={actionsRowStyle}>
           <ActionBtn
             icon={<TransferIcon size={20} />}
-            label="Move"
+            label="Move money"
             ariaLabel="Move money"
             onClick={() => { handleClose(); onMove(account); }}
           />
@@ -785,53 +549,45 @@ export function AccountDetailsSheet({
             if (category && !save.saving) { handleClose(); onFundCategory(account, category); }
           }} />}
 
+        {contributions}
         </>)}
         </div>
         <div className="account-desktop-activity">
-        {/* Activity list */}
-        {(() => {
-          // One list for the month: expenses, income and transfers in or out of this account.
-          const shownTxns = allActivityTxns;
-          const acctId = account.id;
-          return (
-            <div style={sectionStyle}>
-              <div style={sectionHeaderStyle}>
-                <p style={sectionLabelStyle}>Activity in {fmtMonth(homeMonth)}</p>
-              </div>
-              {shownTxns.length === 0 ? (
-                <EmptyState>No activity in {fmtMonth(homeMonth)}.</EmptyState>
-              ) : (
-                <div className="row-list" style={{ display: "grid", gap: 8 }}>
-                  {shownTxns.map(t => {
-                    const cat = t.category ? categories.find(c => c.id === t.category) : null;
-                    const isIncome = t.type === "Income";
-                    const isTransferIn = t.type === "Transfer" && t.toAccountId === acctId;
-                    const isTransferOut = t.type === "Transfer" && t.fromAccountId === acctId;
-                    const isPositive = isIncome || isTransferIn;
-                    const prefix = isPositive ? "+" : "−";
-                    return (
-                      <TransactionRow
-                        key={t.id}
-                        title={t.name}
-                        subtitle={!isIncome && !isTransferIn && !isTransferOut ? cat?.name : undefined}
-                        amount={t.amount}
-                        tone={isIncome ? "income" : isTransferIn || isTransferOut ? "transfer" : "expense"}
-                        prefix={prefix}
-                        date={t.date ? fmtDate(t.date) : undefined}
-                        onClick={onEditActivity && canEditActivityTransaction(t, { accountId: acctId })
-                          ? event => onEditActivity(t, event.currentTarget) : undefined}
-                        icon={isIncome ? <BanknoteIcon size={16} /> : isTransferIn || isTransferOut ? <TransferIcon size={16} /> : <CategoryIcon icon={cat?.icon ?? null} categoryName={cat?.name} size={20} />}
-                      />
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })()}
+          <section className="account-activity" aria-label={`Activity in ${fmtMonth(homeMonth)}`}>
+            <h3 className="account-section-heading">Activity in {fmtMonth(homeMonth)}</h3>
+            {allActivityTxns.length === 0 ? <EmptyState>No activity in {fmtMonth(homeMonth)}.</EmptyState> : (() => {
+              const groups = new Map<string, Transaction[]>();
+              for (const transaction of allActivityTxns) {
+                const key = transaction.date?.slice(0, 10) ?? "";
+                const group = groups.get(key) ?? [];
+                group.push(transaction);
+                groups.set(key, group);
+              }
+              return Array.from(groups, ([day, entries]) => <div key={day} className="account-activity-day">
+                <h4>{day ? fmtDate(day) : "No date"}</h4>
+                <div className="row-list">{entries.map(t => {
+                  const cat = categories.find(c => c.id === t.category);
+                  const isIncome = t.type === "Income";
+                  const isTransfer = t.type === "Transfer";
+                  const isPositive = isIncome || (isTransfer && t.toAccountId === account.id);
+                  return <TransactionRow key={t.id} title={t.name}
+                    subtitle={isTransfer ? isPositive ? "Transfer in" : "Transfer out" : isIncome ? undefined : cat?.name}
+                    amount={t.amount} tone={isIncome ? "income" : isTransfer ? "transfer" : "expense"} prefix={isPositive ? "+" : "−"}
+                    onClick={onEditActivity && canEditActivityTransaction(t, { accountId: account.id })
+                      ? event => onEditActivity(t, event.currentTarget) : undefined}
+                    icon={isIncome ? <BanknoteIcon size={16} /> : isTransfer ? <TransferIcon size={16} /> : <CategoryIcon icon={cat?.icon ?? null} categoryName={cat?.name} size={20} />}
+                  />;
+                })}</div>
+              </div>);
+            })()}
+          </section>
         </div>
+        </Tabs.Panel>
 
-      </div>
+        <Tabs.Panel value="history" className="account-history-panel">
+          {view === "history" && <AccountHistory account={account} month={historyMonth} onMonthChange={setHistoryMonth} categories={categories} />}
+        </Tabs.Panel>
+      </Tabs.Root>
   );
 
   // On desktop the Accounts panel shows this account beside the list: same content, no dialog of its own.
@@ -896,7 +652,7 @@ const panelStyle: CSSProperties = {
 const innerStyle: CSSProperties = {
   padding: "16px 24px calc(24px + env(safe-area-inset-bottom, 0px))",
   display: "grid",
-  gap: 24,
+  gap: 16,
 };
 
 const headerStyle: CSSProperties = {
@@ -939,39 +695,7 @@ const acctTypeStyle: CSSProperties = {
 };
 
 
-const heroStyle: CSSProperties = {
-  display: "grid",
-  gap: 4,
-  paddingBottom: 4,
-  borderBottom: "1px solid color-mix(in srgb, var(--border) 28%, transparent)",
-};
-
-const heroTopRowStyle: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-};
-
-
-const chartPanelStyle: CSSProperties = {
-  display: "grid",
-  gap: 8,
-  padding: "2px 0 0",
-};
-
-const chartNavStyle: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-};
-
-
-
-
-const chartFooterStyle: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-};
+const heroStyle: CSSProperties = { display: "grid", gap: 6, minWidth: 0 };
 
 const heroLabelStyle: CSSProperties = {
   margin: 0,
@@ -992,42 +716,16 @@ const heroValueStyle: CSSProperties = {
 };
 
 const heroSubStyle: CSSProperties = {
-  marginTop: 4,
+  margin: 0,
   fontSize: 13,
   lineHeight: "16px",
   color: "var(--muted)",
-  fontVariantNumeric: "tabular-nums",
-};
-
-const statsRowStyle: CSSProperties = {
-  display: "flex",
-  gap: 24,
-  margin: 0,
-};
-
-const statItemStyle: CSSProperties = {
-  display: "grid",
-  gap: 4,
-};
-
-const statLabelStyle: CSSProperties = {
-  fontSize: 13,
-  lineHeight: "16px",
-  color: "var(--muted)",
-};
-
-const statValueStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 15,
-  lineHeight: "22px",
-  fontWeight: 600,
-  color: "var(--text2)",
   fontVariantNumeric: "tabular-nums",
 };
 
 const actionsRowStyle: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "repeat(3, 1fr)",
+  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
   gap: 8,
 };
 
@@ -1225,75 +923,15 @@ const addedAmtStyle: CSSProperties = {
 
 
 // Sections
-const sectionStyle: CSSProperties = {
-  display: "grid",
-  gap: 12,
-};
 
-const sectionLabelStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 13,
-  lineHeight: "16px",
-  fontWeight: 600,
-  color: "var(--muted)",
-};
 
-const sectionHeaderStyle: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-};
 
 
 // Category breakdown
-const catRowStyle: CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 12,
-};
 
-const catIconWrapStyle: CSSProperties = {
-  width: 32,
-  height: 32,
-  borderRadius: "var(--radius-control)",
-  background: "var(--surface2)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  flexShrink: 0,
-};
 
-const catNameStyle: CSSProperties = {
-  fontSize: 13,
-  fontWeight: 600,
-  color: "var(--text2)",
-  whiteSpace: "nowrap",
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  minWidth: 0,
-};
 
-const catAmtStyle: CSSProperties = {
-  fontSize: 13,
-  fontWeight: 600,
-  color: "var(--text2)",
-  flexShrink: 0,
-  fontVariantNumeric: "tabular-nums",
-};
 
-const barTrackStyle: CSSProperties = {
-  width: "100%",
-  height: 3,
-  borderRadius: 999,
-  background: "var(--surface2)",
-  overflow: "hidden",
-};
 
-const barFillStyle: CSSProperties = {
-  height: "100%",
-  borderRadius: 999,
-  background: "var(--select-color)",
-  transition: "width var(--motion-standard) var(--ease-standard)",
-};
 
 // Transactions
