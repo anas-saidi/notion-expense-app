@@ -24,6 +24,8 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 
 - Local candidate replaces the Couple Home amount with the two light mascots, the joint category plan, and named partner contribution controls. Confirmed targets drive progress; unconfirmed estimates and repayments are labeled separately. Model tests and local sample renders cover confirmed and estimated states. Verify live household data, accessible controls, dark theme, wide layout and iPhone before acceptance. Local finance records remain unavailable in this session.
 
+- Dec 13 Joined follow-up: keep the two mascots, agreed contributions and account context. Open the saved receipt from the central plan to see existing scoped Assigned and Spent totals. The Joined hero uses one delayed cached-refresh or failed-read status; estimates and repayments remain distinct. Production and physical iPhone acceptance tracked separately.
+
 ## Reduced mascot direction (verify)
 
 - Main Home, Budget and Reflect overviews put financial information first and omit the large mascot. Partner scope artwork remains in the header. Home exposes partner contribution controls as named buttons and reports unavailable contributions explicitly. Reflect keeps its view switch and activity chart. Verify loaded contribution states, narrow/wide layouts, dark theme and real iPhone behavior before acceptance; shared database access is unavailable in this local session. The Couple total combines both contributions due; named controls show each partner. Verify after deployment before marking accepted.

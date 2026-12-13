@@ -37,6 +37,7 @@ type WalletCardSwitcherProps = {
   winkId?: number;
   /** Couple: tapping a partner's jar opens their contributions. */
   onOpenPartner?: (partner: "anas" | "salma") => void;
+  onOpenPlan?: () => void;
   /** A one-off on the jar, e.g. a comet when money moved. */
   once?: { kind: "comet" | "burst"; id: number } | null;
   /** Balances couldn't refresh: the jar becomes "!" and tapping it retries (the reason is also in the banner). */
@@ -44,7 +45,7 @@ type WalletCardSwitcherProps = {
   stale?: { onRetry: () => void } | null;
 };
 
-export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = false, monthlyError = false, spendingSummary = monthlySummary, spendingLoading = monthlyLoading, spendingError = monthlyError, categoryAvailableByScope, contribStatus, savedOverview, overspent: overspentProp = 0, balanceDetail, summary, feedback, refreshPending = false, stale, onOpenPartner }: WalletCardSwitcherProps) {
+export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = false, monthlyError = false, spendingSummary = monthlySummary, spendingLoading = monthlyLoading, spendingError = monthlyError, categoryAvailableByScope, contribStatus, savedOverview, overspent: overspentProp = 0, balanceDetail, summary, feedback, refreshPending = false, stale, onOpenPartner, onOpenPlan }: WalletCardSwitcherProps) {
   const online = useOnline();
   const isJoint = value === "joint";
   const available = categoryAvailableByScope?.[value];
@@ -52,7 +53,8 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
   const totalDue = jointReady && contribStatus
     ? Math.round(contributionDue(contribStatus, "anas") + contributionDue(contribStatus, "salma")) : null;
   const liveOverview = jointReady && contribStatus ? couplePlanOverview(contribStatus) : null;
-  const preview = isJoint && monthlyLoading && !liveOverview ? savedOverview : null;
+  const preview = isJoint && !liveOverview && (monthlyLoading || monthlyError || stale) ? savedOverview : null;
+  const updatingSavedJoint = isJoint && !!preview && (monthlyLoading || refreshPending) && !stale && online;
   const overview = liveOverview ?? preview;
   const heroValue = isJoint ? totalDue : available != null ? Math.round(available) : null;
   const planned = spendingSummary.totalAssigned ?? 0;
@@ -62,8 +64,7 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
   return <section className="wallet-overview-card home-finance-overview" aria-label="Wallet overview">
     <ScreenHero
       mascot={overview ? <div className="home-couple-plan" data-saved-overview={preview ? "" : undefined}>
-        <CouplePlanHero overview={overview} onOpenPartner={preview ? undefined : onOpenPartner} />
-        {preview && <p className="home-finance-status home-saved-overview-status" role="status">Showing last saved figures while updating</p>}
+        <CouplePlanHero overview={overview} onOpenPartner={preview ? undefined : onOpenPartner} onOpenPlan={preview ? undefined : onOpenPlan} />
       </div> : undefined}
       showMetric={!jointReady && !preview}
       label={isJoint ? "Contributions due" : "Left to spend"}
@@ -73,11 +74,9 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
       unavailable={!monthlyLoading && heroValue == null ? (isJoint ? "Contributions unavailable" : "Amount unavailable") : undefined}
       tone={heroValue != null && heroValue < 0 ? "danger" : undefined}
       summary={summary}
-      supporting={isJoint
-        ? (!spendingLoading && !spendingError && (planned > 0 || spent > 0) ? <span className="home-phone-month-spending">{fmt(spent)} MAD spent{planned > 0 ? ` of ${fmt(planned)} MAD assigned` : ""}</span> : undefined)
-        : !spendingLoading && !spendingError && remaining != null ? <span>{remaining}% of monthly budget remaining{overspentProp > 0 ? ` · ${fmt(Math.round(overspentProp))} MAD overspent` : ""}</span> : undefined}
+      supporting={!isJoint && !spendingLoading && !spendingError && remaining != null ? <span>{remaining}% of monthly budget remaining{overspentProp > 0 ? ` · ${fmt(Math.round(overspentProp))} MAD overspent` : ""}</span> : undefined}
       actions={<>
-        <InlineRefreshStatus pending={refreshPending && !preview} failed={!!stale} hasFigures={heroValue != null || !!overview} label="Home overview" onRetry={stale?.onRetry} />
+        <InlineRefreshStatus pending={isJoint ? updatingSavedJoint : refreshPending} failed={!!stale} hasFigures={heroValue != null || !!overview} conciseSavedFigures={isJoint} label="Home overview" onRetry={stale?.onRetry} />
         {!online && !stale && <p className="home-finance-status" role="status">Offline, showing the last figures.</p>}
 
         {balanceDetail && <div className="wallet-balance-detail">{balanceDetail}</div>}{feedback}

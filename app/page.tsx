@@ -1972,7 +1972,7 @@ export default function App() {
       /></DeferredMount>
 
 
-      {showPlanReceipt && <SavedPlanReceiptSheet month={homeMonth} scope={budgetScope} summary={monthlySummary} categories={[...categories, ...frozenCategories]} accounts={accounts} onClose={() => setShowPlanReceipt(false)} />}
+      {showPlanReceipt && <SavedPlanReceiptSheet month={homeMonth} scope={budgetScope} summary={monthlySummary} spending={budgetScope === "joint" && currentSummaryReady ? scopedMonthlySummary : undefined} categories={[...categories, ...frozenCategories]} accounts={accounts} onClose={() => setShowPlanReceipt(false)} />}
       <ContributionDetails open={showContributions} month={homeMonth} onMonthChange={setHomeMonth} currentAdvances={currentAdvances} personalScope={mode === "wife" ? "salma" : "anas"} initialPartner={contributionsPartner} onRecordContribution={recordContribution} focusRecordOnOpen={focusContributionRecord} restoreFocusTo={() => shortfallAnchor.current} status={contribStatus} loading={monthLoading} error={monthError || !!monthlySummary.contributionError} onClose={() => setShowContributions(false)} onRetry={() => { void fetchMonthlySummary(homeMonth).catch(() => {}); }} onChanged={() => { refreshBudgetData(); }} />
 
       {(accountDetailsLoaded || detailsAccount !== null) && <AccountDetailsSheet

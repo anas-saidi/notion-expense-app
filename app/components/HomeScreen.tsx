@@ -219,7 +219,10 @@ export function HomeScreen({
         : <span key={`left-${partner}`}><Fact>{name}</Fact> put in <Fact tone="success" onClick={() => onOpenContributions(partner)} label={`Open monthly contributions: ${name} put in ${fmt(-left)} MAD beyond the agreement`}>{fmt(-left)} extra</Fact></span>;
     }),
     // Below zero is money already wrong, so it comes before what's about to run out. Opens Rebalance to cover it.
-    overspentCategories.length > 0 && (overspentCategories.length === 1
+    overspentCategories.length > 0 && (budgetScope === "joint" ? <span key="overspent">
+      <Fact>{overspentCategories.length === 1 ? overspentCategories[0].name : `${overspentCategories.length} categories`}</Fact>:{" "}
+      <Fact tone="danger" onClick={onOpenAssign} label={`${overspentCategories.length === 1 ? overspentCategories[0].name : `${overspentCategories.length} categories`}: ${fmt(overspentInCategories)} MAD over. Rebalance to cover overspending.`}>{fmt(overspentInCategories)} MAD over</Fact>
+    </span> : overspentCategories.length === 1
       ? <span key="overspent"><Fact>{overspentCategories[0].name}</Fact> is <Fact tone="danger" onClick={onOpenAssign} label={`Rebalance to cover ${overspentCategories[0].name}`}>{fmt(overspentInCategories)} overspent</Fact></span>
       : <span key="overspent"><Fact>{overspentCategories.length} categories</Fact> are <Fact tone="danger" onClick={onOpenAssign} label="Rebalance to cover overspent categories">{fmt(overspentInCategories)} overspent</Fact></span>),
     firstLow && (runningLow.length === 1
@@ -267,6 +270,7 @@ export function HomeScreen({
           feedback={balanceChecks}
           winkId={savedWink}
           onOpenPartner={onOpenContributions}
+          onOpenPlan={budgetScope === "joint" ? onOpenReceipt : undefined}
           once={moneyMoved}
           refreshPending={refreshPending}
           stale={refreshStale}

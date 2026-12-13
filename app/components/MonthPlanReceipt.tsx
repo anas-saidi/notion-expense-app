@@ -10,7 +10,9 @@ import { Banner } from "./ui/Banner";
 import { Button } from "./ui/Button";
 import "./month-plan-receipt.css";
 
-export function MonthPlanReceipt({ receipt, onDone, onReview, title: heading = "Plan saved" }: { receipt: PlanReceipt; onDone: () => void; onReview?: () => void; title?: string }) {
+type PlanSpending = Pick<MonthlySummary, "totalAssigned" | "totalSpent">;
+
+export function MonthPlanReceipt({ receipt, spending, onDone, onReview, title: heading = "Plan saved" }: { receipt: PlanReceipt; spending?: PlanSpending; onDone: () => void; onReview?: () => void; title?: string }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
   const [year, month] = receipt.month.split("-").map(Number);
@@ -31,7 +33,10 @@ export function MonthPlanReceipt({ receipt, onDone, onReview, title: heading = "
             {top.map(item => <div key={item.id}><dt>{item.name}</dt><dd><Money value={item.amount} /></dd></div>)}
             {remaining.length > 0 && <div><dt>{remaining.length} other {remaining.length === 1 ? "category" : "categories"}</dt><dd><Money value={remaining.reduce((sum, item) => sum + item.amount, 0)} /></dd></div>}
           </dl>
-          <div className="plan-receipt-total"><span>Total planned</span><strong><Money value={receipt.total} currency /></strong></div>
+          {spending ? <dl className="plan-receipt-lines plan-receipt-total" aria-label="Spending against the plan">
+            <div><dt>Assigned</dt><dd><Money value={spending.totalAssigned ?? 0} currency /></dd></div>
+            <div><dt>Spent</dt><dd><Money value={spending.totalSpent} currency /></dd></div>
+          </dl> : <div className="plan-receipt-total"><span>Total planned</span><strong><Money value={receipt.total} currency /></strong></div>}
           {showOwners && <dl className="plan-receipt-lines plan-receipt-wallets">
             {(["joint", "anas", "salma"] as BudgetScope[]).filter(scope => receipt.wallets[scope] > 0).map(scope => <div key={scope}><dt>{BUDGET_SCOPE_LABELS[scope]}</dt><dd><Money value={receipt.wallets[scope]} /></dd></div>)}
           </dl>}
@@ -53,9 +58,9 @@ export function MonthPlanReceipt({ receipt, onDone, onReview, title: heading = "
 }
 
 /** A saved month's receipt, rebuilt from what is planned in it. */
-export function SavedPlanReceiptSheet({ month, scope, summary, categories, accounts, onClose }: { month: string; scope: BudgetScope; summary: MonthlySummary; categories: Category[]; accounts: Account[]; onClose: () => void }) {
+export function SavedPlanReceiptSheet({ month, scope, summary, spending, categories, accounts, onClose }: { month: string; scope: BudgetScope; summary: MonthlySummary; spending?: PlanSpending; categories: Category[]; accounts: Account[]; onClose: () => void }) {
   const label = new Intl.DateTimeFormat("en", { month: "long" }).format(new Date(`${month}-01T00:00:00`));
-  return <BottomSheet open onClose={onClose} label={`${label} plan receipt`} size="standard" desktopViewportCentered contentStyle={{ overflow: "auto" }}>
-    <MonthPlanReceipt title={`${label} plan`} receipt={savedPlanReceipt(month, summary, categories, accounts, scope)} onDone={onClose} />
+  return <BottomSheet open onClose={onClose} label={`${label} plan receipt`} size="standard" lockBackground={scope === "joint"} desktopViewportCentered contentStyle={{ overflow: "auto" }}>
+    <MonthPlanReceipt title={`${label} plan`} receipt={savedPlanReceipt(month, summary, categories, accounts, scope)} spending={spending} onDone={onClose} />
   </BottomSheet>;
 }
