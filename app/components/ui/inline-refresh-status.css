@@ -1,0 +1,15 @@
+.inline-refresh-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  color: var(--text2);
+  font-size: 13px;
+  line-height: 20px;
+  min-height: 0;
+}
+.inline-refresh-status[data-visible] { min-height: 24px; }
+.home-finance-overview .inline-refresh-status { justify-content: center; }
+.inline-refresh-status .inline-refresh-retry { min-height: 44px; }
+
+.inline-refresh-status:not([data-visible]) { position: absolute; width: 1px; height: 1px; overflow: hidden; }

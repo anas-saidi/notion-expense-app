@@ -24,6 +24,7 @@ import { EmptyState } from "./ui/EmptyState";
 import { LiquidSegments } from "./ui/LiquidGlass";
 import { SavingCover, useBlockingSave } from "./ui/SavingCover";
 import { TransactionRow } from "./ui/TransactionRow";
+import { canEditActivityTransaction } from "@/lib/activity-transaction";
 import { Money, Currency } from "./Money";
 import type { Account, Category, Transaction } from "./app-types";
 import { fmt, fmtDate, monthBounds, parseAmount, assignableOf } from "./app-utils";
@@ -55,6 +56,7 @@ type AccountDetailsSheetProps = {
   onIncome: (account: Account) => void;
   onReconcileSuccess: (message: string) => void;
   onTransactionsChanged?: () => void;
+  onEditActivity?: (transaction: Transaction, opener: HTMLButtonElement) => void;
   /** Desktop Accounts panel: render into this pane instead of opening a dialog. */
   embedIn?: HTMLElement | null;
 };
@@ -91,6 +93,7 @@ export function AccountDetailsSheet({
   onIncome,
   onReconcileSuccess,
   onTransactionsChanged,
+  onEditActivity,
   embedIn,
 }: AccountDetailsSheetProps) {
   const reducedMotion = useReducedMotion();
@@ -805,6 +808,8 @@ export function AccountDetailsSheet({
                         tone={isIncome ? "income" : isTransferIn || isTransferOut ? "transfer" : "expense"}
                         prefix={prefix}
                         date={t.date ? fmtDate(t.date) : undefined}
+                        onClick={onEditActivity && canEditActivityTransaction(t, { accountId: acctId })
+                          ? event => onEditActivity(t, event.currentTarget) : undefined}
                         icon={isIncome ? <BanknoteIcon size={16} /> : isTransferIn || isTransferOut ? <TransferIcon size={16} /> : <CategoryIcon icon={cat?.icon ?? null} categoryName={cat?.name} size={20} />}
                       />
                     );

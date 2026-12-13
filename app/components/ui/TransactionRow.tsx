@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { Money } from "../Money";
 
 export type TransactionTone = "expense" | "income" | "transfer";
@@ -11,7 +11,7 @@ type TransactionRowProps = {
   prefix?: string;
   date?: string | null;
   icon: ReactNode;
-  onClick?: () => void;
+  onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
   className?: string;
   /** Due amounts retain the shared typography without implying recorded spending. */
   amountColor?: string;

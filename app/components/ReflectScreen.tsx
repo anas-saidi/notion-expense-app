@@ -1,7 +1,7 @@
 "use client";
 
 import { SheetCloseButton } from "./ui/SheetCloseButton";
-import { Skeleton, SkeletonRegion, SkeletonRows } from "./ui/Skeleton";
+import { ActivityChartSkeleton, SpendingRowsSkeleton, Skeleton, SkeletonRows } from "./ui/Skeleton";
 import { Button } from "./ui/Button";
 import { EmptyState } from "./ui/EmptyState";
 import { ScreenChip } from "./ui/ScreenChip";
@@ -170,7 +170,7 @@ export function ReflectScreen(props: Props) {
 
   const heroVisual = props.view === "activity" ? <div className="reflect-hero-visual" data-view="activity">
     <section className="reflect-hero-chart" aria-label="Spending and money in over this period">{props.transactionsLoading
-      ? <SkeletonRegion label="Loading activity chart" style={{ height: SCREEN_HERO_CHART_HEIGHT, display: "grid", gridTemplateRows: "16px 1fr", gap: 16 }}><Skeleton style={{ width: "60%", height: 16, marginInline: "auto" }} /><Skeleton style={{ width: "100%", borderRadius: "var(--radius-control)" }} /></SkeletonRegion>
+      ? <ActivityChartSkeleton />
       : <ReflectFlowChart points={flow} height={SCREEN_HERO_CHART_HEIGHT} />}</section>
   </div> : null;
 
@@ -189,7 +189,7 @@ export function ReflectScreen(props: Props) {
       <section className="reflect-desktop-categories screen-content" aria-label="Reflect results">
         {props.refreshFailed && <Banner tone="danger" role="alert" title="Could not refresh Reflect" action={<Button variant="quiet" size="compact" onClick={props.onRetry}>Retry</Button>}>Showing the last loaded figures for this period.</Banner>}
         {props.error ? <Banner tone="danger" role="alert" title="Could not load this period" action={<Button variant="quiet" size="compact" onClick={props.onRetry}>Retry</Button>}>Records unchanged. Refresh Reflect to retry.</Banner>
-          : props.transactionsLoading ? <SkeletonRows label="Loading spending by category" count={4} />
+          : props.transactionsLoading ? (props.view === "activity" ? <SkeletonRows label="Loading transactions" count={3} /> : <SpendingRowsSkeleton />)
           : props.view === "activity" ? <ReflectActivity {...props} periodLabel={label} searchOpen={searchOpen} onSearchClose={() => setSearchOpen(false)}
             viewing={{ start: props.period.start || currentMonth, end: props.period.end || currentMonth }} topCategoryName={unfiltered.spending[0]?.name} />
           : !hasData ? (filterCount > 0

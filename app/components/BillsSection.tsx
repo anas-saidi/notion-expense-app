@@ -16,6 +16,7 @@ import { SwipeToDelete } from "./ui/SwipeToDelete";
 import { Money } from "./Money";
 import { Switch } from "./ui/Switch";
 import { Banner } from "./ui/Banner";
+import { InlineRefreshStatus } from "./ui/InlineRefreshStatus";
 import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import { CategoryIcon } from "./ui/CategoryIcon";
@@ -33,10 +34,10 @@ import "./bills.css";
 import { useZakatStatus } from "./ZakatReminder";
 import { openZakat, zakatBillFor, type ZakatBill } from "./zakat-status";
 
-type Props = { data: BillsData | null; loading: boolean; /** Balances are refreshing after a save: rows stay, actions wait. */ refreshing?: boolean; error: string | null; categories: Category[]; accounts: Account[]; scope: BudgetScope; onRetry: () => void; onChanged: () => Promise<void> };
+type Props = { data: BillsData | null; loading: boolean; /** Balances are refreshing after a save: rows stay, actions wait. */ refreshing?: boolean; pendingRead?: boolean; error: string | null; categories: Category[]; accounts: Account[]; scope: BudgetScope; onRetry: () => void; onChanged: () => Promise<void> };
 type View = "list" | "add" | "detail" | "pay" | "edit" | "link";
 type LinkCandidate = { id: string; name: string; amount: number; date: string };
-export function BillsSection({ data, loading, refreshing = false, error, categories, accounts, scope, onRetry, onChanged }: Props) {
+export function BillsSection({ data, loading, refreshing = false, pendingRead = false, error, categories, accounts, scope, onRetry, onChanged }: Props) {
   const { haptic } = useAppHaptics();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("list");
@@ -183,7 +184,8 @@ export function BillsSection({ data, loading, refreshing = false, error, categor
 
   return <section className="bills-section" aria-label="Due bills">
     <CardHeader className="bills-section-heading" title="Due bills" titleClassName="section-label" action={<CardHeaderAction disabled={!enabled} onClick={() => { setOpen(true); move("list"); }}>All bills</CardHeaderAction>} />
-    {loading ? <SkeletonRows count={2} /> : error ? <Banner role="alert" tone="danger" compact action={retryAction}>{error}</Banner>
+    <InlineRefreshStatus pending={pendingRead && !!data} failed={!!error && !!data} hasFigures={!!data} label="Bills" onRetry={onRetry} />
+    {loading ? <SkeletonRows count={2} /> : error && !data ? <Banner role="alert" tone="danger" compact action={retryAction}>{error}</Banner>
       : <>
         {currentDue.length || zakatNow ? <>
           <div className="row-list">{zakatNow && <ZakatBillRow zakat={zakatNow} onClick={openZakat} disabled={!enabled} />}{currentDue.slice(0, zakatNow ? 2 : 3).map(bill => <BillRow key={bill.id} bill={bill} needsFunding={needsFunding(bill)} category={categories.find(c => normalizedId(c.id) === normalizedId(bill.categoryId))} onClick={() => details(bill)} onPay={() => prepare("pay", bill)} onEdit={() => prepare("edit", bill)} disabled={!enabled} compact />)}</div>

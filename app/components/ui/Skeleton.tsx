@@ -1,7 +1,9 @@
 "use client";
 
 import "./screen-hero.css";
-import { SCREEN_HERO_MASCOT_SIZE } from "./hero-tokens";
+import "./loading-layout.css";
+import { ChartPieIcon, HomeIcon, PlusIcon, SettingsIcon, SlidersIcon } from "./icons";
+import { SCREEN_HERO_CHART_HEIGHT } from "./hero-tokens";
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
 
 /** One visual treatment for pending content; decorative shapes stay out of the accessibility tree. */
@@ -16,19 +18,6 @@ export function SkeletonRegion({ label, children, style }: { label: string; chil
   const nested = useContext(InsideRegion);
   if (nested) return <div style={style}>{children}</div>;
   return <InsideRegion.Provider value={true}><div role="status" aria-label={label} aria-busy="true" style={style}>{children}</div></InsideRegion.Provider>;
-}
-
-/**
- * The hero while a screen loads: a faint, shapeless light in both partner colours where the mascot's
- * light will be (design.md, Light), never a grey glass-jar blob that the light then replaces.
- */
-export function HeroSkeleton({ label = "Loading monthly details", size = SCREEN_HERO_MASCOT_SIZE }: { label?: string; size?: number }) {
-  return <SkeletonRegion label={label} style={{ minHeight: size, display: "grid", placeItems: "center" }}>
-    <span aria-hidden="true" style={{
-      display: "block", width: size * 0.8, height: size * 0.8, borderRadius: "50%", opacity: 0.35, filter: `blur(${Math.round(size * 0.1)}px)`,
-      background: "radial-gradient(circle at 38% 55%, var(--partner-husband) 0 30%, transparent 62%), radial-gradient(circle at 62% 55%, var(--partner-wife) 0 30%, transparent 62%)",
-    }} />
-  </SkeletonRegion>;
 }
 
 /**
@@ -57,42 +46,62 @@ export function AmountSkeleton() {
   return <Skeleton style={{ width: 180, maxWidth: "60vw", height: ".75em", borderRadius: 12 }} />;
 }
 
-/** Reserves the same mascot, metric, summary and toolbar regions as loaded screens. */
-export function ScreenLoadingSkeleton({ label = "Loading screen", toolbar = true }: { label?: string; toolbar?: boolean }) {
-  return <SkeletonRegion label={label} style={{ display: "grid", gap: 24 }}>
-    <div className="screen-overview">
-      <div className="screen-hero" style={{ "--hero-mascot-size": `${SCREEN_HERO_MASCOT_SIZE}px` } as CSSProperties}>
-        <div className="screen-hero-mascot"><HeroSkeleton /></div>
-        <div className="screen-hero-metric">
-          <div className="screen-hero-label"><Skeleton style={{ width: 64, height: 20 }} /></div>
-          <div className="screen-hero-value"><AmountSkeleton /></div>
-        </div>
-        <div className="screen-hero-summary"><Skeleton style={{ width: "70%", height: "1.4em" }} /></div>
-      </div>
-      {toolbar && <div className="screen-toolbar"><Skeleton style={{ width: 120, height: 44, borderRadius: 24 }} /></div>}
-    </div>
-    <SkeletonRows count={4} />
+/** Shared chart geometry, without inventing a line or values that look like data. */
+export function ActivityChartSkeleton() {
+  return <SkeletonRegion label="Loading activity chart" style={{ height: SCREEN_HERO_CHART_HEIGHT }}>
+    <div className="loading-axis-legend"><Skeleton style={{ width: 77, height: 12 }} /><Skeleton style={{ width: 83, height: 12 }} /></div>
+    <div className="loading-chart-axes" aria-hidden="true" />
   </SkeletonRegion>;
 }
 
+export function SpendingRowsSkeleton() {
+  return <SkeletonRegion label="Loading spending by category">
+    {[0, 1, 2, 3].map((index) => <div className="loading-category-row" key={index}>
+      <Skeleton style={{ width: 29, height: 29, borderRadius: 8 }} />
+      <div><Skeleton style={{ width: index % 2 ? "46%" : "62%" }} /><Skeleton style={{ width: "100%", height: 4 }} /></div>
+      <Skeleton style={{ width: 53, height: 13 }} />
+    </div>)}
+  </SkeletonRegion>;
+}
+
+/** Dynamic Reflect fallback uses the same selected view, not a generic mascot. */
+export function ScreenLoadingSkeleton({ view = "spending" }: { view?: "spending" | "activity" }) {
+  return <div className="screen-layout screen-nav-clearance loading-layout" data-loading-view={view}>
+    <SkeletonRegion label="Loading Reflect">
+      <div className="reflect-view-list loading-reflect-tabs" aria-hidden="true">
+        <span className="reflect-view-tab" aria-selected={view === "spending"}>Spending</span>
+        <span className="reflect-view-tab" aria-selected={view === "activity"}>Activity</span>
+      </div>
+      <div className="screen-overview loading-reflect-overview">
+        {view === "activity" ? <ActivityChartSkeleton /> : <div className="loading-finance-metric"><span className="loading-finance-label">Spent</span><AmountSkeleton /></div>}
+        <Skeleton style={{ width: "min(64%, 230px)", height: 15, margin: "0 auto" }} />
+        <div className="loading-reflect-toolbar"><Skeleton style={{ width: 113, height: 44, borderRadius: 24 }} />{view === "spending" && <Skeleton style={{ width: 44, height: 44, borderRadius: "50%" }} />}</div>
+      </div>
+      {view === "activity" ? <SkeletonRows count={3} /> : <SpendingRowsSkeleton />}
+    </SkeletonRegion>
+  </div>;
+}
+
 export function AppLoadingSkeleton({ recovery }: { recovery?: ReactNode } = {}) {
-  return <div className="app-shell-root app-startup" style={{ minHeight: "100dvh", background: "var(--bg)" }}>
+  return <div className="app-shell-root app-startup loading-layout" style={{ minHeight: "100dvh", background: "var(--bg)" }}>
     <div className="app-content">
       {recovery}
       <SkeletonRegion label="Loading your finances">
-        <div className="app-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <Skeleton style={{ width: 138, height: 44, borderRadius: 24 }} />
-          <Skeleton style={{ width: 44, height: 44, borderRadius: "50%" }} />
+        <div className="app-header loading-app-header" aria-hidden="true">
+          <div className="loading-scope-icons"><Skeleton style={{ width: 22, height: 22, borderRadius: 8 }} /><Skeleton style={{ width: 22, height: 22, borderRadius: "50%" }} /></div>
+          <span className="loading-settings"><SettingsIcon size={20} /></span>
         </div>
-        {/* Home no longer has a large mascot in its overview. Match its compact
-            amount and first rows instead of briefly showing the retired hero. */}
         <div className="app-startup-overview" aria-hidden="true">
           <Skeleton style={{ width: 108, height: 16 }} />
           <AmountSkeleton />
           <Skeleton style={{ width: "min(64%, 230px)", height: 15 }} />
         </div>
-        <SkeletonRows count={3} />
+        <section className="loading-home-section"><h2>Due bills</h2><div className="loading-due-row" aria-hidden="true">
+          <Skeleton style={{ width: 44, height: 52, borderRadius: 10 }} /><Skeleton style={{ width: "62%" }} /><Skeleton style={{ width: 48, height: 13 }} />
+        </div></section>
+        <section className="loading-home-section"><h2>Recent activity</h2><SkeletonRows count={2} /></section>
       </SkeletonRegion>
     </div>
+    <div className="loading-startup-dock" aria-hidden="true"><span><HomeIcon size={22} /></span><span><SlidersIcon size={22} /></span><span><ChartPieIcon size={22} /></span><span><PlusIcon size={22} /></span></div>
   </div>;
 }

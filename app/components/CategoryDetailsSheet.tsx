@@ -14,10 +14,11 @@ import { Banner } from "./ui/Banner";
 import { Button } from "./ui/Button";
 import "./sheet-components.css";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
-import type { Account, Category } from "./app-types";
+import type { Account, Category, Transaction } from "./app-types";
 import { Money } from "./Money";
 import { CategoryIcon } from "./ui/CategoryIcon";
 import { TransactionRow } from "./ui/TransactionRow";
+import { canEditActivityTransaction } from "@/lib/activity-transaction";
 import { MonthPicker } from "./DatePicker";
 import { FundTransactionSheet, type EditableFundTransaction } from "./FundTransactionSheet";
 import { CategoryAvailableSheet } from "./CategoryAvailableSheet";
@@ -29,6 +30,7 @@ type TimelineItem = {
   date: string;
   readOnly?: boolean;
   savingsFundingOperation?: string;
+  transaction?: Transaction;
   kind: "funded" | "moved_in" | "moved_out" | "expense";
   amount: number;
   direction: "in" | "out";
@@ -74,6 +76,8 @@ type CategoryDetailsSheetProps = {
   onFreeze?: () => void;
   onUnfreeze?: () => void;
   onTransactionsChanged?: () => void | Promise<void>;
+  onEditActivity?: (transaction: Transaction, opener: HTMLButtonElement) => void;
+  transactionRevision?: number;
 };
 
 export function CategoryDetailsSheet({
@@ -89,11 +93,16 @@ export function CategoryDetailsSheet({
   onFreeze,
   onUnfreeze,
   onTransactionsChanged,
+  onEditActivity,
+  transactionRevision = 0,
 }: CategoryDetailsSheetProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [data, setData] = useState<CategoryActivityPayload | null>(null);
   const [activeMonth, setActiveMonth] = useState<string>(month);
+  const activityKey = `${category?.id ?? ""}:${activeMonth}`;
+  const [loaded, setLoaded] = useState<{ key: string; activity: CategoryActivityPayload } | null>(null);
+  const data = loaded?.key === activityKey ? loaded.activity : null;
+  const activityRef = useRef<HTMLElement>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [undoingDeposit, setUndoingDeposit] = useState<TimelineItem | null>(null);
   useEffect(() => { setUndoingDeposit(null); }, [open, category?.id]);
@@ -143,7 +152,6 @@ export function CategoryDetailsSheet({
     let cancelled = false;
     setLoading(true);
     setError(null);
-    setData(null); // clear stale data from previous category
 
     fetch(`/api/categories/${category.id}/activity?month=${activeMonth}&limit=100`)
       .then(async (res) => {
@@ -153,7 +161,13 @@ export function CategoryDetailsSheet({
       })
       .then((activity) => {
         if (cancelled) return;
-        setData(activity);
+        const active = document.activeElement;
+        const hadFocusInActivity = active instanceof HTMLElement && activityRef.current?.contains(active);
+        setLoaded({ key: activityKey, activity });
+        if (hadFocusInActivity) requestAnimationFrame(() => {
+          // Editing can move this row out of the selected category or month.
+          if (!active.isConnected && document.activeElement === document.body) activityRef.current?.focus({ preventScroll: true });
+        });
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(err instanceof Error ? err.message : "Could not load");
@@ -163,7 +177,7 @@ export function CategoryDetailsSheet({
       });
 
     return () => { cancelled = true; };
-  }, [open, category?.id, activeMonth, refreshKey]);
+  }, [open, category?.id, activeMonth, activityKey, refreshKey, transactionRevision]);
 
   const details = data?.category;
 
@@ -282,19 +296,19 @@ export function CategoryDetailsSheet({
         </div>
 
         {/* ── Activity ── */}
-        <section style={{ display: "grid", gap: 12 }}>
+        <section ref={activityRef} tabIndex={-1} aria-label="Category activity" style={{ display: "grid", gap: 12 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <span style={sectionLabelStyle}>Activity</span>
             <MonthPicker value={activeMonth} max={currentMonth()} aria-label="Filter activity by month" onChange={(event) => event.target.value && setActiveMonth(event.target.value)} align="right" variant="chip" />
           </div>
 
-          {loading && <SkeletonRows label="Loading category activity" />}
+          {loading && !data && <SkeletonRows label="Loading category activity" />}
           {error && !loading && <Banner tone="danger" role="alert" compact action={<Button variant="quiet" size="compact" onClick={() => setRefreshKey((value) => value + 1)}>Retry</Button>}>{error}</Banner>}
           {!loading && !error && (data?.timeline?.length ?? 0) === 0 && (
             <EmptyState>No activity in {formatMonth(activeMonth)}.</EmptyState>
           )}
 
-          {!loading && !error && (data?.timeline?.length ?? 0) > 0 && (
+          {(data?.timeline?.length ?? 0) > 0 && (
             <div className="row-list">
               {data!.timeline.map((item) => {
                 // The row's icon already marks an expense; only funding and transfers get a label.
@@ -304,6 +318,9 @@ export function CategoryDetailsSheet({
                   item.subtitle,
                 ].filter(Boolean);
 
+                const transaction = item.transaction;
+                const edit = item.kind === "expense" && !item.readOnly && onEditActivity &&
+                  canEditActivityTransaction(transaction, { categoryId: category.id }) && transaction.id === item.id;
                 return (
                   <TransactionRow
                     key={item.id}
@@ -318,7 +335,8 @@ export function CategoryDetailsSheet({
                       : item.kind === "expense"
                         ? <CategoryIcon icon={category.icon} categoryName={category.name} size={20} />
                         : <TransferIcon size={16} />}
-                    onClick={item.kind === "funded" ? item.savingsFundingOperation ? () => setUndoingDeposit(item) : !item.readOnly ? () => setEditingFund({ ...item, categoryAvailable: available }) : undefined : undefined}
+                    onClick={edit ? event => onEditActivity(transaction, event.currentTarget)
+                      : item.kind === "funded" ? item.savingsFundingOperation ? () => setUndoingDeposit(item) : !item.readOnly ? () => setEditingFund({ ...item, categoryAvailable: available }) : undefined : undefined}
                   />
                 );
               })}

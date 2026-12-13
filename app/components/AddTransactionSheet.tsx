@@ -71,6 +71,7 @@ type AddTransactionSheetProps = {
   canSubmit: boolean;
   allCategories?: Category[];
   modeVariant?: "create" | "edit";
+  layered?: boolean;
   transactionType: "Expense" | "Income";
   incomeUse: IncomeUse;
   onIncomeUseChange: (value: IncomeUse) => void;
@@ -271,6 +272,8 @@ export function AddTransactionSheet(props: AddTransactionSheetProps) {
       onClose={closeSheet}
       label={isEditMode ? "Edit transaction" : "Add transaction"}
       lockBackground
+      layered={props.layered}
+      zIndex={props.layered ? 125 : undefined}
       fitKeyboard={showForm}
       size="standard" desktopHeight="fill"
       mobileFullWidth

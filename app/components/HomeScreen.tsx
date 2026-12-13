@@ -67,14 +67,15 @@ type HomeScreenProps = {
   savedWink?: number;
   /** Money just moved: the jar plays a comet once. */
   moneyMoved?: { kind: "comet"; id: number } | null;
-  /** Balances couldn't refresh: the jar shows "!", and tapping it retries. */
-  refreshStale?: { reason: string; onRetry: () => void } | null;
+  refreshPending?: boolean;
+  refreshStale?: { onRetry: () => void } | null;
 };
 
 
 export function HomeScreen({
   savedWink,
   moneyMoved,
+  refreshPending,
   refreshStale,
   contributions,
   billsSection,
@@ -265,6 +266,7 @@ export function HomeScreen({
           winkId={savedWink}
           onOpenPartner={onOpenContributions}
           once={moneyMoved}
+          refreshPending={refreshPending}
           stale={refreshStale}
         />
       </div>

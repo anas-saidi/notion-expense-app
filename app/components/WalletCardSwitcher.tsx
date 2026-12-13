@@ -1,8 +1,8 @@
+import { InlineRefreshStatus } from "./ui/InlineRefreshStatus";
 import type { ReactNode } from "react";
 import type { BudgetScope, Category, MonthlySummary } from "./app-types";
 import type { ContributionStatus } from "./contribution-utils";
 import { ScreenHero } from "./ui/ScreenHero";
-import { Button } from "./ui/Button";
 import { CouplePlanHero } from "./CouplePlanHero";
 import { couplePlanOverview, type CouplePlanOverview } from "./couple-hero-model";
 import { fmt } from "./app-utils";
@@ -40,10 +40,11 @@ type WalletCardSwitcherProps = {
   /** A one-off on the jar, e.g. a comet when money moved. */
   once?: { kind: "comet" | "burst"; id: number } | null;
   /** Balances couldn't refresh: the jar becomes "!" and tapping it retries (the reason is also in the banner). */
-  stale?: { reason: string; onRetry: () => void } | null;
+  refreshPending?: boolean;
+  stale?: { onRetry: () => void } | null;
 };
 
-export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = false, monthlyError = false, spendingSummary = monthlySummary, spendingLoading = monthlyLoading, spendingError = monthlyError, categoryAvailableByScope, contribStatus, savedOverview, overspent: overspentProp = 0, balanceDetail, summary, feedback, stale, onOpenPartner }: WalletCardSwitcherProps) {
+export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = false, monthlyError = false, spendingSummary = monthlySummary, spendingLoading = monthlyLoading, spendingError = monthlyError, categoryAvailableByScope, contribStatus, savedOverview, overspent: overspentProp = 0, balanceDetail, summary, feedback, refreshPending = false, stale, onOpenPartner }: WalletCardSwitcherProps) {
   const online = useOnline();
   const isJoint = value === "joint";
   const available = categoryAvailableByScope?.[value];
@@ -76,9 +77,9 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
         ? (!spendingLoading && !spendingError && (planned > 0 || spent > 0) ? <span className="home-phone-month-spending">{fmt(spent)} MAD spent{planned > 0 ? ` of ${fmt(planned)} MAD assigned` : ""}</span> : undefined)
         : !spendingLoading && !spendingError && remaining != null ? <span>{remaining}% of monthly budget remaining{overspentProp > 0 ? ` · ${fmt(Math.round(overspentProp))} MAD overspent` : ""}</span> : undefined}
       actions={<>
-        {stale && <p className="home-finance-status" role="status">{stale.reason} <Button variant="quiet" size="compact" onClick={stale.onRetry}>Retry</Button></p>}
-        {!online && <p className="home-finance-status" role="status">Offline, showing the last figures.</p>}
-        {monthlyError && <p className="home-finance-status" role="status">Monthly details unavailable.</p>}
+        <InlineRefreshStatus pending={refreshPending && !preview} failed={!!stale} hasFigures={heroValue != null || !!overview} label="Home overview" onRetry={stale?.onRetry} />
+        {!online && !stale && <p className="home-finance-status" role="status">Offline, showing the last figures.</p>}
+
         {balanceDetail && <div className="wallet-balance-detail">{balanceDetail}</div>}{feedback}
       </>}
     />

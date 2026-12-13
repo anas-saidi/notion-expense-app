@@ -21,7 +21,7 @@ import { accountKey, checkedFundsAfter } from "../lib/balance-checks";
 import { HomeScreen } from "./components/HomeScreen";
 import { LoadingRecovery } from "./components/ui/LoadingRecovery";
 
-const ReflectScreen = dynamic(() => import("./components/ReflectScreen").then(m => m.ReflectScreen), { loading: () => <ScreenLoadingSkeleton label="Loading Reflect" /> });
+const ReflectScreen = lazy(() => import("./components/ReflectScreen").then(m => ({ default: m.ReflectScreen })));
 import { CategoriesScreen } from "./components/CategoriesScreen";
 const AddTransactionSheet = dynamic(() => import("./components/AddTransactionSheet").then(m => m.AddTransactionSheet));
 const AccountIncomeSheet = dynamic(() => import("./components/AccountIncomeSheet").then(m => m.AccountIncomeSheet));
@@ -243,6 +243,8 @@ export default function App() {
   const [detailsAccount, setDetailsAccount] = useState<Account | null>(null);
   useEffect(() => { if (detailsAccount) setAccountDetailsLoaded(true); }, [detailsAccount]);
   const [editingTransactionId, setEditingTransactionId] = useState<string | null>(null);
+  const [editingActivity, setEditingActivity] = useState<{ source: "account" | "category"; transaction: Transaction } | null>(null);
+  const [categoryTransactionRevision, setCategoryTransactionRevision] = useState(0);
   const [editingOriginal, setEditingOriginal] = useState<{ amount: number; accountId: string; categoryId: string | null } | null>(null);
   const [detailsTransaction, setDetailsTransaction] = useState<Transaction | null>(null);
   const [archivedTransaction, setArchivedTransaction] = useState<Transaction | null>(null);
@@ -518,7 +520,8 @@ export default function App() {
     const active = catalog.filter((category) => !category.snoozed && !category.archived);
     setCategories(active);
     setFrozenCategories(catalog.filter((category) => category.snoozed && !category.archived));
-    if (active.length > 0 && !categoryId) setCategoryId(active[0].id);
+    // An in-flight catalog read must not overwrite the category just loaded by an editor.
+    if (active.length > 0) setCategoryId(current => current || active[0].id);
   };
 
   const fetchAccounts = async () => {
@@ -626,16 +629,16 @@ export default function App() {
   }, [accounts, detailsAccount]);
 
   useEffect(() => {
-    if (initialCatApplied.current) return;
+    if (initialCatApplied.current || editingTransactionId) return;
     if (!lastUsedCatId || !categories.length) return;
     const cat = categories.find((c) => c.id === lastUsedCatId);
     if (!cat) return;
     initialCatApplied.current = true;
     setCategoryId(cat.id);
-  }, [lastUsedCatId, categories]);
+  }, [lastUsedCatId, categories, editingTransactionId]);
 
   useEffect(() => {
-    if (initialAcctApplied.current) return;
+    if (initialAcctApplied.current || editingTransactionId) return;
     if (!accounts.length || !categories.length || !categoryId) return;
     const cat = categories.find((c) => c.id === categoryId);
     if (!cat?.defaultAccount) {
@@ -646,15 +649,16 @@ export default function App() {
     const acct = accounts.find((a) => normId(a.id) === normId(cat.defaultAccount!));
     if (acct) setAccountId(acct.id);
     initialAcctApplied.current = true;
-  }, [categoryId, categories, accounts]);
+  }, [categoryId, categories, accounts, editingTransactionId]);
 
   useEffect(() => {
-    if (!categories.length) return;
+    // Defaults belong to a new expense, not an existing cross-wallet ledger row.
+    if (editingTransactionId || !categories.length) return;
     const current = categories.find((category) => category.id === categoryId);
     if (current && categoryMatchesScope(current, budgetScope, accounts)) return;
     const nextCategory = categories.find((category) => categoryMatchesScope(category, budgetScope, accounts));
     if (nextCategory) setCategoryId(nextCategory.id);
-  }, [budgetScope, categories, categoryId, accounts]);
+  }, [budgetScope, categories, categoryId, accounts, editingTransactionId]);
 
   useEffect(() => {
     const raw = localStorage.getItem("expenseCorpus");
@@ -711,6 +715,8 @@ export default function App() {
       return;
     }
     setEditingTransactionId(transaction.id);
+    setStatus("idle");
+    setErrorMsg("");
     setTransactionType(isIncome ? "Income" : "Expense");
     setIncomeUse(transaction.incomeUse ?? "contributions");
     setEditingOriginal({ amount: transaction.amount, accountId: transaction.accountId ?? "", categoryId: transaction.category ?? null });
@@ -725,6 +731,13 @@ export default function App() {
     setCategoryId(transaction.category ?? "");
     setAccountId(transaction.accountId ?? "");
     setShowAddModal(true);
+  };
+
+  const editActivityTransaction = (source: "account" | "category", transaction: Transaction, opener: HTMLButtonElement) => {
+    // Safari does not focus a button by touch before the sheet captures its opener.
+    opener.focus({ preventScroll: true });
+    setEditingActivity({ source, transaction });
+    editTransaction(transaction);
   };
 
   const refreshAffectedData = useCallback(async () => {
@@ -749,7 +762,8 @@ export default function App() {
   }, [historyStartMonth, historyMonth, homeMonth, tab, fetchHistoryTransactions]);
 
   const deleteTransaction = async (id: string) => {
-    const transaction = historyTransactions.find(item => item.id === id) ?? transactions.find(item => item.id === id);
+    const transaction = historyTransactions.find(item => item.id === id) ?? transactions.find(item => item.id === id) ??
+      (editingActivity?.transaction.id === id ? editingActivity.transaction : undefined);
     if (!transaction) return false;
     setArchiveStatus("archiving");
     try {
@@ -766,6 +780,7 @@ export default function App() {
         return next;
       });
       setArchivedTransaction(transaction);
+      if (editingActivity?.source === "category" && editingActivity.transaction.id === id) setCategoryTransactionRevision(value => value + 1);
       setArchiveStatus("archived");
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
       undoTimerRef.current = setTimeout(() => { setArchivedTransaction(null); setArchiveStatus("idle"); }, 10000);
@@ -789,6 +804,7 @@ export default function App() {
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
       setArchivedTransaction(null);
       setArchiveStatus("idle");
+      if (showCategoryDetails) setCategoryTransactionRevision(value => value + 1);
       await refreshAffectedData();
     } catch (error) {
       setArchiveStatus("error");
@@ -1382,6 +1398,8 @@ export default function App() {
       setSuggestedCatId(null);
       setDate(today());
       if (isEditing) {
+        if (editingActivity?.source === "category") setCategoryTransactionRevision(value => value + 1);
+        setEditingActivity(null);
         setShowAddModal(false);
         setStatus("idle");
         setTransactionType("Expense");
@@ -1407,7 +1425,7 @@ export default function App() {
     restartFinancialReads();
     setLoadAttempt(value => value + 1);
   };
-  const recovery = <LoadingRecovery key={tab} loading={(tab === "home" && !!savedOverview && monthLoading && !monthError) || screenIsLoading({ tab, core: loading, home: secondaryLoading, month: monthLoading, budget: budgetRefreshing, bills: billsLoading, history: historyLoading, refreshing: refreshState === "updating" || budgetRefreshing })} onRetry={retryLoading} />;
+  const recovery = tab === "home" ? null : <LoadingRecovery key={tab} loading={screenIsLoading({ tab, core: loading, home: secondaryLoading, month: monthLoading, budget: budgetRefreshing, bills: billsLoading, history: historyLoading, refreshing: refreshState === "updating" || budgetRefreshing })} onRetry={retryLoading} />;
 
   // Not yet mounted: server and first client render must match — show a neutral shell
   if (!mounted || loading) return <AppLoadingSkeleton recovery={recovery} />;
@@ -1492,7 +1510,7 @@ export default function App() {
     >
       {recovery}
       {/* A background refresh after a save shows nothing (amounts hold their last value); only a failed refresh says so. */}
-      {refreshState === "stale" && (
+      {tab !== "home" && refreshState === "stale" && (
         <div role="status" aria-live="polite" style={refreshStatusStyle}>
           <span>{refreshError ?? "Could not refresh"}</span> <Button variant="quiet" size="compact" onClick={() => setLoadAttempt(value => value + 1)}>Retry</Button>
         </div>
@@ -1550,7 +1568,8 @@ export default function App() {
           savedWink={savedWink}
           moneyMoved={moneyMoved}
           savedOverview={savedOverview}
-          refreshStale={refreshState === "stale" ? { reason: refreshError ?? "Could not refresh", onRetry: () => setLoadAttempt(value => value + 1) } : null}
+          refreshPending={monthLoading}
+          refreshStale={refreshState === "stale" || monthError ? { onRetry: retryLoading } : null}
           contributions={!monthLoading && !monthError && (monthlySummary.contributionError ? <p role="note" style={{ color: "var(--muted)", fontSize: 13 }}>Confirmed contributions unavailable</p> : null)}
           savingsGap={savingsGap ?? undefined}
           contributionLeft={contributionLeft}
@@ -1558,7 +1577,7 @@ export default function App() {
           balanceReviews={balanceChecksToReview(balanceChecks.checks, balanceChecks.reviewCounts, accounts, budgetScope)}
           onReviewBalance={account => { setStartBalanceCheck(true); setDetailsAccount(account); }}
           balanceChecks={<PendingBalanceChecks onRetry={() => void balanceChecks.refresh()} error={balanceChecks.error} paused={balanceChecks.paused} loading={balanceChecks.loading} />}
-          billsSection={<BillsSection data={billsData} loading={billsLoading && !billsData} refreshing={billsLoading || refreshState === "updating"} error={billsError} categories={[...categories, ...frozenCategories]} accounts={checkedAccounts} scope={budgetScope} onRetry={() => { void refreshAffectedData().catch(error => showToast(error.message)); }} onChanged={refreshAffectedData} />}
+          billsSection={<BillsSection data={billsData} loading={billsLoading && !billsData} refreshing={billsLoading || refreshState === "updating"} pendingRead={billsLoading} error={billsError} categories={[...categories, ...frozenCategories]} accounts={checkedAccounts} scope={budgetScope} onRetry={() => { void refreshAffectedData().catch(error => showToast(error.message)); }} onChanged={refreshAffectedData} />}
           monthlyLoading={!monthError && (monthLoading || monthlySummary.start !== monthBounds(`${homeMonth}-01`).start)}
           monthlyError={monthError}
           spendingSummary={spendingSummary}
@@ -1651,6 +1670,7 @@ export default function App() {
       </KeptScreen>)}
 
       {visitedTabs.has("history") && (<KeptScreen active={tab === "history"}>
+        <Suspense fallback={<ScreenLoadingSkeleton view={reflectView} />}>
         <ReflectScreen
           transactions={historyTransactions}
           monthlySummary={historySummary}
@@ -1681,6 +1701,7 @@ export default function App() {
             setShowAddModal(true);
           }}
         />
+        </Suspense>
       </KeptScreen>)}
 
       <DeferredMount active={showAddModal}>      <AddTransactionSheet
@@ -1748,6 +1769,7 @@ export default function App() {
         canSubmit={canSubmit}
         allCategories={categories.filter(c => !isSavingsCategory(c))}
         modeVariant={editingTransactionId ? "edit" : "create"}
+        layered={editingActivity !== null}
         incomeUse={incomeUse}
         onIncomeUseChange={setIncomeUse}
         transactionType={transactionType}
@@ -1803,6 +1825,7 @@ export default function App() {
           setShowAddModal(false);
           setEditingTransactionId(null);
           setEditingOriginal(null);
+          setEditingActivity(null);
           setStatus("idle");
         }}
         onAmountChange={(value) => {
@@ -1900,6 +1923,8 @@ export default function App() {
         onFreeze={detailsCategory && !detailsCategory.snoozed ? () => freezeCategory(detailsCategory) : undefined}
         onUnfreeze={detailsCategory?.snoozed ? () => { void reviveCategory(detailsCategory, false); setShowCategoryDetails(false); } : undefined}
         onTransactionsChanged={refreshAffectedData}
+        onEditActivity={(transaction, opener) => editActivityTransaction("category", transaction, opener)}
+        transactionRevision={categoryTransactionRevision}
       /></DeferredMount>
 
       <DeferredMount active={withdrawCategory !== null}>      <SavingsWithdrawSheet
@@ -1950,6 +1975,7 @@ export default function App() {
         onIncome={(acct) => { setDetailsAccount(null); setIncomeAccount(acct); }}
         onReconcileSuccess={(msg) => { refreshAccountsData(msg); }}
         onTransactionsChanged={() => { fetchTransactions(); refreshBudgetData(); }}
+        onEditActivity={(transaction, opener) => editActivityTransaction("account", transaction, opener)}
       />}
 
       <DeferredMount active={incomeAccount !== null}>      <AccountIncomeSheet

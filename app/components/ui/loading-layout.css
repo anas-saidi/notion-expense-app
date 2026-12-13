@@ -1,0 +1,20 @@
+.loading-layout .skeleton, #panel-history .skeleton, #panel-home .skeleton { animation: none; background: var(--surface2); }
+.app-header.loading-app-header { display: flex; align-items: center; justify-content: space-between; }
+.loading-scope-icons { display: flex; align-items: center; padding-inline: 12px; gap: 35px; }
+.loading-settings { width: 44px; height: 44px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; color: var(--muted); }
+.loading-home-section { margin-block: 20px; }
+.loading-home-section h2 { color: var(--muted); font-size: var(--type-label); font-weight: 600; margin: 0 0 12px; }
+.loading-due-row { min-height: 60px; display: grid; grid-template-columns: 44px minmax(0,1fr) 48px; align-items: center; gap: 12px; }
+.loading-startup-dock { position: fixed; inset-inline-start: 50%; bottom: max(12px, calc(env(safe-area-inset-bottom, 0px) - 14px)); transform: translateX(-50%); border: 1px solid var(--surface2); border-radius: 32px; background: var(--surface); display: flex; gap: 0; padding: 4px; color: var(--muted); }
+.loading-startup-dock span { width: min(52px, calc((100vw - 32px) / 4)); height: 48px; display: grid; place-items: center; border-radius: 26px; }
+.loading-startup-dock span:first-child { background: var(--surface2); }
+@media (min-width: 768px) { .loading-startup-dock { display: none; } }
+.loading-reflect-tabs { display:flex; justify-content:center; gap:24px; }
+.loading-reflect-overview { display:grid; gap:18px; }
+.loading-finance-metric { display:grid; place-items:center; gap:16px; min-height:128px; }
+.loading-finance-label { color:var(--muted); font-size:var(--type-label); }
+.loading-reflect-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-block:18px 8px; }
+.loading-axis-legend { display:flex; align-items:center; justify-content:center; gap:16px; height:20px; }
+.loading-chart-axes { height:calc(100% - 36px); margin:8px 8px 0 24px; border-bottom:1px solid var(--surface2); border-inline-start:1px solid var(--surface2); background:repeating-linear-gradient(to bottom, transparent 0 calc(25% - 1px), var(--surface2) calc(25% - 1px) 25%); }
+.loading-category-row { display:grid; grid-template-columns:29px minmax(0,1fr) 53px; align-items:center; gap:12px; min-height:72px; }
+.loading-category-row>div { display:grid; gap:10px; }

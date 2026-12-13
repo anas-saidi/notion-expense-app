@@ -123,6 +123,10 @@ Preserved from the previous roadmap. Do not treat old architectural assumptions 
 
 Keep the existing composer, decimal input and guards. In its manual form, anchor the existing matte sheet to the mobile visual viewport while the keyboard is present and put the existing submit action outside its scrolling fields. Restore focus to the dock Add after dismissal, including Safari taps. Local fixture verification: TypeScript passed; WebKit and Chromium passed at 390×844 light and 320×720 dark with Reduce Motion, simulating the panned keyboard viewport; no transaction writes. Full suite: 768 passed, 5 skipped, 2 Casablanca date assertions reproduced on the unchanged live baseline. Physical iPhone Safari and Home Screen acceptance remains open.
 
+### Edit recorded expenses from account and category Activity (verify)
+
+Keep the existing editor above the originating activity view; dismissing it leaves the view, month and scroll intact. Account Activity also supports normal income. Category expenses hand off only the canonical transaction from the existing query. Transfers, funding and repayment rows keep their existing behavior. Verified in WebKit and Chromium at 390×844 with sample data: touch and keyboard activation, nested focus and scroll return, same-list refresh, and the original category/ledger account surviving a delayed catalog refresh. Eight targeted regression tests and TypeScript passed. No release or physical iPhone acceptance yet.
+
 ## Done
 
 No item from this intake has shipped/accepted completion evidence yet. Move completed rows here with their stable ID, outcome and commit/verification/release references; future agents must not pick them again.

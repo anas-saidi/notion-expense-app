@@ -1,4 +1,6 @@
 import { FUNDING_OPERATION, SAVINGS_UNDONE, readText } from "../../../../../lib/savings-funding";
+import { mapTransactionPage } from "@/lib/transaction-page";
+import { canEditActivityTransaction } from "@/lib/activity-transaction";
 import { withMirrorReads } from "../../../../../lib/mirror/routes";
 import { NextRequest, NextResponse } from "next/server";
 import { queryDatabaseAll } from "@/lib/notion-api";
@@ -36,6 +38,7 @@ type TimelineEvent = {
   sourceDb: "funds" | "transactions";
   readOnly?: boolean;
   savingsFundingOperation?: string;
+  transaction?: ReturnType<typeof mapTransactionPage>;
 };
 
 function normalizeId(id: string) {
@@ -321,6 +324,12 @@ async function handleGET(
         accountId,
         accountName: account?.name ?? null,
         sourceDb: "transactions",
+        // Display fallbacks are not acceptable editor inputs. Include only the
+        // canonical transaction actually returned by this category's query.
+        transaction: (() => {
+          const transaction = mapTransactionPage(page);
+          return canEditActivityTransaction(transaction, { categoryId: id }) ? transaction : undefined;
+        })(),
       };
     });
 
