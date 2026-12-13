@@ -87,7 +87,7 @@
   cursor: pointer;
 }
 
-/* Settings navigation row (Accounts). Hover and press states live in globals.css. */
+/* Settings navigation rows. Hover and press states live in globals.css. */
 .settings-navigation-row {
   width: 100%;
   min-height: 48px;
@@ -100,9 +100,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  text-align: left;
+  text-align: start;
+  text-decoration: none;
+  font-family: inherit;
   cursor: pointer;
 }
+.settings-navigation-row svg { color: var(--text2); flex-shrink: 0; }
 
 /* Close button placed at the end of a grid header. */
 .sheet-close-end { justify-self: end; }

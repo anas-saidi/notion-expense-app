@@ -9,6 +9,12 @@
 .single-select-trigger[data-popup-open],.single-select-trigger:hover { background:var(--surface2); color:var(--text); }
 .single-select-trigger:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
 .single-select-trigger > span:last-child { display:inline-flex; flex:none; }
+.single-select-trigger.single-select-row {
+  width:100%; min-height:48px; padding:0; border-radius:var(--radius-control);
+  font-size:var(--type-body); font-weight:400; text-align:start;
+}
+.single-select-row-label { color:var(--text); }
+.single-select-trigger > .single-select-current { align-items:center; gap:var(--space-2); }
 .single-select-positioner { z-index:190; outline:none; }
 .single-select-popup {
   min-width:min(176px, var(--available-width)); max-width:var(--available-width);
