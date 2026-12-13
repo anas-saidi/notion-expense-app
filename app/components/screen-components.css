@@ -128,19 +128,24 @@ button.home-account-card:active { background: var(--surface2); }
    Finance content stays matte; the native floating navigation is unchanged. */
 .home-account-stack[data-swipe] {
   --account-overhang: var(--app-content-gutter, 0px);
+  --account-card-height: max(102px, 6.375rem);
   display: flex;
   min-width: 0;
   gap: 10px;
   margin-inline-end: calc(-1 * var(--account-overhang));
   padding-inline-end: var(--account-overhang);
   overflow-x: auto;
+  overflow-y: hidden;
+  min-block-size: var(--account-card-height);
   overscroll-behavior-x: contain;
   scroll-padding-inline-end: var(--account-overhang);
   scroll-snap-type: x mandatory;
   scrollbar-width: thin;
 }
 .home-account-stack[data-swipe] > li {
+  display: flex;
   min-width: 0;
+  min-block-size: var(--account-card-height);
   flex: 0 0 calc(100% - 34px);
   scroll-snap-align: start;
 }
@@ -153,7 +158,7 @@ button.home-account-card:active { background: var(--surface2); }
   align-content: center;
   column-gap: 10px;
   row-gap: 5px;
-  min-height: 102px;
+  min-block-size: var(--account-card-height);
   padding: 15px 30px 15px 16px;
   position: relative;
   background: var(--surface);

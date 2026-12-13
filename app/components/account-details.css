@@ -48,3 +48,27 @@
 .account-history-income-key { background: var(--success); }
 .account-history-spending-key { background: var(--text2); }
 .account-history-note { margin: 0; color: var(--text2); font-size: .75rem; }
+
+/* This disclosure opens into the account sheet's scroll flow, never over it. */
+.account-fund-disclosure > summary { width: 100%; box-sizing: border-box; }
+.account-fund-options { list-style: none; margin: 0; padding: 0; }
+.account-fund-options button {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  padding: 6px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.account-fund-options button > svg { color: var(--muted); }
+.account-fund-options button:active { background: var(--surface2); }
+.account-fund-options button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }

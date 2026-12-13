@@ -2020,6 +2020,7 @@ export default function App() {
         onBalanceCheckChanged={balanceChecks.refresh}
         onBalanceCheckSaved={balanceChecks.applySavedCheck}
         account={detailsAccount && (displayAccounts.find((a) => a.id === detailsAccount.id) ?? detailsAccount)}
+        compactPersonalLabels={budgetScope === "anas" && ownHubby && detailsScope === "anas" && !showManageScreen}
         transactions={transactions}
         historySnapshot={accountHistorySnapshot}
         historyRefreshing={monthLoading || budgetRefreshing || refreshState === "updating"}

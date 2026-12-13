@@ -42,3 +42,7 @@ The permanent hierarchy is **account identity → choose view → act or inspect
 
 ### Account carousel: glass rim
 - The requested glass-like finish is a one-pixel static rim with a highlight and low edge. The plate behind the amount stays opaque; the account rail adds no blur, optical filter, or new material to navigation. Default matte borders remain for unsupported browsers, forced colors, and reduced transparency.
+
+### iPhone rail and funding follow-up
+- Reserve the shared minimum card height on both the horizontal scroll rail and each card item; only horizontal scrolling is permitted. Preserve the side peek, rim, and no-arrow carousel. Mobile browser checks cannot substitute for the installed iPhone Home Screen after a swipe.
+- Use the existing matte disclosure pattern for funding. Choices expand inline at sheet width, so Activity and Monthly contributions move down instead of being covered. The selected category and account IDs and all eligibility and save rules stay unchanged. In an already scoped personal view, omit redundant owner names unless removing them would create ambiguous choices.

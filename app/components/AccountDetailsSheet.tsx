@@ -9,7 +9,7 @@ import { money, type BalanceCheckView } from "../../lib/balance-checks";
 import { Skeleton, SkeletonRegion } from "./ui/Skeleton";
 import { DatePicker } from "./DatePicker";
 import { ChoicePicker } from "./ChoicePicker";
-import { SingleSelectMenu } from "./ui/SingleSelectMenu";
+import "./finance-detail.css";
 
 import { useState, useMemo, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -39,6 +39,8 @@ import {
   XIcon,
   ArrowLeftIcon,
   ChevronLeftIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
   PlusIcon,
 } from "./ui/icons";
 
@@ -51,6 +53,7 @@ type AccountDetailsSheetProps = {
   onBalanceCheckChanged?: () => Promise<void>;
   onBalanceCheckSaved?: (accountId: string, check: BalanceCheckView | null) => void;
   account: Account | null;
+  compactPersonalLabels?: boolean;
   transactions: Transaction[];
   historySnapshot?: AccountHistorySnapshot | null;
   historyRefreshing?: boolean;
@@ -76,6 +79,12 @@ type AddedTxn = {
   date: string;
 };
 
+// This is presentation only: IDs and ledger labels are unchanged.
+function personalDisplayLabel(value: string) {
+  return value.replace(/^(?:hubby|husband|anas)(?:\s*:\s*|\s+|$)/i, "")
+    .replace(/\s*\(\s*(?:hubby|husband|anas)\s*\)\s*$/i, "").trim();
+}
+
 function fmtMonth(m: string) {
   const [y, mo] = m.split("-").map(Number);
   return new Date(y, mo - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
@@ -90,6 +99,7 @@ export function AccountDetailsSheet({
   onBalanceCheckChanged,
   onBalanceCheckSaved,
   account,
+  compactPersonalLabels = false,
   transactions,
   historySnapshot,
   historyRefreshing = false,
@@ -328,6 +338,18 @@ export function AccountDetailsSheet({
   if (!account) return null;
 
   const isNegative = liveBalance < 0;
+  const heading = compactPersonalLabels
+    ? personalDisplayLabel(account.label) || account.type || "Account"
+    : account.label;
+  const showType = account.type && account.type.toLowerCase() !== heading.toLowerCase();
+  const shortLabels = fundChoices.map(category => compactPersonalLabels
+    ? personalDisplayLabel(category.name) || category.name
+    : category.name);
+  const labelCounts = new Map<string, number>();
+  for (const label of shortLabels) {
+    const key = label.toLowerCase();
+    labelCounts.set(key, (labelCounts.get(key) ?? 0) + 1);
+  }
 
   const body = (
       <Tabs.Root value={view} onValueChange={value => { if (value === "overview" || value === "history") setView(value); }}
@@ -338,8 +360,8 @@ export function AccountDetailsSheet({
           <div style={acctIdentityStyle}>
             <div style={iconCircleStyle}><CategoryIcon icon={accountIconSource(account.type)} size={24} /></div>
             <div>
-              <h2 style={acctNameStyle}>{account.label}</h2>
-              {account.type && <p style={acctTypeStyle}>{account.type}</p>}
+              <h2 style={acctNameStyle}>{heading}</h2>
+              {showType && <p style={acctTypeStyle}>{account.type}</p>}
             </div>
           </div>
           {!embedIn && <SheetCloseButton onClick={handleClose} aria-label="Close" />}
@@ -516,7 +538,7 @@ export function AccountDetailsSheet({
           </motion.section>
         ) : (<>
         <div style={heroStyle}>
-          <p style={heroLabelStyle}>Recorded balance</p>
+          <p style={heroLabelStyle}>Balance</p>
           <p style={{ ...heroValueStyle, color: isNegative ? "var(--danger)" : "var(--text)" }}>
             {account.balance == null ? <span className="account-balance-unavailable">Unavailable</span> : <Money value={liveBalance} currency subtleDecimals />}
           </p>
@@ -547,12 +569,22 @@ export function AccountDetailsSheet({
             onClick={() => { setCheckVersion(balanceCheck?.version ?? null); setActualBalance(balanceCheck ? String(balanceCheck.estimatedActual) : savedCountForReview != null ? String(savedCountForReview) : ""); setCheckMessage(null); setShowReconcile(true); }}
           />
         </div>
-        {onFundCategory && fundChoices.length > 0 && <SingleSelectMenu label="Fund a category" placeholder="Fund a category" value={null}
-          items={fundChoices.map(category => ({ value: category.id, label: category.name }))}
-          onChange={id => {
-            const category = fundChoices.find(item => item.id === id);
-            if (category && !save.saving) { handleClose(); onFundCategory(account, category); }
-          }} />}
+        {onFundCategory && fundChoices.length > 0 && (
+          <details className="finance-detail-disclosure account-fund-disclosure" key={account.id}>
+            <summary tabIndex={0}>Fund a category <ChevronDownIcon size={16} aria-hidden="true" /></summary>
+            <ul className="account-fund-options" role="list" aria-label="Categories to fund">
+              {fundChoices.map((category, index) => <li key={category.id}>
+                <button type="button" disabled={save.saving} onClick={() => {
+                  if (!save.saving) { handleClose(); onFundCategory(account, category); }
+                }}>
+                  <CategoryIcon icon={category.icon} categoryName={category.name} size={22} />
+                  <span>{(labelCounts.get(shortLabels[index].toLowerCase()) ?? 0) > 1 ? category.name : shortLabels[index]}</span>
+                  <ChevronRightIcon size={15} aria-hidden="true" />
+                </button>
+              </li>)}
+            </ul>
+          </details>
+        )}
 
         {contributions}
         </>)}
@@ -605,7 +637,7 @@ export function AccountDetailsSheet({
     <BottomSheet
       open={open}
       onClose={handleClose}
-      label={`${account.label} details`}
+      label={`${heading} details`}
       lockBackground
       detent="content"
       size="account"
