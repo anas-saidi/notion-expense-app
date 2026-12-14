@@ -12,32 +12,40 @@ export const readTimeout = (url: string) => url.includes("includeJointDebt=true"
 // The last good answer of the reads Home needs first, kept on this device so the
 // app can show it the moment it opens and refresh in the background. Only these
 // reads: they are small, and they are the ones a person waits on at launch.
-const SAVED_PREFIX = "finance-read:v1:";
+const SAVED_PREFIX = "finance-read:v2:";
+let readOwner: string | null = null;
+export function setReadOwner(owner: string | null) {
+  if (readOwner === owner) return;
+  restartFinancialReads();
+  invalidateFinancialReads();
+  readOwner = owner;
+}
+const storageKey = (url: string) => SAVED_PREFIX + readOwner + ":" + url;
 const SAVED_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const SAVED_MAX_CHARS = 1_500_000;
 const SAVED_READS = ["/api/categories?", "/api/accounts", "/api/bills", "/api/transactions?page_size=100", "/api/monthly-summary?"];
 const savable = (url: string) => SAVED_READS.some(prefix => url === prefix || url.startsWith(prefix));
 
 function saveRead(url: string, data: unknown, now = Date.now()) {
-  if (typeof window === "undefined" || !savable(url)) return;
+  if (typeof window === "undefined" || !readOwner || !savable(url)) return;
   try {
     const value = JSON.stringify({ savedAt: now, data });
     if (value.length > SAVED_MAX_CHARS) return;
     for (let i = localStorage.length - 1; i >= 0; i -= 1) {
       const key = localStorage.key(i);
-      if (!key?.startsWith(SAVED_PREFIX) || key === SAVED_PREFIX + url) continue;
+      if (!key?.startsWith(SAVED_PREFIX) || key === storageKey(url)) continue;
       const savedAt = Number(JSON.parse(localStorage.getItem(key) ?? "{}").savedAt);
       if (!(now - savedAt < SAVED_MAX_AGE_MS)) localStorage.removeItem(key);
     }
-    localStorage.setItem(SAVED_PREFIX + url, value);
+    localStorage.setItem(storageKey(url), value);
   } catch { /* Storage full, blocked or private: the live read still works. */ }
 }
 
 /** The last good answer for this read on this device, if it is under a week old. */
 export function readSavedApiJson<T>(url: string, now = Date.now()): { data: T; savedAt: number } | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || !readOwner) return null;
   try {
-    const saved = JSON.parse(localStorage.getItem(SAVED_PREFIX + url) ?? "null");
+    const saved = JSON.parse(localStorage.getItem(storageKey(url)) ?? "null");
     if (!saved || typeof saved.savedAt !== "number" || now - saved.savedAt >= SAVED_MAX_AGE_MS || saved.data == null) return null;
     return { data: saved.data as T, savedAt: saved.savedAt };
   } catch { return null; }
@@ -58,6 +66,8 @@ export function clearSavedReads() {
 export function fetchApiJson<T>(url: string, retries = 2): Promise<T> {
   const existing = inFlight.get(url);
   if (existing) return existing as Promise<T>;
+  const owner = readOwner;
+  const revision = getFinancialReadRevision();
   const controller = new AbortController();
   controllers.set(controller, url);
   const request = (async () => {
@@ -72,7 +82,7 @@ export function fetchApiJson<T>(url: string, retries = 2): Promise<T> {
       }
       const data = await response.json();
       if (response.ok) {
-        saveRead(url, data);
+        if (owner === readOwner && revision === getFinancialReadRevision() && !controller.signal.aborted) saveRead(url, data);
         if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("finance-data-source", { detail: {
           url, source: response.headers.get("X-Finance-Data-Source"), syncedAt: response.headers.get("X-Finance-Synced-At"),
         } }));
@@ -80,7 +90,7 @@ export function fetchApiJson<T>(url: string, retries = 2): Promise<T> {
       }
       if (data.retryable !== false && (response.status === 429 || response.status >= 500) && attempt < retries) {
         const retryAfter = Number(response.headers.get("Retry-After"));
-        await wait(retryAfter > 0 ? retryAfter * 1000 : 900 * (attempt + 1));
+        await wait(retryAfter > 0 ? Math.min(retryAfter * 1000, 3000) : 900 * (attempt + 1));
         controller.signal.throwIfAborted();
         continue;
       }
@@ -120,17 +130,17 @@ export function historyReadUrls(startMonth: string, endMonth = startMonth) {
   };
 }
 
-/** Activity needs transactions, not the funds query used by spending comparisons. */
-export async function fetchHistoryData({ startMonth, endMonth = startMonth, view, snapshot }: {
-  startMonth: string; endMonth?: string; view: "spending" | "activity";
+/** A complete period ledger powers both Reflect views. Plan comparisons load separately. */
+export async function fetchHistoryData({ startMonth, endMonth = startMonth, snapshot }: {
+  startMonth: string; endMonth?: string;
   snapshot?: { month: string; expires: number; data: MonthlyData } | null;
 }) {
-  const monthly = startMonth && startMonth === endMonth
-    ? snapshot?.month === startMonth && snapshot.expires > Date.now() ? snapshot.data
-      : view === "spending" ? await fetchMonthlyData(startMonth, endMonth) : null
-    : null;
-  const transactions = monthly?.transactions ?? (await fetchApiJson<{ transactions: Transaction[] }>(historyReadUrls(startMonth, endMonth).transactions)).transactions;
-  return { transactions: transactions ?? [], summary: monthly?.summary ?? null };
+  if (startMonth && startMonth === endMonth && snapshot?.month === startMonth && snapshot.expires > Date.now()) {
+    return { transactions: snapshot.data.transactions, summary: snapshot.data.summary };
+  }
+  const { transactions } = await fetchApiJson<{ transactions: Transaction[] }>(historyReadUrls(startMonth, endMonth).transactions, 0);
+  if (!Array.isArray(transactions)) throw new Error("Period transactions unavailable");
+  return { transactions, summary: null };
 }
 
 /** Explicit user recovery cancels pending GETs so retry cannot rejoin a stalled read. */

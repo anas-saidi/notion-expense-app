@@ -33,6 +33,7 @@ type HomeScreenProps = {
   contributionLeft?: { partner: "anas" | "salma"; left: number }[];
   categories: Category[];
   monthlyLoading?: boolean;
+  summaryReadOnly?: boolean;
   monthlyError?: boolean;
   spendingSummary?: MonthlySummary;
   spendingLoading?: boolean;
@@ -90,6 +91,7 @@ export function HomeScreen({
   onOpenContributions,
   categories,
   monthlyLoading = false,
+  summaryReadOnly = false,
   monthlyError = false,
   secondaryLoading = false,
   planningReady = true,
@@ -196,7 +198,7 @@ export function HomeScreen({
   const plannedCount = plannedScopes
     ? Object.values(plannedScopes).filter(Boolean).length
     : 0;
-  const showMonthEndAlert = !firstLow && !secondaryLoading && !monthlyLoading && !monthlyError && planningReady && isCurrentMonth && (planningCurrentMonth || daysUntilMonthEnd <= 2) && !allScopesPlanned;
+  const showMonthEndAlert = !firstLow && (!secondaryLoading || (budgetScope !== "joint" && planningReady)) && !monthlyLoading && !monthlyError && planningReady && isCurrentMonth && (planningCurrentMonth || daysUntilMonthEnd <= 2) && !allScopesPlanned;
   const jointFuturePlan = budgetScope === "joint" && !planningCurrentMonth;
   const planningRemainingAmount = planningRemaining?.[budgetScope] ?? (jointFuturePlan ? 0 : readyToAssign);
   const planningAmount = jointFuturePlan ? Math.floor(planningRemainingAmount) : Math.round(planningRemainingAmount);
@@ -266,7 +268,7 @@ export function HomeScreen({
           overspent={overspentInCategories}
           balanceDetail={budgetScope === "joint" && !monthlyLoading && !contribStatus ? null : contributions}
           jointShortfall={jointShortfallAmount && onOpenAssign ? { amount: jointShortfallAmount, onReview: onOpenAssign } : undefined}
-          summary={summaryClauses.length > 0 ? <Summary>{joinClauses(summaryClauses)}.</Summary> : null}
+          summary={summaryClauses.length > 0 ? <Summary readOnly={summaryReadOnly}>{joinClauses(summaryClauses)}.</Summary> : null}
           feedback={balanceChecks}
           winkId={savedWink}
           onOpenPartner={onOpenContributions}

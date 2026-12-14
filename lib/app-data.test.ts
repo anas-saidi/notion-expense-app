@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clearSavedReads, fetchApiJson, fetchMonthlyData, fetchHistoryData, historyReadUrls, loadHomeData, readSavedApiJson, readTimeout, restartFinancialReads } from "./app-data";
+import { setReadOwner, clearSavedReads, fetchApiJson, fetchMonthlyData, fetchHistoryData, historyReadUrls, loadHomeData, readSavedApiJson, readTimeout, restartFinancialReads } from "./app-data";
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 it("coalesces simultaneous reads but fetches a fresh response on the next refresh", async () => {
@@ -161,21 +161,21 @@ it("retries Activity without aborting or replacing a pending Home balance read",
 it("loads Activity directly without waiting for the monthly funds/summary request", async () => {
   const request = vi.fn().mockResolvedValue(Response.json({ transactions: [{ id: "activity-only" }] }));
   vi.stubGlobal("fetch", request);
-  const result = await fetchHistoryData({ startMonth: "2026-11", view: "activity" });
+  const result = await fetchHistoryData({ startMonth: "2026-11" });
   expect(result).toEqual({ transactions: [{ id: "activity-only" }], summary: null });
   expect(request).toHaveBeenCalledOnce();
   expect(request.mock.calls[0][0]).toBe("/api/transactions?start=2026-11-01&end=2026-11-30");
 });
-it("retains the monthly summary when the visible task is the spending comparison", async () => {
+it("renders Spending from the period ledger independently of monthly funds", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ transactions: [], summary: { totalSpent: 20 } })));
-  const result = await fetchHistoryData({ startMonth: "2026-10", view: "spending" });
-  expect(result.summary).toEqual({ totalSpent: 20 });
-  expect(vi.mocked(fetch).mock.calls[0][0]).toContain("/api/monthly-summary?");
+  const result = await fetchHistoryData({ startMonth: "2026-10" });
+  expect(result.summary).toBeNull();
+  expect(vi.mocked(fetch).mock.calls[0][0]).toContain("/api/transactions?");
 });
 it("can reuse an already completed matching Home snapshot for Activity", async () => {
   vi.stubGlobal("fetch", vi.fn());
   const snapshot = { month: "2026-11", expires: Date.now() + 10000, data: { transactions: [], funds: [], summary: { totalSpent: 15 } } };
-  const result = await fetchHistoryData({ startMonth: "2026-11", view: "activity", snapshot: snapshot as any });
+  const result = await fetchHistoryData({ startMonth: "2026-11", snapshot: snapshot as any });
   expect(result.summary).toEqual({ totalSpent: 15 });
   expect(fetch).not.toHaveBeenCalled();
   expect(historyReadUrls("").transactions).toBe("/api/transactions?all=true");
@@ -193,6 +193,7 @@ describe("device-saved reads", () => {
     };
   };
   const setup = () => {
+    setReadOwner("fixture-owner");
     const storage = memoryStorage();
     vi.stubGlobal("window", { dispatchEvent: () => true });
     vi.stubGlobal("localStorage", storage);
@@ -220,7 +221,17 @@ describe("device-saved reads", () => {
     expect(readSavedApiJson("/api/bills")).toBeNull();
 
     const week = 7 * 24 * 60 * 60 * 1000;
-    storage.setItem("finance-read:v1:/api/accounts", JSON.stringify({ savedAt: Date.now() - week, data: { accounts: [] } }));
+    storage.setItem("finance-read:v2:fixture-owner:/api/accounts", JSON.stringify({ savedAt: Date.now() - week, data: { accounts: [] } }));
+    expect(readSavedApiJson("/api/accounts")).toBeNull();
+  });
+
+  it("never restores the previous signed-in owner’s read", async () => {
+    setup();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ accounts: [] })));
+    await fetchApiJson("/api/accounts");
+    setReadOwner("another-fixture-owner");
+    expect(readSavedApiJson("/api/accounts")).toBeNull();
+    setReadOwner(null);
     expect(readSavedApiJson("/api/accounts")).toBeNull();
   });
 

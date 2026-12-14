@@ -23,7 +23,7 @@ type Props = { transactions: Transaction[]; categories: Category[]; accounts: Ac
   /** This period's biggest spending category, for the ask pills. */
   topCategoryName?: string;
   onLogAgain?: (transaction: Transaction) => void;
-  onClickTransaction: (transaction: Transaction) => void; onDeleteTransaction: (id: string) => boolean | Promise<boolean> };
+  onClickTransaction?: (transaction: Transaction) => void; onDeleteTransaction?: (id: string) => boolean | Promise<boolean> };
 export function ReflectActivity({ transactions, categories, accounts, budgetScope, periodLabel: monthLabel, transactionsLoading, searchOpen, onSearchClose, viewing, topCategoryName, onClickTransaction, onDeleteTransaction, onLogAgain }: Props) {
   const [activityQuery, setActivityQuery] = useState("");
   // Search or ask: typing filters entries instantly; asking sends the text to Gemini as a question.
@@ -118,7 +118,7 @@ export function ReflectActivity({ transactions, categories, accounts, budgetScop
                     const isTransfer = txn.type === "Transfer";
                     const prefix = isIncome ? "+" : isTransfer ? "↔" : "−";
                     return (
-                      <SwipeToDelete key={txn.id} flat deleteLabel={`Delete ${txn.name}`} onDelete={() => deletion.run(async () => await onDeleteTransaction(txn.id))}
+                      <SwipeToDelete key={txn.id} flat deleteLabel={`Delete ${txn.name}`} disabled={!onDeleteTransaction} onDelete={onDeleteTransaction ? () => deletion.run(async () => await onDeleteTransaction(txn.id)) : undefined}
                         // Swipe right: most spending repeats, so write this one again.
                         onSwipeRight={!isTransfer && onLogAgain ? () => onLogAgain(txn) : undefined} swipeRightLabel={`Log ${txn.name} again`} swipeRightIcon={<WriteIcon size={20} aria-hidden="true" />}>
                         <TransactionRow
@@ -128,7 +128,7 @@ export function ReflectActivity({ transactions, categories, accounts, budgetScop
                           tone={isIncome ? "income" : isTransfer ? "transfer" : "expense"}
                           prefix={prefix}
                           icon={isIncome ? <BanknoteIcon size={16} /> : isTransfer ? <TransferIcon size={16} /> : <CategoryIcon icon={cat?.icon ?? null} categoryName={cat?.name} size={22} />}
-                          onClick={() => onClickTransaction(txn)}
+                          onClick={onClickTransaction ? () => onClickTransaction(txn) : undefined}
                         />
                       </SwipeToDelete>
                     );

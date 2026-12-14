@@ -142,7 +142,7 @@ export function AppLoadingSkeleton({ recovery, scope = "joint" }: { recovery?: R
               <Skeleton style={{ width: 64, height: 16 }} />
             </div>
           </> : <div className="app-startup-overview" aria-hidden="true">
-            <span className="screen-hero-label">Left to spend</span>
+            <span className="screen-hero-label">Remaining, including savings</span>
             <AmountSkeleton />
             <Skeleton style={{ width: "min(64%, 230px)", height: 16 }} />
           </div>}

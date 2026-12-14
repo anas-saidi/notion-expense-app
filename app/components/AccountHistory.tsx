@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import dynamic from "next/dynamic";
 import type { Account, Category, Transaction } from "./app-types";
-import { currentMonth, fmt, monthBounds, today } from "./app-utils";
+import { currentMonth, monthBounds, today } from "./app-utils";
 import { MonthPicker } from "./DatePicker";
 import "./finance-detail.css";
 import { Money } from "./Money";
@@ -18,7 +18,7 @@ import { accountKey } from "@/lib/balance-checks";
 
 const CHART_HEIGHT = 164;
 type Data = { key: string; transactions?: Transaction[]; failed?: true };
-const shortNumber = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
+const AccountHistoryChart = dynamic(() => import("./AccountHistoryChart"), { ssr: false });
 
 export function AccountHistory({ account, month: selectedMonth, onMonthChange, categories, snapshot, active, refreshing }: {
   account: Account; month: string; onMonthChange: (month: string) => void; categories: Category[];
@@ -77,21 +77,9 @@ export function AccountHistory({ account, month: selectedMonth, onMonthChange, c
             <li><span className="account-history-spending-key" aria-hidden="true" />Spending</li>
           </ul>
           {/* Do not measure a responsive chart while its tab is hidden. The loaded rows stay mounted. */}
-          {active && <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-            <BarChart data={history.weeks} margin={{ top: 6, right: 6, left: 0, bottom: 2 }} barGap={4} accessibilityLayer>
-              <CartesianGrid strokeDasharray="3 4" stroke="var(--border2)" vertical={false} strokeOpacity={0.55} />
-              <XAxis dataKey="label" interval={0} height={25}
-                tick={{ fontSize: 11, fill: "var(--text2)" }} tickLine={false} axisLine={false} tickMargin={8} />
-              <YAxis width={43} tickCount={4} domain={[(minimum: number) => Math.min(0, minimum), (maximum: number) => Math.max(0, maximum)]}
-                tickFormatter={value => shortNumber.format(value)} tick={{ fontSize: 11, fill: "var(--text2)" }}
-                tickLine={false} axisLine={false} tickMargin={5} />
-              <Tooltip formatter={value => `${fmt(Number(value))} MAD`} labelFormatter={days => `Days ${days} of ${label}`}
-                cursor={{ fill: "var(--track)", opacity: 0.45 }}
-                contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-control)", fontSize: 12, color: "var(--text2)" }} />
-              <Bar dataKey="income" name="Income" fill="var(--success)" radius={3} maxBarSize={26} isAnimationActive={false} />
-              <Bar dataKey="spent" name="Spending" fill="var(--text2)" radius={3} maxBarSize={26} isAnimationActive={false} />
-            </BarChart>
-          </ResponsiveContainer>}
+          {active && <div style={{ height: CHART_HEIGHT }}>
+            <AccountHistoryChart weeks={history.weeks} label={label} height={CHART_HEIGHT} />
+          </div>}
         </figure> : <p className="account-history-note">No income or spending in {label}.</p>}
         {history.transferCount > 0 && <p className="account-history-note">Transfers are included in the totals below, not the chart.</p>}
         {refreshing && loadedRows && <span className="sr-only" role="status">Showing the latest loaded month while refreshing.</span>}

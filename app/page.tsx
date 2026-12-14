@@ -1,11 +1,10 @@
 "use client";
-import { screenIsLoading } from "../lib/screen-loading";
 import { runwayWindow } from "./components/category-runway";
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
 import type { AccountHistorySnapshot } from "@/lib/account-history";
-import { fetchApiJson, fetchMonthlyData, monthlyDataUrl, readSavedApiJson, fetchHistoryData, historyReadUrls, invalidateFinancialReads, restartFinancialReads, loadHomeData, type MonthlyData } from "@/lib/app-data";
+import { getFinancialReadRevision, setReadOwner, fetchApiJson, fetchMonthlyData, monthlyDataUrl, readSavedApiJson, fetchHistoryData, historyReadUrls, invalidateFinancialReads, restartFinancialReads, loadHomeData, type MonthlyData } from "@/lib/app-data";
 import { getPlanningMonth, getNextMonth, type PlanningFund } from "@/lib/planning-month";
 import { createCategorySuggester } from "@/lib/category-suggest";
 import { AppShell } from "./components/AppShell";
@@ -20,7 +19,6 @@ import { useBalanceChecks } from "./components/useBalanceChecks";
 import { PendingBalanceChecks, balanceChecksToReview } from "./components/BalanceChecks";
 import { accountKey, checkedFundsAfter } from "../lib/balance-checks";
 import { HomeScreen } from "./components/HomeScreen";
-import { LoadingRecovery } from "./components/ui/LoadingRecovery";
 
 const ReflectScreen = lazy(() => import("./components/ReflectScreen").then(m => ({ default: m.ReflectScreen })));
 import { CategoriesScreen } from "./components/CategoriesScreen";
@@ -79,7 +77,7 @@ import { AppLoadingSkeleton, ScreenLoadingSkeleton } from "./components/ui/Skele
 type ReflectView = "spending" | "activity";
 type ReflectRead = Awaited<ReturnType<typeof fetchHistoryData>>;
 
-type SessionUser = { email: string | null; name: string | null; avatarUrl: string | null };
+type SessionUser = { notionUserId?: string; email: string | null; name: string | null; avatarUrl: string | null };
 
 const FALLBACK_ACCOUNTS: Account[] = [];
 
@@ -121,6 +119,7 @@ export default function App() {
   const [showPlanReceipt, setShowPlanReceipt] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
+  const [sessionReady, setSessionReady] = useState(false);
   const [savedOwner, setSavedOwner] = useState<{ email: string; key: string } | null>(null);
   const [savedHome, setSavedHome] = useState<{ owner: string; month: string; overview: CouplePlanOverview | null } | null>(null);
   const [withdrawCategory, setWithdrawCategory] = useState<Category | null>(null);
@@ -180,6 +179,7 @@ export default function App() {
     const handler = (event: Event) => {
       const { url, syncedAt } = (event as CustomEvent<{ url: string; syncedAt: string | null }>).detail;
       setFinancialSources(previous => {
+        if ((previous[url] ?? null) === syncedAt) return previous;
         const next = { ...previous };
         if (syncedAt) next[url] = syncedAt; else delete next[url];
         return next;
@@ -276,21 +276,20 @@ export default function App() {
   const [reflectView, setReflectView] = useState<ReflectView>("spending");
   const historyRequest = useRef(0);
   const [historyMonth, setHistoryMonth] = useState(formatMonthInput(today()));
-  // Keep only the last good period for each view, in memory. Different periods
-  // must never show the previous period's figures under the new heading.
-  const [reflectReads, setReflectReads] = useState<Partial<Record<ReflectView, { period: string; data: ReflectRead }>>>({});
+  const [reflectReads, setReflectReads] = useState<{ key: string; data: ReflectRead; revision: number; expires: number }[]>([]);
+  const [planComparison, setPlanComparison] = useState<{ key: string; summary: MonthlySummary; revision: number; expires: number } | null>(null);
+  const [comparisonFailed, setComparisonFailed] = useState<string | null>(null);
+  const [comparisonAttempt, setComparisonAttempt] = useState(0);
+  const [historyPendingKey, setHistoryPendingKey] = useState<string | null>(null);
   const [historyIssue, setHistoryIssue] = useState<{ key: string; message: string } | null>(null);
-  const reflectPeriodKey = `${historyStartMonth}:${historyMonth}`;
-  const reflectKey = `${reflectView}:${reflectPeriodKey}`;
-  const lastRead = reflectReads[reflectView];
-  const spendingRead = reflectReads.spending;
-  // Spending has the same ledger rows plus a plan summary; Activity can reuse those
-  // rows, but not the other way around (Spending may need the plan summary).
-  const cachedReflect = lastRead?.period === reflectPeriodKey ? lastRead.data
-    : reflectView === "activity" && spendingRead?.period === reflectPeriodKey ? spendingRead.data : null;
+  const reflectOwner = sessionUser?.notionUserId ?? sessionUser?.email;
+  const reflectKey = JSON.stringify([reflectOwner, budgetScope, historyStartMonth, historyMonth]);
+  const lastRead = reflectReads.find(entry => entry.key === reflectKey);
+  const cachedReflect = lastRead?.data;
   const historyTransactions = cachedReflect?.transactions ?? [];
-  const historySummary = cachedReflect?.summary ?? null;
+  const historySummary = cachedReflect?.summary ?? (planComparison?.key === reflectKey ? planComparison.summary : null);
   const historyError = historyIssue?.key === reflectKey ? historyIssue.message : null;
+  const historyWritable = !!lastRead && lastRead.revision === getFinancialReadRevision() && !historyError && historyPendingKey !== reflectKey;
   const historyLoading = !cachedReflect && !historyError;
   const [corpus, setCorpus] = useState<{ description: string; categoryId: string }[]>([]);
   const [suggestedCatId, setSuggestedCatId] = useState<string | null>(null);
@@ -327,10 +326,19 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetch("/api/auth/session", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : null)
-      .then((data) => setSessionUser(data?.user ?? null))
-      .catch(() => setSessionUser(null));
+    let active = true;
+    void fetch("/api/auth/session", { cache: "no-store", signal: AbortSignal.timeout(4000) })
+      .then(response => response.ok ? response.json() : null)
+      .catch(() => null)
+      .then(async data => {
+        const identity = data?.user?.notionUserId || data?.user?.email;
+        const owner = identity ? await overviewOwner(identity) : null;
+        if (!active) return;
+        setReadOwner(owner);
+        setSessionUser(data?.user ?? null);
+        setSessionReady(true);
+      });
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -406,24 +414,53 @@ export default function App() {
 
   const fetchHistoryTransactions = useCallback(async (startMonth: string, endMonth = startMonth) => {
     const request = ++historyRequest.current;
-    const period = `${startMonth}:${endMonth}`;
-    const key = `${reflectView}:${period}`;
-    setHistoryIssue(previous => previous?.key === key ? null : previous);
+    const revision = getFinancialReadRevision();
+    const key = JSON.stringify([reflectOwner, budgetScope, startMonth, endMonth]);
+    setHistoryPendingKey(key);
+    setHistoryIssue(null);
     try {
-      const result = await fetchHistoryData({ startMonth, endMonth, view: reflectView, snapshot: monthlySnapshot.current });
+      const data = await fetchHistoryData({ startMonth, endMonth, snapshot: monthlySnapshot.current });
       if (request === historyRequest.current) {
-        setReflectReads(previous => ({ ...previous, [reflectView]: { period, data: result } }));
+        const entry = { key, data, revision, expires: Date.now() + 15000 };
+        setReflectReads(previous => [entry, ...previous.filter(other => other.key !== key)].slice(0, 8));
       }
     } catch (error) {
       if (request === historyRequest.current) setHistoryIssue({ key, message: error instanceof Error ? error.message : "Could not load Reflect" });
       throw error;
+    } finally {
+      if (request === historyRequest.current) setHistoryPendingKey(null);
     }
-  }, [reflectView]);
+  }, [reflectOwner, budgetScope]);
 
   useEffect(() => {
-    if (tab !== "history") return;
+    if (tab !== "history" || !sessionReady) return;
+    if (lastRead && lastRead.expires > Date.now() && lastRead.revision === getFinancialReadRevision()) return;
     void fetchHistoryTransactions(historyStartMonth, historyMonth).catch(() => {});
-  }, [tab, historyStartMonth, historyMonth, fetchHistoryTransactions]);
+    // Revalidate on navigation. Completing this read must not start a second one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, historyStartMonth, historyMonth, fetchHistoryTransactions, sessionReady]);
+
+  useEffect(() => {
+    if (tab !== "history" || reflectView !== "spending" || !historyMonth || historyMonth !== historyStartMonth || cachedReflect?.summary) return;
+    const revision = getFinancialReadRevision();
+    if (planComparison?.key === reflectKey && planComparison.revision === revision && planComparison.expires > Date.now()) return;
+    let active = true;
+    setComparisonFailed(null);
+    const save = (summary: MonthlySummary) => {
+      if (active && revision === getFinancialReadRevision()) setPlanComparison({ key: reflectKey, summary, revision, expires: Date.now() + 15000 });
+    };
+    const cached = monthlySnapshot.current;
+    if (cached?.month === historyMonth && cached.expires > Date.now()) {
+      save(cached.data.summary);
+    } else {
+      // Share Home's in-flight month read. Other months need only the comparison totals.
+      const url = monthlyDataUrl(historyMonth);
+      const comparisonUrl = historyMonth === homeMonth ? url : url.replace("&includeTransactions=true", "");
+      void fetchApiJson<{ summary: MonthlySummary }>(comparisonUrl, 0).then(({ summary }) => save(summary))
+        .catch(() => { if (active) setComparisonFailed(reflectKey); });
+    }
+    return () => { active = false; };
+  }, [tab, reflectView, historyMonth, historyStartMonth, homeMonth, reflectKey, cachedReflect?.summary, comparisonAttempt, planComparison]);
 
   const fetchMonthlySummary = async (month?: string) => {
     const request = ++monthRequest.current;
@@ -433,9 +470,14 @@ export default function App() {
     let fullReceived = false;
     if (shownMonth.current !== target) {
       // The month-only read never populates funding, contribution or repayment state.
-      void fetchMonthlyData(target).then(({ summary }) => {
+      void fetchMonthlyData(target).then(data => {
+        const { summary } = data;
         if (request === monthRequest.current && !fullReceived && summary.start === monthBounds(`${target}-01`).start) {
           setEarlyMonthly({ month: target, summary });
+          if (Array.isArray(data.transactions) && summary.end === monthBounds(`${target}-01`).end) {
+            monthlySnapshot.current = { month: target, data, expires: Date.now() + 15000 };
+            setAccountHistorySnapshot({ month: target, transactions: data.transactions });
+          }
         }
       }).catch(() => { /* The full read remains the fallback and owns errors. */ });
     }
@@ -532,15 +574,16 @@ export default function App() {
     if (active.length > 0) setCategoryId(current => current || active[0].id);
   };
 
-  const fetchAccounts = async () => {
+  const fetchAccounts = async (refreshChecks = true) => {
     const request = ++accountsRequest.current;
     const data = await fetchApiJson<{ accounts?: Account[] }>(ACCOUNTS_URL);
-    if (request === accountsRequest.current) { setAccounts(withDisplayNames(data.accounts ?? [])); void balanceChecks.refresh(); }
+    if (request === accountsRequest.current) { setAccounts(withDisplayNames(data.accounts ?? [])); if (refreshChecks) void balanceChecks.refresh(); }
   };
 
 
   useEffect(() => {
 
+    if (!sessionReady) return;
     let cancelled = false;
     // First open: show the last good answers kept on this device at once, marked
     // as updating, while the live read runs. Skipped when any essential is missing.
@@ -571,10 +614,10 @@ export default function App() {
         setLoadError(null);
         setSecondaryLoading(true);
         const results = await loadHomeData({
-          essentials: [fetchCategoryCatalog, fetchAccounts],
-          parallel: [() => fetchMonthlySummary(homeMonth)],
+          essentials: [fetchCategoryCatalog, () => fetchAccounts(false)],
+          parallel: [() => fetchMonthlySummary(homeMonth), fetchBills, fetchTransactions],
           onReady: () => { if (cancelled) return; coreReady.current = true; initialLoadComplete.current = true; setLoading(false); },
-          secondary: [fetchTransactions, fetchPending, fetchBills, fetchNextMonthFunds],
+          secondary: [fetchPending, fetchNextMonthFunds],
         });
         if (cancelled) return;
         const failure = results.find(result => result.status === "rejected");
@@ -595,7 +638,7 @@ export default function App() {
 
     void loadLiveData();
     return () => { cancelled = true; };
-  }, [loadAttempt]);
+  }, [loadAttempt, sessionReady]);
 
   useEffect(() => {
     if (!mounted || !categories.length || !accounts.length) return;
@@ -779,14 +822,9 @@ export default function App() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not archive transaction");
       setTransactions(prev => prev.filter(item => item.id !== id));
-      setReflectReads(previous => {
-        const next = { ...previous };
-        for (const view of ["spending", "activity"] as const) {
-          const read = previous[view];
-          if (read) next[view] = { ...read, data: { ...read.data, transactions: read.data.transactions.filter(item => item.id !== id) } };
-        }
-        return next;
-      });
+      setReflectReads(previous => previous.map(read => ({
+        ...read, data: { ...read.data, transactions: read.data.transactions.filter(item => item.id !== id) },
+      })));
       setArchivedTransaction(transaction);
       if (editingActivity?.source === "category" && editingActivity.transaction.id === id) setCategoryTransactionRevision(value => value + 1);
       setArchiveStatus("archived");
@@ -1086,12 +1124,12 @@ export default function App() {
   }), [accounts, balanceChecks.checks]);
   const filteredAccounts = checkedAccounts;
 
-  const homeCategories = [...categories]
-    .sort((a, b) => {
+  const reflectCategories = useMemo(() => [...categories, ...frozenCategories], [categories, frozenCategories]);
+  const homeCategories = useMemo(() => [...categories].sort((a, b) => {
       if (a.id === lastUsedCatId) return -1;
       if (b.id === lastUsedCatId) return 1;
       return a.name.localeCompare(b.name);
-    });
+    }), [categories, lastUsedCatId]);
 
   const getMonthlySummaryForScope = useCallback((scope: BudgetScope): MonthlySummary => {
     return scopeMonthlySummary(monthlySummary, categories, accounts, scope);
@@ -1244,10 +1282,10 @@ export default function App() {
   const [agreeRetries, setAgreeRetries] = useState(0);
   useEffect(() => {
     if (readsAgree) { setAgreeRetries(0); return; }
-    if (loading || budgetRefreshing || agreeRetries >= 2) return;
+    if (loading || monthLoading || budgetRefreshing || agreeRetries >= 2) return;
     const timer = window.setTimeout(() => { setAgreeRetries(count => count + 1); void refreshBudgetData().catch(() => {}); }, 1500);
     return () => window.clearTimeout(timer);
-  }, [readsAgree, loading, budgetRefreshing, agreeRetries]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [readsAgree, loading, monthLoading, budgetRefreshing, agreeRetries]); // eslint-disable-line react-hooks/exhaustive-deps
   const shortfallSettling = loading || budgetRefreshing || refreshState === "updating" || (!readsAgree && agreeRetries < 2);
   const shortfallNow = useMemo(() => ({
     balance: assignBalanceByScope,
@@ -1443,7 +1481,7 @@ export default function App() {
   const retryHistory = () => {
     const urls = historyReadUrls(historyStartMonth, historyMonth);
     monthlySnapshot.current = null;
-    restartFinancialReads(url => url === urls.transactions || url === urls.summary);
+    restartFinancialReads(url => url === urls.transactions);
     void fetchHistoryTransactions(historyStartMonth, historyMonth).catch(() => {});
   };
   const retryLoading = () => {
@@ -1451,10 +1489,9 @@ export default function App() {
     restartFinancialReads();
     setLoadAttempt(value => value + 1);
   };
-  const recovery = tab === "home" ? null : <LoadingRecovery key={tab} loading={screenIsLoading({ tab, core: loading, home: secondaryLoading, month: monthLoading, budget: budgetRefreshing, bills: billsLoading, history: historyLoading, refreshing: refreshState === "updating" || budgetRefreshing })} onRetry={retryLoading} />;
 
   // Not yet mounted: server and first client render must match — show a neutral shell
-  if (!mounted || loading) return <AppLoadingSkeleton recovery={recovery} scope={budgetScope} />;
+  if (!mounted || loading) return <AppLoadingSkeleton scope={budgetScope} />;
 
   if (loadError) {
     return <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 24, background: "var(--bg)" }}><section role="alert" style={{ maxWidth: 420, padding: 24, borderRadius: "var(--radius-card)", background: "var(--surface)", boxShadow: "var(--elevation-card)" }}><h1 style={{ fontSize: 20 }}>Could not load your finances</h1><p style={{ margin: "8px 0 16px", color: "var(--text2)" }}>Balances unchanged. Check your connection and retry.</p><Button variant="primary" size="regular" onClick={() => setLoadAttempt(value => value + 1)}>Retry</Button></section></main>;
@@ -1536,7 +1573,6 @@ export default function App() {
       onSync={() => { void syncFromNotion(); }}
       showAddButton={!showManageScreen}
     >
-      {recovery}
       {/* A background refresh after a save shows nothing (amounts hold their last value); only a failed refresh says so. */}
       {tab !== "home" && refreshState === "stale" && (
         <div role="status" aria-live="polite" style={refreshStatusStyle}>
@@ -1617,8 +1653,8 @@ export default function App() {
           savedWink={savedWink}
           moneyMoved={moneyMoved}
           savedOverview={savedOverview}
-          refreshPending={(monthLoading && (budgetScope !== "joint" || !!savedOverview || !!billsData))
-            || (!!billsData && (billsLoading || refreshState === "updating" || balanceChecks.loading))}
+          refreshPending={budgetScope === "joint" && ((monthLoading && (!!savedOverview || !!billsData))
+            || (!!billsData && (billsLoading || refreshState === "updating" || balanceChecks.loading)))}
           refreshStale={refreshState === "stale" || monthError ? { onRetry: retryLoading } : null}
           contributions={!monthLoading && !monthError && (monthlySummary.contributionError ? <p role="note" style={{ color: "var(--muted)", fontSize: 13 }}>Confirmed contributions unavailable</p> : null)}
           savingsGap={savingsGap ?? undefined}
@@ -1627,11 +1663,12 @@ export default function App() {
           balanceReviews={balanceChecksToReview(balanceChecks.checks, balanceChecks.reviewCounts, accounts, budgetScope)}
           onReviewBalance={account => { setStartBalanceCheck(true); setDetailsAccount(account); }}
           balanceChecks={<PendingBalanceChecks onRetry={() => void balanceChecks.refresh()} error={balanceChecks.error} paused={balanceChecks.paused} loading={balanceChecks.loading} />}
-          billsSection={<BillsSection data={billsData} loading={billsLoading && !billsData} refreshing={billsLoading || refreshState === "updating"} pendingRead={billsLoading} error={billsError} categories={[...categories, ...frozenCategories]} accounts={checkedAccounts} scope={budgetScope} onRetry={() => { void refreshAffectedData().catch(error => showToast(error.message)); }} onChanged={refreshAffectedData} />}
-          monthlyLoading={!monthError && (monthLoading || monthlySummary.start !== monthBounds(`${homeMonth}-01`).start)}
+          billsSection={<BillsSection data={billsData} loading={billsLoading && !billsData} refreshing={billsLoading || refreshState !== "idle"} pendingRead={billsLoading} error={billsError} categories={[...categories, ...frozenCategories]} accounts={checkedAccounts} scope={budgetScope} onRetry={() => { void refreshAffectedData().catch(error => showToast(error.message)); }} onChanged={refreshAffectedData} />}
+          monthlyLoading={!monthError && (!currentSummaryReady || (budgetScope === "joint" && monthLoading))}
+          summaryReadOnly={monthLoading || monthError || budgetRefreshing || refreshState !== "idle"}
           monthlyError={monthError}
           spendingSummary={spendingSummary}
-          spendingLoading={spendingLoading}
+          spendingLoading={spendingLoading && !currentSummaryReady}
           spendingError={spendingError}
           secondaryLoading={secondaryLoading}
           planningReady={!monthlySummary.contributionError && currentMonthFunds !== null && (monthStartPlannerMonth === calendarMonth || planningReady)}
@@ -1725,7 +1762,7 @@ export default function App() {
         <ReflectScreen
           transactions={historyTransactions}
           monthlySummary={historySummary}
-          categories={[...categories, ...frozenCategories]}
+          categories={reflectCategories}
           accounts={accounts}
           budgetScope={budgetScope}
           period={{ start: historyStartMonth, end: historyMonth }}
@@ -1734,6 +1771,10 @@ export default function App() {
           onViewChange={setReflectView}
           error={cachedReflect ? null : historyError}
           refreshFailed={!!cachedReflect && !!historyError}
+          onRetryComparison={comparisonFailed === reflectKey && !historyError && !cachedReflect?.summary ? () => {
+            setPlanComparison(null);
+            setComparisonAttempt(value => value + 1);
+          } : undefined}
           onRetry={retryHistory}
           transactionsLoading={historyLoading}
           onAddExpense={() => {
@@ -1742,15 +1783,15 @@ export default function App() {
             setAddInForm(false);
             setShowAddModal(true);
           }}
-          onClickTransaction={editTransaction}
-          onDeleteTransaction={deleteTransaction}
-          onLogAgain={transaction => {
+          onClickTransaction={historyWritable ? editTransaction : undefined}
+          onDeleteTransaction={historyWritable ? deleteTransaction : undefined}
+          onLogAgain={historyWritable ? transaction => {
             setEditingTransactionId(null);
             setTransactionType(transaction.type === "Income" ? "Income" : "Expense");
             setAddInForm(false);
             setSeedLine({ source: `${transaction.name.trim().toLowerCase()} ${transaction.type === "Income" ? "+" : ""}${Math.round(Math.abs(transaction.amount) * 100) / 100}`, id: Date.now() });
             setShowAddModal(true);
-          }}
+          } : undefined}
         />
         </Suspense>
       </KeptScreen>)}

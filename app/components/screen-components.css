@@ -406,7 +406,7 @@ button.home-account-card:active { background: var(--surface2); }
   #panel-home[data-wallet="joint"] .home-account-value { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
   #panel-home[data-wallet="joint"] .card-header { margin-bottom: 0 !important; }
   #panel-home[data-wallet="joint"] .card-header-title { color: var(--text) !important; }
-  #panel-home[data-wallet="joint"] .bills-section { margin-bottom: 0; }
+  #panel-home:is([data-wallet="joint"], [data-wallet="anas"]) .bills-section { margin-bottom: 0; }
   #panel-home[data-wallet="joint"] .bill-date-row {
     min-height: 68px;
     padding-block: var(--space-2);

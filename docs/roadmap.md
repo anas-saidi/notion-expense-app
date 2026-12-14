@@ -133,6 +133,8 @@ Keep the existing composer, decimal input and guards. In its manual form, anchor
 
 Keep the existing editor above the originating activity view; dismissing it leaves the view, month and scroll intact. Account Activity also supports normal income. Category expenses hand off only the canonical transaction from the existing query. Transfers, funding and repayment rows keep their existing behavior. Verified in WebKit and Chromium at 390×844 with sample data: touch and keyboard activation, nested focus and scroll return, same-list refresh, and the original category/ledger account surviving a delayed catalog refresh. Eight targeted regression tests and TypeScript passed. No release or physical iPhone acceptance yet.
 
+Dec 14 local L01/L14/L15/L16 follow-up on `fix/december-loading`: Reflect loads its period ledger independently of the spending comparison. Personal Home labels the remaining category balance as including savings and removes the extra bottom bill margin in Hubby. Device and production acceptance remain open.
+
 ## Done
 
 No item from this intake has shipped/accepted completion evidence yet. Move completed rows here with their stable ID, outcome and commit/verification/release references; future agents must not pick them again.

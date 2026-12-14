@@ -58,10 +58,11 @@ type Props = {
   transactionsLoading: boolean;
   error: string | null;
   refreshFailed?: boolean;
+  onRetryComparison?: () => void;
   onRetry: () => void;
   onAddExpense: () => void;
-  onClickTransaction: (transaction: Transaction) => void;
-  onDeleteTransaction: (id: string) => boolean | Promise<boolean>;
+  onClickTransaction?: (transaction: Transaction) => void;
+  onDeleteTransaction?: (id: string) => boolean | Promise<boolean>;
   /** Swipe right on an entry: write it again in the add sheet. */
   onLogAgain?: (transaction: Transaction) => void;
 };
@@ -86,7 +87,7 @@ export function ReflectScreen(props: Props) {
   useEffect(() => { setSelectedId(null); setShowOverBudget(false); }, [props.period.start, props.period.end]);
 
   const unfiltered = useMemo(() => buildSpendingBreakdown(props.transactions, props.categories, props.accounts, props.budgetScope), [props.transactions, props.categories, props.accounts, props.budgetScope]);
-  const breakdown = useMemo(() => buildSpendingBreakdown(props.transactions, props.categories, props.accounts, props.budgetScope, excludedCategories, excludedAccounts), [props.transactions, props.categories, props.accounts, props.budgetScope, excludedCategories, excludedAccounts]);
+  const breakdown = useMemo(() => excludedCategories.length || excludedAccounts.length ? buildSpendingBreakdown(props.transactions, props.categories, props.accounts, props.budgetScope, excludedCategories, excludedAccounts) : unfiltered, [unfiltered, props.transactions, props.categories, props.accounts, props.budgetScope, excludedCategories, excludedAccounts]);
   const allRows = [...breakdown.spending, ...breakdown.inflows, ...breakdown.settled];
   const selected = allRows.find(row => row.id === selectedId);
   const categoryOptions = [...unfiltered.spending, ...unfiltered.inflows, ...unfiltered.settled].sort((a, b) => a.name.localeCompare(b.name));
@@ -187,6 +188,7 @@ export function ReflectScreen(props: Props) {
         {periodControls}
       </section>
       <section className="reflect-desktop-categories screen-content" aria-label="Reflect results">
+        {props.view === "spending" && !props.transactionsLoading && props.onRetryComparison && <Banner compact tone="warning" title="Budget comparison unavailable" action={<Button variant="quiet" size="compact" onClick={props.onRetryComparison}>Retry</Button>} />}
         {props.refreshFailed && <Banner tone="danger" role="alert" title="Could not refresh Reflect" action={<Button variant="quiet" size="compact" onClick={props.onRetry}>Retry</Button>}>Showing the last loaded figures for this period.</Banner>}
         {props.error ? <Banner tone="danger" role="alert" title="Could not load this period" action={<Button variant="quiet" size="compact" onClick={props.onRetry}>Retry</Button>}>Records unchanged. Refresh Reflect to retry.</Banner>
           : props.view === "activity" ? <ReflectActivity {...props} periodLabel={label} searchOpen={searchOpen} onSearchClose={() => setSearchOpen(false)}
@@ -239,7 +241,7 @@ export function ReflectScreen(props: Props) {
     </BottomSheet>
 
     <BottomSheet open={Boolean(selected)} onClose={() => setSelectedId(null)} label={selected ? `${selected.name} spending` : "Category spending"} size="standard" desktopHeight="fill" contentStyle={sheetContentStyle}>
-      {selected && <><ReflectSheetHeader title={selected.name} onClose={() => setSelectedId(null)} /><BlurScrollArea style={sheetScrollStyle}><p style={{ ...mutedStyle, marginTop: 0 }}>{label}</p><div style={{ ...detailAmountStyle, margin: "8px 0" }}><Money value={Math.abs(selected.net)} currency /></div><p style={mutedStyle}>{selected.net < 0 ? "Net inflow" : "Net spending"}</p>{selected.inflow > 0 && <p style={mutedStyle}><span style={{ display: "block" }}><Money value={selected.spent} /> out</span><span style={{ display: "block" }}><Money value={selected.inflow} /> in</span></p>}<div style={{ marginTop: 24 }}>{selected.transactions.map(transaction => { const income = isReflectInflow(transaction, props.accounts); return <TransactionRow key={transaction.id} title={transaction.name || selected.name} subtitle={props.accounts.find(account => account.id === reflectAccountId(transaction, props.accounts))?.label} date={fmtDate(transaction.date)} amount={transaction.amount} tone={income ? "income" : "expense"} prefix={income ? "+" : "−"} icon={<CategoryIcon icon={selected.icon} categoryName={selected.name} size={22} />} onClick={() => { setSelectedId(null); props.onClickTransaction(transaction); }} />; })}</div></BlurScrollArea></>}
+      {selected && <><ReflectSheetHeader title={selected.name} onClose={() => setSelectedId(null)} /><BlurScrollArea style={sheetScrollStyle}><p style={{ ...mutedStyle, marginTop: 0 }}>{label}</p><div style={{ ...detailAmountStyle, margin: "8px 0" }}><Money value={Math.abs(selected.net)} currency /></div><p style={mutedStyle}>{selected.net < 0 ? "Net inflow" : "Net spending"}</p>{selected.inflow > 0 && <p style={mutedStyle}><span style={{ display: "block" }}><Money value={selected.spent} /> out</span><span style={{ display: "block" }}><Money value={selected.inflow} /> in</span></p>}<div style={{ marginTop: 24 }}>{selected.transactions.map(transaction => { const income = isReflectInflow(transaction, props.accounts); return <TransactionRow key={transaction.id} title={transaction.name || selected.name} subtitle={props.accounts.find(account => account.id === reflectAccountId(transaction, props.accounts))?.label} date={fmtDate(transaction.date)} amount={transaction.amount} tone={income ? "income" : "expense"} prefix={income ? "+" : "−"} icon={<CategoryIcon icon={selected.icon} categoryName={selected.name} size={22} />} onClick={props.onClickTransaction ? () => { setSelectedId(null); props.onClickTransaction?.(transaction); } : undefined} />; })}</div></BlurScrollArea></>}
     </BottomSheet>
   </div>;
 }

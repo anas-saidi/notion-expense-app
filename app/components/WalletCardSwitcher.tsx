@@ -69,7 +69,7 @@ export function WalletCardSwitcher({ value, monthlySummary, monthlyLoading = fal
         <CouplePlanHero overview={overview} onOpenPartner={preview ? undefined : onOpenPartner} onOpenPlan={preview ? undefined : onOpenPlan} shortfall={liveOverview ? jointShortfall : undefined} />
       </div> : jointPending ? <div className="home-couple-plan"><CouplePlanSkeleton /></div> : undefined}
       showMetric={!jointReady && !preview && !jointPending}
-      label={isJoint ? "Contributions due" : "Left to spend"}
+      label={isJoint ? "Contributions due" : "Remaining, including savings"}
       value={heroValue}
       done={isJoint && totalDue != null && totalDue <= 0 ? "All contributed" : undefined}
       loading={monthlyLoading && heroValue == null}
