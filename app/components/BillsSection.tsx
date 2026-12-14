@@ -20,7 +20,7 @@ import { InlineRefreshStatus } from "./ui/InlineRefreshStatus";
 import { Button } from "./ui/Button";
 import { SavingCover, guardClose, useBlockingSave } from "./ui/SavingCover";
 import { CategoryIcon } from "./ui/CategoryIcon";
-import { CheckIcon, ChevronLeftIcon, PlusIcon, ReceiptIcon, EditIcon, MoreIcon } from "./ui/icons";
+import { AlertTriangleIcon, CheckIcon, ChevronLeftIcon, PlusIcon, ReceiptIcon, EditIcon, MoreIcon } from "./ui/icons";
 import { BillsRowsSkeleton, SkeletonRows } from "./ui/Skeleton";
 import { DatePicker, MonthPicker } from "./DatePicker";
 import { PickerPopover } from "./PickerPopover";
@@ -206,16 +206,16 @@ export function BillsSection({ data, loading, refreshing = false, pendingRead = 
         {loading && (view === "list" || view === "detail") ? <SkeletonRows /> : error && !data ? <Banner role="alert" tone="danger" compact action={retryAction}>{error}</Banner> : <>
         {view === "list" && (() => {
           const list = <>{day ? <div className="bills-day-heading"><span>{new Date(`${day}T12:00:00`).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })}</span><Button variant="quiet" size="compact" onClick={() => setDay(null)}>Clear day</Button></div>
-            : <div className="bills-filters" role="group" aria-label="Bill state">{(["Due", ...(filter === "Overdue" ? ["Overdue" as const] : []), "Paid", "Skipped"] as const).map(value => <ScreenChip key={value} selected={filter === value} minHeight={44} onClick={() => { setFilter(value); haptic("selection"); }}>{value}</ScreenChip>)}</div>}
+            : <div className="bills-filters" role="group" aria-label="Bill state">{(["Due", "Overdue", "Paid", "Skipped"] as const).map(value => <ScreenChip key={value} selected={filter === value} minHeight={44} onClick={() => { setFilter(value); haptic("selection"); }}>{value}</ScreenChip>)}</div>}
           {shown.length || zakatShown ? <div className="row-list">{zakatShown && <ZakatBillRow zakat={zakatShown} onClick={() => { setOpen(false); openZakat(); }} disabled={!enabled} />}{shown.map(bill => <BillRow key={bill.id} bill={bill} category={categoryOf(bill)} onClick={() => details(bill)} onPay={() => prepare("pay", bill)} onEdit={() => prepare("edit", bill)} disabled={!canBrowse} actionsDisabled={!enabled} needsFunding={activeMonth === currentMonth && needsFunding(bill)} paidMonth={!day && filter === "Paid" ? activeMonth : undefined} hideDate={!!day} />)}</div> : <EmptyState announce>{day ? `No bills on ${new Date(`${day}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "long" })}.` : `No ${filter.toLowerCase()} bills in ${activeMonth ? new Date(`${activeMonth}-01T12:00:00`).toLocaleDateString("en", { month: "long", year: "numeric" }) : "this month"}.`}</EmptyState>}</>;
           return <>
           <div className="bills-list-controls"><MonthPicker variant="text" value={activeMonth} onChange={e => { setMonth(e.target.value); setDay(null); }} aria-label="Bill month" /><Button variant="quiet" size="compact" icon={<PlusIcon />} disabled={!enabled} onClick={add}>Add bill</Button></div>
-          {billsSummary.length > 0 && <Summary>{joinClauses(billsSummary)}.</Summary>}
+          {billsSummary.length > 0 && <Summary>{showCalendar ? <><Money value={dueTotal} currency /> due</> : <>{joinClauses(billsSummary)}.</>}</Summary>}
           <Tabs.Root className="bills-views" value={showCalendar ? "calendar" : "list"} onValueChange={value => { setShowCalendar(value === "calendar"); setDay(null); haptic("selection"); }}>
-            <Tabs.List className="bills-view-tabs" aria-label="Bills view" activateOnFocus>
+            <div className="bills-view-bar"><Tabs.List className="bills-view-tabs" aria-label="Bills view" activateOnFocus>
               <Tabs.Tab className="reflect-view-tab" value="list">List</Tabs.Tab>
               <Tabs.Tab className="reflect-view-tab" value="calendar">Calendar</Tabs.Tab>
-            </Tabs.List>
+            </Tabs.List>{showCalendar && <div className="bills-calendar-key" aria-label="Calendar key"><span><CheckIcon size={13} aria-hidden="true" />Paid</span><span><AlertTriangleIcon size={13} aria-hidden="true" />Overdue</span></div>}</div>
             <Tabs.Panel value="calendar" tabIndex={-1}>
               {activeMonth && <BillsCalendar month={activeMonth} today={data?.today ?? ""} bills={monthBills} categoryOf={categoryOf} selectedDay={day} onSelectDay={value => { setDay(day === value ? null : value); haptic("selection"); }} onOpenBill={details} />}
               {day && list}
@@ -312,7 +312,7 @@ function BillRow({ bill, category, onClick, onPay, onEdit, disabled, actionsDisa
   const due = bill.state === "Due" || bill.state === "Overdue";
   const partPaid = due && bill.paid > 0;
   const status = bill.payments.length > 1 && !due ? "Recorded twice" : bill.state === "Overdue" ? "Overdue" : needsFunding ? "Needs funding" : partPaid ? `${fmt(Math.round(bill.paid))} paid` : payment ? "Paid" : bill.state === "Skipped" ? "Skipped" : null;
-  const showCategory = Boolean(category?.name) && !sameText(category!.name, bill.name);
+  const showCategory = !hideDate && Boolean(category?.name) && !sameText(category!.name, bill.name);
   const row = <button type="button" className="bill-date-row" onClick={onClick} disabled={disabled} aria-label={`${bill.name}${category?.name ? `, ${category.name}` : ""}, ${payment ? "paid" : "due"} ${validDate ? date.toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" }) : "date unavailable"}, ${payment?.amount ?? bill.amount} MAD${status ? `, ${status}` : ""}, view bill`}>
     {!hideDate && <span className={`bill-date-tile${bill.state === "Overdue" ? " bill-date-overdue" : ""}`} aria-hidden="true"><span>{weekday}</span><strong>{day}</strong></span>}
     <span className="bill-date-copy"><span className="bill-date-title">{bill.name}</span>{(showCategory || status) && <span className="bill-date-context bill-date-metadata">{showCategory && <span>{category!.name}</span>}{status && <span className={["Overdue", "Needs funding", "Recorded twice"].includes(status) ? "bill-date-alert" : undefined}>{status}</span>}</span>}</span>
@@ -350,14 +350,15 @@ function BillsCalendar({ month, today, bills, categoryOf, selectedDay, onSelectD
       const date = `${month}-${String(i + 1).padStart(2, "0")}`;
       const onDay = bills.filter(b => b.dueDate === date);
       if (!onDay.length) return <span key={date} className="bills-calendar-day" data-today={date === today || undefined} aria-hidden="true"><span className="bills-calendar-date">{i + 1}</span></span>;
-      // The day's most pressing state colours the cell: overdue, then due, then settled.
-      const state = onDay.some(b => b.state === "Overdue") ? "overdue" : onDay.some(b => b.state === "Due") ? "due" : onDay.some(b => b.state === "Paid") ? "paid" : "skipped";
+      const paid = onDay.some(b => b.state === "Paid");
+      const overdue = onDay.some(b => b.state === "Overdue");
+      const skipped = onDay.every(b => b.state === "Skipped");
       const first = onDay[0];
-      return <button key={date} type="button" className="bills-calendar-day" data-state={state} data-today={date === today || undefined} aria-pressed={selectedDay === date}
+      return <button key={date} type="button" className="bills-calendar-day" data-state={skipped ? "skipped" : undefined} data-today={date === today || undefined} aria-pressed={selectedDay === date}
         aria-label={`${new Date(`${date}T12:00:00`).toLocaleDateString("en", { day: "numeric", month: "long" })}: ${onDay.map(b => `${b.name}, ${b.amount} MAD, ${b.state.toLowerCase()}`).join("; ")}`}
         onClick={() => onDay.length === 1 ? onOpenBill(first) : onSelectDay(date)}>
-        <span className="bills-calendar-art"><CategoryIcon icon={categoryOf(first)?.icon ?? null} categoryName={categoryOf(first)?.name} size={24} />{onDay.length > 1 && <span className="bills-calendar-more">+{onDay.length - 1}</span>}</span>
-        <span className="bills-calendar-date">{i + 1}</span>
+        <span className="bills-calendar-art" aria-hidden="true"><CategoryIcon icon={categoryOf(first)?.icon ?? null} categoryName={categoryOf(first)?.name} size={30} />{onDay.length > 1 && <span className="bills-calendar-more">+{onDay.length - 1}</span>}</span>
+        <span className="bills-calendar-footer" aria-hidden="true"><span className="bills-calendar-marks">{paid && <CheckIcon size={11} data-bill-mark="paid" />}{overdue && <AlertTriangleIcon size={11} data-bill-mark="overdue" />}</span><span>{i + 1}</span></span>
       </button>;
     })}
   </div>;

@@ -544,10 +544,10 @@ A special case with its own wording: an expense in a joint, non-savings category
 All bills opens on the chosen month as a calendar, so you see *when* money leaves before reading *what* it is. It lives only inside All bills; Home keeps its short due-bills list.
 
 - **Summary sentence first** (current month only), saying only the totals nothing else shows: "**5.210** is still due, **430** of it **overdue**" (overdue in red). It doesn't name the month (the picker does), the next bill or today's bill (the calendar and list do).
-- **Grid:** Monday-first, seven equal columns of square cells at least 44 points, 4-point gaps, the shared control radius. Weekday initials sit above in 12px muted text. The day number is 12px in the bottom-right of each cell.
-- **Empty days stay faint** (a half-strength `--surface2` wash, not interactive). A day with bills is a button on full `--surface2` carrying the first bill's category artwork (`CategoryIcon`, 24px) and a "+N" count beside it when more bills share the day.
-- **State colours the cell, not the art:** overdue gets a light `--danger` wash, paid or skipped days fade their art to 40%, and today has a thin ink ring. A selected day gets a stronger ring.
-- **Tapping:** a day with one bill opens that bill; a day with several filters the list below to that day, with the full date as a heading and a Show all action in place of the Due / Paid / Skipped chips. Rows under that heading drop their date tile, since the heading already names the day.
+- **Grid:** Monday-first, seven equal columns of taller 4:5 cells on phones, square on larger screens, at least 44 points wide, with small gaps, the shared control radius. Weekday initials sit above in 12px muted text. The day number is 12px in the bottom-right of each cell.
+- **Empty days stay faint** (a half-strength `--surface2` wash, not interactive). A day with bills is a button on full `--surface2` carrying the first bill's category artwork (`CategoryIcon`, 30px) and a small "+N" count when more bills share the day.
+- **Calendar states:** neutral tiles, a green check for paid and a red triangle for overdue, both on a mixed day. The key sits beside the tabs. Today has a thin ring; selected days have a stronger ring. Keep the calendar summary to the total due; List keeps the overdue breakdown and its own Overdue filter.
+- **Tapping:** a day with one bill opens that bill; a day with several filters the list below to that day, with the full date as a heading and a Show all action in place of the Due / Overdue / Paid / Skipped chips. Rows under that heading drop their date tile, since the heading already names the day.
 - Each bill day's accessible label names the date and every bill on it with amount and state.
 - Overdue bills from earlier months don't appear in this month's grid; the sentence and the Due list carry them.
 

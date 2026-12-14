@@ -60,16 +60,15 @@
 /* Bills calendar: each bill's artwork on its due day; empty days stay faint. */
 .bills-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .bills-calendar-weekday { padding-bottom: 4px; color: var(--muted); font-size: 12px; line-height: 16px; text-align: center; }
-.bills-calendar-day { position: relative; display: grid; place-items: center; aspect-ratio: 1; min-height: 44px; padding: 0; border: 0; border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface2) 55%, transparent); color: var(--muted); font: inherit; }
+.bills-calendar-day { position: relative; display: grid; place-items: center; aspect-ratio: 4 / 5; min-height: 54px; padding: 0; border: 0; border-radius: var(--radius-control); background: color-mix(in srgb, var(--surface2) 55%, transparent); color: var(--muted); font: inherit; }
 .bills-calendar-date { position: absolute; right: 4px; bottom: 2px; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .bills-calendar-day[data-today] { box-shadow: inset 0 0 0 1.5px var(--text); color: var(--text); }
 button.bills-calendar-day { background: var(--surface2); color: var(--text2); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button.bills-calendar-day:active { opacity: .6; }
 button.bills-calendar-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--text); }
-.bills-calendar-day[data-state="overdue"] { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--danger); }
-.bills-calendar-art { display: inline-flex; align-items: center; gap: 2px; margin-bottom: 8px; }
+.bills-calendar-art { position: relative; display: grid; place-items: center; margin-bottom: 12px; }
 .bills-calendar-day[data-state="skipped"] .bills-calendar-art { opacity: .4; }
-.bills-calendar-more { font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text2); }
+.bills-calendar-more { position: absolute; top: -5px; right: -7px; font-size: 9px; line-height: 13px; font-weight: 600; color: var(--text2); background: var(--surface2); border-radius: 5px; padding-inline: 2px; }
 .bills-day-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 15px; font-weight: 600; }
 
 /* The date tile shares the row fill colour, so it lifts to the card surface while the row is filled. */
@@ -97,8 +96,15 @@ button.bills-calendar-day[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var
 
 .bills-views { min-width:0; display:grid; gap:var(--space-3); }
 .bills-view-tabs { display:flex; gap:var(--space-4); justify-content:flex-start; }
-.bills-calendar-day[data-state="paid"] .bills-calendar-date { color:var(--success); }
-.bills-calendar-day[data-state="skipped"] .bills-calendar-date { text-decoration:line-through; }
+.bills-view-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; }
+.bills-calendar-key { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:var(--text2); font-size:11px; }
+.bills-calendar-key > span, .bills-calendar-marks { display:inline-flex; align-items:center; gap:3px; }
+.bills-calendar-key > span:first-child svg, [data-bill-mark="paid"] { color:var(--success); }
+.bills-calendar-key > span:last-child svg, [data-bill-mark="overdue"] { color:var(--danger); }
+.bills-calendar-footer { position:absolute; inset-inline:3px; bottom:2px; display:flex; justify-content:space-between; align-items:center; font-size:11px; line-height:16px; font-variant-numeric:tabular-nums; }
+.bills-calendar-marks { gap:1px; }
+.bills-calendar-day[data-state="skipped"] .bills-calendar-footer > :last-child { text-decoration:line-through; }
+@media (min-width: 600px) { .bills-calendar-day { aspect-ratio:1; } }
 
 /* The date grid can use the sheet's gutters without shrinking hit targets. */
 @media (max-width:359px) {
