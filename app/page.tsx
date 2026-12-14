@@ -1291,7 +1291,7 @@ export default function App() {
     const timer = window.setTimeout(() => { setAgreeRetries(count => count + 1); void refreshBudgetData().catch(() => {}); }, 1500);
     return () => window.clearTimeout(timer);
   }, [readsAgree, loading, monthLoading, budgetRefreshing, agreeRetries]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shortfallSettling = loading || budgetRefreshing || refreshState === "updating" || (!readsAgree && agreeRetries < 2);
+  const shortfallSettling = loading || monthLoading || monthError || !currentSummaryReady || budgetRefreshing || refreshState === "updating" || (!readsAgree && agreeRetries < 2);
   const shortfallNow = useMemo(() => ({
     balance: assignBalanceByScope,
     parts: shortfallBreakdown(budgetScope, accounts, contribStatus ? { anas: contributionDue(contribStatus, "anas"), salma: contributionDue(contribStatus, "salma") } : undefined, budgetScope === "joint" ? advanceReserve : 0),
@@ -1669,8 +1669,6 @@ export default function App() {
           savedWink={savedWink}
           moneyMoved={moneyMoved}
           savedOverview={savedOverview}
-          refreshPending={budgetScope === "joint" && ((monthLoading && (!!savedOverview || !!billsData))
-            || (!!billsData && (billsLoading || refreshState === "updating" || balanceChecks.loading)))}
           refreshStale={refreshState === "stale" || monthError ? { onRetry: retryLoading } : null}
           contributions={!monthLoading && !monthError && (monthlySummary.contributionError ? <p role="note" style={{ color: "var(--muted)", fontSize: 13 }}>Confirmed contributions unavailable</p> : null)}
           savingsGap={savingsGap ?? undefined}
@@ -1745,6 +1743,7 @@ export default function App() {
           }}
           monthError={spendingError}
           contributionLoading={monthLoading || !currentSummaryReady && !monthError}
+          currentJarLedgerReady={!loading && !loadError}
           contributionFailed={monthError || !!monthlySummary.contributionError}
           onRetryMonth={() => { void fetchMonthlySummary(homeMonth).catch(() => {}); }}
           contribStatus={contribStatus}

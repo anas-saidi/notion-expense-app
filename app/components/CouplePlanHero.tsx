@@ -9,10 +9,10 @@ import { fmt } from "./app-utils";
 import { ChevronRightIcon } from "./ui/icons";
 import "./couple-plan-hero.css";
 
-type Props = { overview: CouplePlanOverview; onOpenPartner?: (partner: "anas" | "salma") => void; onOpenPlan?: () => void; shortfall?: { amount: number; onReview: () => void } };
+type Props = { overview: CouplePlanOverview; saved?: boolean; onOpenPartner?: (partner: "anas" | "salma") => void; onOpenPlan?: () => void; shortfall?: { amount: number; onReview: () => void } };
 const paths = { anas: "M 100 75 C 120 57 148 51 175 54", salma: "M 300 75 C 280 57 252 51 225 54" } as const;
 
-export function CouplePlanHero({ overview, onOpenPartner, onOpenPlan, shortfall }: Props) {
+export function CouplePlanHero({ overview, saved = false, onOpenPartner, onOpenPlan, shortfall }: Props) {
   const uid = useId().replace(/:/g, "");
   const partners = (["anas", "salma"] as const).map(partner => ({ partner, name: partner === "anas" ? "Anas" : "Salma", ...overview.partners[partner] }));
   const planDescription = overview.jointPlan > 0
@@ -20,7 +20,7 @@ export function CouplePlanHero({ overview, onOpenPartner, onOpenPlan, shortfall 
     : "Joint plan: No category plan for this month.";
   const planAmount = overview.jointPlan > 0 ? fmt(Math.round(overview.jointPlan)) : "No plan";
   const planContent = <>
-    <span className="couple-plan-center-label">Joint plan{onOpenPlan && <ChevronRightIcon size={12} aria-hidden="true" />}</span>
+    <span className="couple-plan-center-label">Joint plan{saved && <span className="couple-plan-saved">Saved</span>}{onOpenPlan && <ChevronRightIcon size={12} aria-hidden="true" />}</span>
     <strong style={{ "--plan-length": planAmount.length } as CSSProperties}>{planAmount}</strong>
     {overview.jointPlan > 0 && <small>MAD</small>}
   </>;
@@ -35,7 +35,7 @@ export function CouplePlanHero({ overview, onOpenPartner, onOpenPlan, shortfall 
         onClick={event => { event.currentTarget.focus({ preventScroll: true }); onOpenPlan(); }}>{planContent}</button>
         : <div className="couple-plan-center" aria-hidden="true">{planContent}</div>}
     </div>
-    <div className="sr-only">{!onOpenPlan && `${planDescription} `}{overview.partners.anas.confirmed ? "Curves show each partner’s contribution toward their agreed target." : "No confirmed contribution agreement; the curves do not show progress."}</div>
+    <div className="sr-only">{!onOpenPlan && `${planDescription} `}{saved && "Showing the saved plan while the latest figures load. "}{overview.partners.anas.confirmed ? "Curves show each partner’s contribution toward their agreed target." : "No confirmed contribution agreement; the curves do not show progress."}</div>
     {!overview.partners.anas.confirmed && <p className="couple-plan-estimate">No confirmed contribution agreement</p>}
     <div className="couple-plan-partners" aria-label="Partner contributions">
       {partners.map(({ partner, name, due, repayment, confirmed, progress, extra }) => {

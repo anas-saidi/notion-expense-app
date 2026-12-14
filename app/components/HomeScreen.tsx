@@ -71,7 +71,6 @@ type HomeScreenProps = {
   savedWink?: number;
   /** Money just moved: the jar plays a comet once. */
   moneyMoved?: { kind: "comet"; id: number } | null;
-  refreshPending?: boolean;
   refreshStale?: { onRetry: () => void } | null;
 };
 
@@ -79,7 +78,6 @@ type HomeScreenProps = {
 export function HomeScreen({
   savedWink,
   moneyMoved,
-  refreshPending,
   refreshStale,
   contributions,
   billsSection,
@@ -276,7 +274,6 @@ export function HomeScreen({
           onOpenPartner={onOpenContributions}
           onOpenPlan={budgetScope === "joint" ? onOpenReceipt : undefined}
           once={moneyMoved}
-          refreshPending={refreshPending}
           stale={refreshStale}
         />
       </div>

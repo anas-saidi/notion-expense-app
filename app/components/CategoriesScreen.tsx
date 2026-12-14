@@ -70,6 +70,8 @@ type Props = {
   onOpenNewCategory?: (defaultType: string) => void;
   monthError?: boolean;
   contributionLoading?: boolean;
+  /** The signed-in category and account reads can show this month’s jar total independently. */
+  currentJarLedgerReady?: boolean;
   contributionFailed?: boolean;
   onRetryMonth: () => void;
   loading?: boolean;
@@ -122,6 +124,7 @@ export function CategoriesScreen({
   onRetryMonth,
   loading = false,
   contributionLoading = false,
+  currentJarLedgerReady = false,
   contributionFailed = !!monthlySummary.contributionError,
   contribStatus = null,
   planMonth,
@@ -281,10 +284,14 @@ export function CategoriesScreen({
   const negativeJar = homeMonth === today().slice(0, 7) ? monthCategories.filter(category =>
     !isSavingsCategory(category) && getCategoryScope(category, accounts) === budgetScope && (category.available ?? 0) < 0
   ).sort((a, b) => (a.available ?? 0) - (b.available ?? 0))[0] : undefined;
-  const displayedJointAssignment = shortBy > 0 ? shortfallParts?.find(part => part.label === "Joint jars hold")?.amount : undefined;
   const jointSpent = useMemo(() => jointBudget ? scopeMonthlySummary(monthlySummary, categories, accounts, "joint").totalSpent : 0, [jointBudget, monthlySummary, categories, accounts]);
   const allocationLoading = loading || contributionLoading;
   const allocationReady = !allocationLoading && !monthError && !contributionFailed;
+  // This month's category balances already contain everything Left to spend
+  // needs. Agreement, reserves and write actions still require the full read.
+  const showJarSnapshot = jointBudget && homeMonth === today().slice(0, 7) && currentJarLedgerReady;
+  const displayedJointAssignment = allocationReady && shortBy > 0 ? shortfallParts?.find(part => part.label === "Joint jars hold")?.amount : undefined;
+  const heroReady = allocationReady || showJarSnapshot;
   const planning = !allocationReady ? null
     : jointBudget ? spendingMood(availableInCategories, jointSpent, progress) : planningMood(availableInCategories, leftToAllocate);
   const lightLevel = planning?.level ?? 0.35;
@@ -311,10 +318,10 @@ export function CategoriesScreen({
             <section className="budget-desktop-overview grain-stage" aria-label="Category allocation overview">
               {/* The jar's light fills the hero, as bright as what's left of the plan (design.md, Light). */}
 
-              <ScreenHero label={jointBudget ? (displayedJointAssignment != null ? "Assigned to joint jars" : "Left to spend") : "To assign"} loading={allocationLoading}
-                value={!allocationReady ? null : jointBudget ? displayedJointAssignment != null ? Math.round(displayedJointAssignment) : availableShown : Math.round(leftToAllocate)}
+              <ScreenHero label={jointBudget ? (displayedJointAssignment != null ? "Assigned to joint jars" : "Left to spend") : "To assign"} loading={allocationLoading && !showJarSnapshot}
+                value={!heroReady ? null : jointBudget ? displayedJointAssignment != null ? Math.round(displayedJointAssignment) : availableShown : Math.round(leftToAllocate)}
                 done={!jointBudget && allocationReady && Math.round(leftToAllocate) === 0 ? "All assigned" : undefined}
-                tone={allocationReady && jointBudget && availableShown < 0 ? "danger" : undefined}
+                tone={heroReady && jointBudget && availableShown < 0 ? "danger" : undefined}
                 summary={!allocationReady ? null : savingsGap ? <Summary><Fact>{savingsGap.account.label}</Fact> is <Fact tone="danger" onClick={savingsGap.onFix} label={savingsGap.source ? `Move money from ${savingsGap.source.label} to ${savingsGap.account.label}` : `Review ${savingsGap.account.label}`}>{fmt(savingsGap.gap)} short</Fact>.</Summary>
                   : shortBy > 0 ? <Summary>{shortfallParts?.length ? <button type="button" className="summary-fact budget-shortfall-trigger" data-action data-tone="danger" data-shortfall-trigger="" aria-haspopup="dialog" aria-label={`Review ${shortfallMonthName} ${jointBudget ? "joint " : ""}shortfall: ${fmt(shortBy)} MAD needed`} onClick={() => setFundingOpen(true)}>{jointBudget ? `Joined needs ${fmt(shortBy)} MAD` : `Budget needs ${fmt(shortBy)} MAD`}</button> : <Fact tone="danger">{fmt(shortBy)} MAD short</Fact>}</Summary>
                   : negativeJar ? <Summary><Fact tone="danger" onClick={onOpenRebalance} label={`Cover ${negativeJar.name}`}>

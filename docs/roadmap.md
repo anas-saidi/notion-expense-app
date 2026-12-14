@@ -139,6 +139,8 @@ Keep the existing editor above the originating activity view; dismissing it leav
 
 Dec 14 local L01/L14/L15/L16 follow-up on `fix/december-loading`: Reflect loads its period ledger independently of the spending comparison. Personal Home labels the remaining category balance as including savings and removes the extra bottom bill margin in Hubby. Device and production acceptance remain open.
 
+Dec 14 iPhone follow-up: current Joined Budget shows the jar total from the signed-in ledger before the slower contribution read. Funding actions stay gated on the complete read. Joined Home labels its saved plan in place instead of adding a separate updating row.
+
 ## Done
 
 No item from this intake has shipped/accepted completion evidence yet. Move completed rows here with their stable ID, outcome and commit/verification/release references; future agents must not pick them again.
