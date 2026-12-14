@@ -372,30 +372,28 @@ export function AccountDetailsSheet({
         className="account-desktop-layout" data-embedded={embedIn ? "" : undefined} style={innerStyle}>
 
         {/* Header */}
-        {walletDetail ? (
-          <SheetHeader className="account-desktop-header account-wallet-header">
-            <div className="account-wallet-heading">
-              <div className="account-wallet-name">
-                <h2>{heading}{canSwitch && <ChevronDownIcon size={16} aria-hidden="true" />}</h2>
-                {canSwitch && <select aria-label="Switch account" value={account.id} onChange={event => {
-                  const nextId = event.currentTarget.value;
-                  if (save.saving || !homeDetailAccounts?.some(item => item.id === nextId)) return;
-                  setSwitchedAccount(nextId);
-                  onSelectHomeAccount?.(nextId);
-                }}>
-                  {homeDetailAccounts?.map(item => <option key={item.id} value={item.id}>{accountHeading(item)}</option>)}
-                </select>}
-              </div>
-              <SheetCloseButton onClick={handleClose} aria-label="Close" />
+        {walletDetail ? (<>
+          <SheetHeader className="account-desktop-header" style={headerStyle}>
+            <div className="account-wallet-name">
+              <h2 style={acctNameStyle}>{heading}{canSwitch && <ChevronDownIcon size={16} aria-hidden="true" />}</h2>
+              {canSwitch && <select aria-label="Switch account" value={account.id} onChange={event => {
+                const nextId = event.currentTarget.value;
+                if (save.saving || !homeDetailAccounts?.some(item => item.id === nextId)) return;
+                setSwitchedAccount(nextId);
+                onSelectHomeAccount?.(nextId);
+              }}>
+                {homeDetailAccounts?.map(item => <option key={item.id} value={item.id}>{accountHeading(item)}</option>)}
+              </select>}
             </div>
-            <div className="account-wallet-content">
-              {balance}
-              <div key={`art-${account.id}`} className="account-wallet-art" data-switching={animateSwitch || undefined}>
-                <CategoryIcon icon={accountIconSource(account.type)} size={64} />
-              </div>
-            </div>
+            <SheetCloseButton onClick={handleClose} aria-label="Close" />
           </SheetHeader>
-        ) : (
+          <div className="account-wallet-card account-wallet-content">
+            {balance}
+            <div key={`art-${account.id}`} className="account-wallet-art" data-switching={animateSwitch || undefined}>
+              <CategoryIcon icon={accountIconSource(account.type)} size={64} />
+            </div>
+          </div>
+        </>) : (
         <SheetHeader className="account-desktop-header" style={headerStyle}>
           <div style={acctIdentityStyle}>
             <div style={iconCircleStyle}><CategoryIcon icon={accountIconSource(account.type)} size={24} /></div>

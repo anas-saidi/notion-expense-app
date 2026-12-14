@@ -73,23 +73,14 @@
 .account-fund-options button:active { background: var(--surface2); }
 .account-fund-options button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 
-/* A wallet header for quick Home context, not a new glass surface. */
-.account-wallet-header {
-  --wallet-tint: var(--text2);
-  --wallet-ink: var(--text);
-  display: grid;
-  gap: 8px;
+/* The sheet header owns identity and dismissal; the balance stays on matte content. */
+.account-wallet-card {
+  grid-column: 1 / -1;
   min-width: 0;
-  padding: 10px 16px 14px;
+  padding: var(--space-4);
   background: var(--surface2);
-  background: color-mix(in srgb, var(--wallet-tint) 4%, var(--surface));
+  background: color-mix(in srgb, var(--text2) 4%, var(--surface));
   border-radius: var(--radius-card);
-}
-.account-wallet-heading {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
 }
 .account-wallet-name {
   display: flex;
@@ -98,17 +89,12 @@
   max-width: 100%;
   min-height: 44px;
   position: relative;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 .account-wallet-name h2 {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  color: var(--wallet-ink);
-  font-size: 1.25rem;
-  font-weight: 500;
-  line-height: 1.15;
+  gap: var(--space-2);
   overflow-wrap: anywhere;
 }
 .account-wallet-name svg { align-self: center; flex: none; color: var(--text2); }
@@ -129,9 +115,9 @@
   gap: 12px;
   min-height: max(90px, 5.625rem);
 }
-.account-wallet-header .account-wallet-label { color: var(--text2) !important; font-weight: 400 !important; }
-.account-wallet-header .account-wallet-amount {
-  color: var(--wallet-ink);
+.account-wallet-card .account-wallet-label { color: var(--text2) !important; font-weight: 400 !important; }
+.account-wallet-card .account-wallet-amount {
+  color: var(--text);
   font-size: clamp(1.65rem, 8.6vw, 2.125rem) !important;
   line-height: 1.12 !important;
   letter-spacing: -.022em;
@@ -140,7 +126,7 @@
 }
 .account-wallet-amount > span { flex-wrap: wrap; row-gap: 2px !important; }
 .account-wallet-amount .currency-mark { opacity: 1 !important; }
-.account-wallet-header .account-wallet-sub { line-height: 1.5 !important; }
+.account-wallet-card .account-wallet-sub { line-height: 1.5 !important; }
 .account-wallet-art { justify-self: end; }
 .account-wallet-content [data-switching] { animation: account-wallet-swap 160ms ease-out both; }
 @keyframes account-wallet-swap { from { opacity: .45; transform: translateY(3px); } to { opacity: 1; transform: none; } }
@@ -148,7 +134,7 @@
   .account-wallet-content [data-switching] { animation: none; }
 }
 @media (forced-colors: active), (prefers-reduced-transparency: reduce) {
-  .account-wallet-header { background: var(--surface); outline: 1px solid var(--border); }
+  .account-wallet-card { background: var(--surface); outline: 1px solid var(--border); }
 }
 .account-quick-actions { margin-block: 4px 12px; }
 .account-desktop-layout .account-section-heading { line-height: 1.18; }
