@@ -1,0 +1,3 @@
+.jar-move-fields { display:grid; gap:12px; }
+.jar-move-label { display:grid; gap:4px; color:var(--text2); font-size:var(--type-label); }
+.jar-move-hint { margin:0; color:var(--text2); font-size:var(--type-label); }

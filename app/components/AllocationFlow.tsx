@@ -289,7 +289,7 @@ export function AllocationFlow({
         )}
   </>);
   const footerEl = (<>
-      {activeItem && !readOnly && !editorHidden && (
+      {activeItem && !readOnly && (!editorHidden || reviewedMove) && (
         <div className="sheet-footer sheet-inset" aria-label="Budget control" style={slimBarPanelStyle}>
           {saveError && <Banner role="alert" tone="danger" compact>{saveError}</Banner>}
           {(confirming || confirmation) && (

@@ -6,11 +6,13 @@ import { rebalanceSuggestions, suggestJarCover, type DueBill } from "@/lib/sugge
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Account, BudgetScope, Category, MonthlySummary } from "./app-types";
-import { BUDGET_SCOPE_LABELS, fmt, getCategoryScope, today } from "./app-utils";
+import { BUDGET_SCOPE_LABELS, fmt, getCategoryScope, parseAmount, today } from "./app-utils";
 import { AllocationFlow, type AllocationGroup } from "./AllocationFlow";
 import { isSavingsCategory } from "./wallet-utils";
 import { Fact, Summary } from "./ui/Summary";
 import { CategoryIcon } from "./ui/CategoryIcon";
+import { ChoicePicker } from "./ChoicePicker";
+import "./jar-move.css";
 import { Banner } from "./ui/Banner";
 import { Button } from "./ui/Button";
 import type { JointRebalanceImpact } from "../../lib/rebalance-impact";
@@ -163,6 +165,7 @@ export function RebalanceSheet({
   const [allocations, setAllocations] = useState<Record<string, number>>({});
   const [usedSuggestion, setUsedSuggestion] = useState(false);
   const [reviewedCover, setReviewedCover] = useState<Transfer | null>(null);
+  const [jarMove, setJarMove] = useState<{ fromId: string; toId: string; amount: string } | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
 
   useEffect(() => {
@@ -170,6 +173,7 @@ export function RebalanceSheet({
     setAllocations(Object.fromEntries(allItems.map((f) => [f.id, f.original])));
     setUsedSuggestion(false);
     setReviewedCover(null);
+    setJarMove(null);
     setAssistantOpen(false);
   }, [open, allItems, budgetScope]);
 
@@ -206,15 +210,15 @@ export function RebalanceSheet({
     return holds;
   }, [dueBills]);
 
-  const jarCover = useMemo(() => {
-    if (!canSuggestJarCover || isReadOnly) return null;
-    return suggestJarCover(visibleItems.flatMap(({ id }) => {
-      const cat = catById.get(id);
-      return !cat || cat.archived || cat.snoozed || cat.available == null ? [] : [{
-        id, available: cat.available, reserved: billHolds.get(id.replace(/-/g, "").toLowerCase()) ?? 0,
-      }];
-    }));
-  }, [canSuggestJarCover, isReadOnly, visibleItems, catById, billHolds]);
+  const moveJars = useMemo(() => visibleItems.flatMap(({ id }) => {
+    const cat = catById.get(id);
+    if (!cat || cat.archived || cat.snoozed || cat.available == null || !Number.isFinite(cat.available)) return [];
+    const reserved = billHolds.get(id.replace(/-/g, "").toLowerCase()) ?? 0;
+    return [{ id, name: cat.name, available: cat.available, reserved,
+      free: Math.max(0, Math.floor(cat.available - Math.ceil(reserved))),
+      icon: categoryIconSource(cat.icon, cat.name) }];
+  }).sort((a, b) => a.available - b.available || a.name.localeCompare(b.name)), [visibleItems, catById, billHolds]);
+  const jarCover = canSuggestJarCover && !isReadOnly ? suggestJarCover(moveJars) : null;
   const coverTarget = jarCover && catById.get(jarCover.toId);
   const coverDonor = jarCover && catById.get(jarCover.fromId);
 
@@ -265,6 +269,44 @@ export function RebalanceSheet({
   const directCover = reviewedCover && liveTransfers.length === 1 && !liveTopUps.length && !liveReleases.length &&
     liveTransfers[0].fromId === reviewedCover.fromId && liveTransfers[0].toId === reviewedCover.toId && liveTransfers[0].amount === reviewedCover.amount
     ? reviewedCover : null;
+  const simpleRelease = liveReleases.length === 1 && !liveTopUps.length && !liveTransfers.length ? liveReleases[0] : null;
+  const selectedSource = moveJars.find(jar => jar.id === jarMove?.fromId);
+  const selectedDestination = moveJars.find(jar => jar.id === jarMove?.toId);
+  const moveAmount = parseAmount(jarMove?.amount ?? "");
+  const validMove = !!selectedSource && !!selectedDestination && selectedSource.id !== selectedDestination.id &&
+    moveAmount != null && Number.isInteger(moveAmount) && moveAmount > 0 && moveAmount <= selectedSource.free;
+  const stageJarMove = (move: Transfer) => {
+    const next = Object.fromEntries(allItems.map(item => [item.id, item.original]));
+    next[move.fromId] -= move.amount;
+    next[move.toId] += move.amount;
+    setAllocations(next);
+    setUsedSuggestion(true);
+    setReviewedCover(move);
+    setJarMove(null);
+    setAssistantOpen(false);
+  };
+  const openJarMove = () => {
+    if (directCover) {
+      setJarMove({ fromId: directCover.fromId, toId: directCover.toId, amount: String(directCover.amount) });
+      return;
+    }
+    const releasedSource = simpleRelease && moveJars.find(jar => jar.id === simpleRelease.id);
+    const target = moveJars.find(jar => jar.available < 0 && jar.id !== releasedSource?.id);
+    const donor = releasedSource ?? [...moveJars].filter(jar => jar.id !== target?.id && jar.free > 0).sort((a, b) => b.free - a.free)[0];
+    const limit = donor?.free ?? 0;
+    const amount = Math.min(limit, simpleRelease?.amount ?? (target ? Math.ceil(-target.available) : 0));
+    setJarMove({ fromId: donor?.id ?? "", toId: target?.id ?? "", amount: amount > 0 ? String(amount) : "" });
+    setAssistantOpen(false);
+  };
+  const changeMoveDestination = (toId: string) => {
+    if (!jarMove) return;
+    const target = moveJars.find(jar => jar.id === toId);
+    const need = target && target.available < 0 ? Math.ceil(-target.available) : 0;
+    const amount = Math.min(need, selectedSource?.free ?? 0);
+    setJarMove({ ...jarMove, toId, amount: amount > 0 ? String(amount) : jarMove.amount });
+  };
+  const coversNegative = directCover && (catById.get(directCover.toId)?.available ?? 0) < 0;
+  const remainingJarGap = coversNegative && directCover ? Math.max(0, Math.ceil(-(catById.get(directCover.toId)?.available ?? 0) - directCover.amount)) : null;
   const hasJointChanges = budgetScope === "joint" && hasChanges;
   const jointImpact = useMemo(() => hasJointChanges && estimateJointRebalance
     ? estimateJointRebalance(liveReleases.map(r => r.amount), liveTopUps.reduce((sum, t) => sum + t.amount, 0))
@@ -368,29 +410,55 @@ export function RebalanceSheet({
       title="Rebalance"
       balancedNote={shortfall && shortfall.amount >= 0.5 ? <Summary className="rebalance-short"><Fact tone="danger" onClick={shortfall.onOpen} label={`Review overall funding gap of ${fmt(Math.ceil(shortfall.amount - 0.005))} MAD`}>{shortfall.kind === "joint" ? "Joined needs" : "Budget needs"} {fmt(Math.ceil(shortfall.amount - 0.005))} MAD</Fact></Summary> : undefined}
       saveButtonLabel={directCover ? `Move ${fmt(directCover.amount)} MAD` : "Apply"}
-      reviewedMove={!!directCover}
+      reviewedMove={!!directCover && !jarMove}
       hasChanges={hasChanges}
       confirmation={confirmation}
       unassignedLabel={budgetScope === "joint" && liveReleases.length > 0 ? "Unassigned in draft" : undefined}
       readOnly={isReadOnly}
       readOnlyBanner={readOnlyBanner}
       // One way to move money at a time: the prompt replaces the editor, and Use moves brings it back loaded.
-      editorHidden={assistantOpen}
+      editorHidden={assistantOpen || !!jarMove || !!directCover}
       flowPreview={<>{!isReadOnly && open && <>
-        {!assistantOpen && !hasChanges && jarCover && coverTarget && coverDonor && (
-          <Banner tone="neutral" compact title={`${coverTarget.name} is short`}
-            action={<Button variant="secondary" size="compact" onClick={() => {
-              const next = Object.fromEntries(allItems.map(item => [item.id, item.original]));
-              next[jarCover.fromId] -= jarCover.amount;
-              next[jarCover.toId] += jarCover.amount;
-              setAllocations(next);
-              setUsedSuggestion(true);
-              setReviewedCover(jarCover);
-            }}>Cover jar</Button>}>
-            {fmt(jarCover.amount)} MAD from {coverDonor.name}
-          </Banner>
-        )}
-        <Button variant="quiet" size="compact" style={assistantToggleStyle} aria-expanded={assistantOpen} onClick={() => setAssistantOpen(value => !value)}>{assistantOpen ? "Edit by hand" : "Suggest moves"}</Button>
+        {jarMove ? <section className="jar-move-fields" aria-label="Move between jars">
+          <label className="jar-move-label">From jar
+            <ChoicePicker aria-label="From jar" value={jarMove.fromId} onChange={event =>
+              setJarMove({ ...jarMove, fromId: event.target.value })}>
+              <option value="" disabled>Choose a source</option>
+              {moveJars.filter(jar => jar.id !== jarMove.toId && jar.free > 0).map(jar =>
+                <option key={jar.id} value={jar.id} data-icon={jar.icon ?? undefined}>{jar.name}</option>)}
+            </ChoicePicker>
+          </label>
+          <label className="jar-move-label">To jar
+            <ChoicePicker aria-label="To jar" value={jarMove.toId} onChange={event => changeMoveDestination(event.target.value)}>
+              <option value="" disabled>Choose a destination</option>
+              {moveJars.filter(jar => jar.id !== jarMove.fromId).map(jar =>
+                <option key={jar.id} value={jar.id} data-icon={jar.icon ?? undefined}>
+                  {jar.available < 0 ? `${jar.name} (needs ${fmt(Math.ceil(-jar.available))} MAD)` : jar.name}
+                </option>)}
+            </ChoicePicker>
+          </label>
+          <label className="jar-move-label">Amount (MAD)
+            <input className="field-input" inputMode="numeric" value={jarMove.amount} onChange={event => setJarMove({ ...jarMove, amount: event.target.value })} />
+          </label>
+          {selectedSource && <span className="jar-move-hint">{fmt(selectedSource.free)} MAD available to move from {selectedSource.name}</span>}
+          <Button variant="primary" block disabled={!validMove} onClick={() => {
+            if (validMove && selectedSource && selectedDestination && moveAmount != null) stageJarMove({ fromId: selectedSource.id, toId: selectedDestination.id, amount: moveAmount });
+          }}>Review move</Button>
+          <Button variant="quiet" onClick={() => setJarMove(null)}>Cancel</Button>
+        </section> : <>
+          {!assistantOpen && moveJars.length > 1 && moveJars.some(jar => jar.free > 0) && (!hasChanges || simpleRelease || directCover) && (
+            <Button variant="secondary" block onClick={openJarMove}>
+              {directCover ? "Edit move" : simpleRelease ? "Choose a destination jar" : "Move between jars"}
+            </Button>
+          )}
+          {!assistantOpen && !hasChanges && jarCover && coverTarget && coverDonor && (
+            <Banner tone="neutral" compact title={`${coverTarget.name} needs ${fmt(jarCover.amount)} MAD`}
+              action={<Button variant="secondary" size="compact" onClick={() => stageJarMove(jarCover)}>Cover {coverTarget.name}</Button>}>
+              From {coverDonor.name}
+            </Banner>
+          )}
+          {!directCover && <Button variant="quiet" size="compact" style={assistantToggleStyle} aria-expanded={assistantOpen} onClick={() => setAssistantOpen(value => !value)}>{assistantOpen ? "Edit by hand" : "Suggest moves"}</Button>}
+        </>}
         {assistantOpen && <ReallocationAssistant scope={budgetScope} month={homeMonth}
           suggestions={rebalanceSuggestions({ categories: visibleItems.map(item => ({ id: item.id, name: catById.get(item.id)!.name, available: item.original })), bills: dueBills, today: today(), formatAmount: fmt })}
           categories={visibleItems.map(item => ({ id: item.id, name: catById.get(item.id)!.name, available: item.original, reserved: billHolds.get(item.id.replace(/-/g, "").toLowerCase()) ?? 0 }))}
@@ -399,7 +467,10 @@ export function RebalanceSheet({
             for (const move of suggestion.moves) { next[move.fromId] -= move.amount; next[move.toId] += move.amount; }
             setAllocations(next); setUsedSuggestion(true); setReviewedCover(null); setAssistantOpen(false);
           }} />}
-      </>}{flowPreview}</>}
+        {!jarMove && directCover && remainingJarGap !== null && <p className="jar-move-hint" role="status">
+          {remainingJarGap === 0 ? `This covers ${catById.get(directCover.toId)?.name}.` : `${catById.get(directCover.toId)?.name} will still need ${fmt(remainingJarGap)} MAD.`}
+        </p>}
+      </>}{!jarMove && flowPreview}</>}
       metaLabel="Before"
       rebalanceMode
       onSave={async () => {
