@@ -59,6 +59,9 @@ type Props = {
   /** The working behind "X short", and what fixes it (shown when the figure is tapped). */
   shortfallParts?: ShortfallPart[];
   shortfallFixes?: ShortfallFix[];
+  jointFundingOpen?: boolean;
+  onJointFundingChange?: (open: boolean) => void;
+  jointFunding?: React.ComponentProps<typeof ShortfallBreakdown>["funding"];
   /** A savings account holding less than its categories promise; the fix moves money in from the owner's checking. */
   savingsGap?: { account: Account; gap: number; source?: Account; onFix: () => void };
   /** Restoring is a write: the screen stays blocked until the returned promise settles. */
@@ -108,6 +111,9 @@ export function CategoriesScreen({
   shortfallAction,
   shortfallParts,
   shortfallFixes = [],
+  jointFundingOpen = false,
+  onJointFundingChange,
+  jointFunding,
   savingsGap,
   onReviveCategory,
   onMoveContribution,
@@ -228,17 +234,21 @@ export function CategoriesScreen({
   const shortBy = homeMonth !== today().slice(0, 7) ? 0 : Math.max(0, -Math.round(assignBalanceByScope?.[budgetScope] ?? 0));
   const [showWhyShort, setShowWhyShort] = useState(false);
   useEffect(() => { setShowWhyShort(false); }, [budgetScope, homeMonth]);
-  const jarsHeading = useRef<HTMLDivElement>(null);
+  const jarsWorkspace = useRef<HTMLDivElement>(null);
   const reviewingJars = useRef(false);
   const reviewJars = () => {
     reviewingJars.current = true;
     setSearch("");
+    setSearchOpen(false);
+    // The first group after clearing search may differ from the filtered list.
+    setCollapsed(previous => new Set(previous.has("Frozen") ? ["Frozen"] : []));
   };
   const restoreShortfallFocus = () => {
     if (!reviewingJars.current) return null;
     reviewingJars.current = false;
-    const target = jarsHeading.current;
-    if (target) target.scrollIntoView({ block:"start", behavior:"auto" });
+    // The workspace uses display: contents on phones and has no scroll box.
+    const target = jarsWorkspace.current?.querySelector<HTMLElement>(".budget-desktop-group .section-toggle, [data-jars-empty]") ?? null;
+    target?.scrollIntoView({ block:"start", behavior:"instant" });
     return target;
   };
   const shortfallMonthName = new Date(`${homeMonth}-01T12:00:00`).toLocaleDateString("en", { month:"long" });
@@ -264,6 +274,13 @@ export function CategoriesScreen({
   // Couple has almost nothing to assign (joint money is planned from contributions up front), so its
   // Budget asks how the joint plan is holding: Left to spend, lit by spending pace like personal Home.
   const jointBudget = budgetScope === "joint";
+  const setFundingOpen = (open: boolean) => {
+    if (jointBudget && onJointFundingChange) onJointFundingChange(open);
+    else setShowWhyShort(open);
+  };
+  const negativeJar = homeMonth === today().slice(0, 7) ? monthCategories.filter(category =>
+    !isSavingsCategory(category) && getCategoryScope(category, accounts) === budgetScope && (category.available ?? 0) < 0
+  ).sort((a, b) => (a.available ?? 0) - (b.available ?? 0))[0] : undefined;
   const displayedJointAssignment = shortBy > 0 ? shortfallParts?.find(part => part.label === "Joint jars hold")?.amount : undefined;
   const jointSpent = useMemo(() => jointBudget ? scopeMonthlySummary(monthlySummary, categories, accounts, "joint").totalSpent : 0, [jointBudget, monthlySummary, categories, accounts]);
   const allocationLoading = loading || contributionLoading;
@@ -299,7 +316,10 @@ export function CategoriesScreen({
                 done={!jointBudget && allocationReady && Math.round(leftToAllocate) === 0 ? "All assigned" : undefined}
                 tone={allocationReady && jointBudget && availableShown < 0 ? "danger" : undefined}
                 summary={!allocationReady ? null : savingsGap ? <Summary><Fact>{savingsGap.account.label}</Fact> is <Fact tone="danger" onClick={savingsGap.onFix} label={savingsGap.source ? `Move money from ${savingsGap.source.label} to ${savingsGap.account.label}` : `Review ${savingsGap.account.label}`}>{fmt(savingsGap.gap)} short</Fact>.</Summary>
-                  : shortBy > 0 ? <Summary>{shortfallParts?.length ? <button type="button" className="summary-fact budget-shortfall-trigger" data-action data-tone="danger" data-shortfall-trigger="" aria-haspopup="dialog" aria-label={`Review ${shortfallMonthName} ${jointBudget ? "joint " : ""}shortfall: ${fmt(shortBy)} MAD short`} onClick={() => setShowWhyShort(true)}>{fmt(shortBy)} MAD short</button> : <Fact tone="danger">{fmt(shortBy)} MAD short</Fact>}</Summary>
+                  : shortBy > 0 ? <Summary>{shortfallParts?.length ? <button type="button" className="summary-fact budget-shortfall-trigger" data-action data-tone="danger" data-shortfall-trigger="" aria-haspopup="dialog" aria-label={`Review ${shortfallMonthName} ${jointBudget ? "joint " : ""}shortfall: ${fmt(shortBy)} MAD needed`} onClick={() => setFundingOpen(true)}>{jointBudget ? `Joined needs ${fmt(shortBy)} MAD` : `Budget needs ${fmt(shortBy)} MAD`}</button> : <Fact tone="danger">{fmt(shortBy)} MAD short</Fact>}</Summary>
+                  : negativeJar ? <Summary><Fact tone="danger" onClick={onOpenRebalance} label={`Cover ${negativeJar.name}`}>
+                      {negativeJar.name} needs {fmt(Math.ceil(-(negativeJar.available ?? 0)))} MAD
+                    </Fact></Summary>
                   : firstLow ? <Summary>{runningLow.length === 1 ? <><Fact>{firstLow.category.name}</Fact> has <Fact tone="warning" onClick={onOpenRebalance} label={`Rebalance ${firstLow.category.name}`}>{runwayLabel(firstLow.daysCovered).toLowerCase()}</Fact></> : <><Fact>{runningLow.length} categories</Fact> are <Fact tone="warning" onClick={onOpenRebalance} label="Rebalance running low categories">running low</Fact></>}.</Summary>
                   : !monthlySummary.contributionError && Math.round(leftToAllocate) > 0 ? <Summary>{jointBudget ? <><Fact onClick={onOpenRebalance} label="Assign unassigned money">{fmt(Math.round(leftToAllocate))}</Fact> is <Fact>unassigned</Fact></> : <><Fact onClick={onOpenRebalance} label={`Assign ${fmt(Math.round(leftToAllocate))} MAD to categories`}>Assign it</Fact> to your categories</>}.</Summary>
                   : budgetScope !== "joint" && contributionRemaining > 0 ? <Summary><Fact onClick={onMoveContribution} label={`Contribute ${fmt(Math.round(contributionRemaining))} MAD to Couple`}>{fmt(Math.round(contributionRemaining))} due to Couple</Fact>.</Summary>
@@ -326,8 +346,12 @@ export function CategoriesScreen({
               <LiquidButton type="button" className="app-top-action budget-rebalance-control" onClick={onOpenRebalance} aria-label="Rebalance budget" title="Rebalance budget" style={topActionStyle}><ShuffleIcon size={20} aria-hidden="true" /></LiquidButton>
             </ScreenToolbar>
             </div>
-            {showWhyShort && shortBy > 0 && !savingsGap && shortfallParts && <ShortfallBreakdown open onClose={() => setShowWhyShort(false)} restoreFocusTo={restoreShortfallFocus} month={homeMonth} amount={shortBy} parts={shortfallParts} fixes={[{ label: jointBudget ? "Review joint jars" : "Review your jars", kind:"jars", onClick:reviewJars }, ...shortfallFixes]} />}
-            <div ref={jarsHeading} tabIndex={-1} role="region" aria-label={jointBudget ? "Joint jars" : "Your jars"} className="budget-category-workspace screen-content" style={{ scrollMarginTop: "76px" }}>
+            {(jointBudget && onJointFundingChange ? jointFundingOpen : showWhyShort) && shortBy > 0 && !savingsGap && shortfallParts &&
+              <ShortfallBreakdown open onClose={() => setFundingOpen(false)} restoreFocusTo={restoreShortfallFocus}
+                month={homeMonth} amount={shortBy} parts={shortfallParts} funding={jointBudget ? jointFunding : undefined}
+                fixes={[...(negativeJar ? [{ label: "Cover a jar", kind:"rebalance" as const, onClick:onOpenRebalance }] : []),
+                  { label: jointBudget ? "Review joint jars" : "Review your jars", kind:"jars", onClick:reviewJars }, ...shortfallFixes]} />}
+            <div ref={jarsWorkspace} role="region" aria-label={jointBudget ? "Joint jars" : "Your jars"} className="budget-category-workspace screen-content">
       {hasScopedCategories && searchOpen && (
         <SearchField
           ref={searchInputRef}
@@ -342,9 +366,11 @@ export function CategoriesScreen({
 
             {!loading && !monthError && activeGroups.length === 0 && (hasScopedCategories
               ? <EmptyState announce>No categories match “{search}”.</EmptyState>
-              : <EmptyState variant="screen" title="No categories yet" action={onOpenNewCategory ? <Button variant="secondary" size="compact" icon={<PlusIcon size={16} />} onClick={() => onOpenNewCategory("Other")}>Add category</Button> : undefined}>
-                  Add a category to start planning.
-                </EmptyState>)}
+              : <div tabIndex={-1} data-jars-empty>
+                  <EmptyState variant="screen" title="No categories yet" action={onOpenNewCategory ? <Button variant="secondary" size="compact" icon={<PlusIcon size={16} />} onClick={() => onOpenNewCategory("Other")}>Add category</Button> : undefined}>
+                    Add a category to start planning.
+                  </EmptyState>
+                </div>)}
             {monthError && !loading && (
               <Banner tone="danger" role="alert" title="Could not load this month" action={<Button variant="quiet" size="compact" onClick={onRetryMonth}>Retry</Button>} />
             )}

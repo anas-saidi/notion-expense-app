@@ -855,7 +855,7 @@ On mobile, the scope picker anchors the header's left edge and screen actions re
 
 The app header uses two CSS-owned columns on mobile: the budget picker on the left, screen actions then Settings on the right. Remove the former inline three-column template. Keep Settings at the far-right position on Home, Budget and Reflect; Budget’s Rebalance action lives in the context toolbar beside month/planning controls.
 
-The phone picker is an unframed 132×48px group with three separate 44px touch targets. Keep the original static artwork: 32px for the selected mascot and 22px for the alternatives, which sit 4px higher at 80% opacity. Selection rotates that scope into the foreground in 220ms using transform/opacity without bounce. No idle animation. Reduced motion changes state immediately. Desktop retains its labeled picker.
+The phone picker is an unframed 132×48px group with three separate 44px touch targets. Bring the two faces 6px inward each on phones without shifting their hit targets or the larger Home mascots. Keep the original static artwork: 32px for the selected mascot and 22px for the alternatives, which sit 4px higher at 80% opacity. Selection rotates that scope into the foreground in 220ms using transform/opacity without bounce. No idle animation. Reduced motion changes state immediately. Desktop retains its labeled picker.
 
 Local development uses `NEXT_BUILD_DIR=.next-local` so production builds in `.next` cannot replace its chunks. The preview returned HTTP 200 after restart. This header change passed TypeScript and whitespace checks; internal-browser automation remains unavailable, so rendered mobile/desktop acceptance is unverified.
 

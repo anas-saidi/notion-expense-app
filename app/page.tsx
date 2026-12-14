@@ -44,6 +44,7 @@ import { calculateContributionStatus, contributionDue } from "./components/contr
 import { ContributionDetails, ContributionEntry } from "./components/ContributionDetails";
 import { projectJointRebalance } from "../lib/rebalance-impact";
 import { contributionLedger, contributionLeft as contributionLeftFor, money as contributionMoney } from "../lib/contribution-agreements";
+import { planAdditionAmounts } from "../lib/plan-addition";
 import { AccountItem } from "./components/ui/AccountItem";
 import { canShowHomeAccountTiles, homeAccountLabel, homeAccountsFor, homeAccountScopeFor, homeAccountViewer } from "@/lib/home-accounts";
 import { fmt, scopeFromAccountLabel, withDisplayNames } from "./components/app-utils";
@@ -226,6 +227,7 @@ export default function App() {
   const [showCategoryDetails, setShowCategoryDetails] = useState(false);
   const [detailsCategory, setDetailsCategory] = useState<Category | null>(null);
   const [showRebalance, setShowRebalance] = useState(false);
+  const [jointFundingOpen, setJointFundingOpen] = useState(false);
   const [showManageScreen, setShowManageScreen] = useState(false);
   const [fundingAccountId, setFundingAccountId] = useState<string | null>(null);
   // Wide screens show Accounts as list and detail: the selected account renders into the panel's pane.
@@ -1044,7 +1046,10 @@ export default function App() {
   })();
 
   const shortfallAction = (() => {
-    if (budgetScope === "joint") return { label: "Review Budget", onClick: () => setTab("budget") };
+    if (budgetScope === "joint") return { label: "Fund Joined", onClick: () => {
+      setTab("budget");
+      setJointFundingOpen(true);
+    } };
     const overAssignedSavings = accounts
       .filter(a => /saving/i.test(a.label) && scopeFromAccountLabel(a.label) === budgetScope && (a.readyToAssign ?? 0) < -0.005)
       .sort((a, b) => (a.readyToAssign ?? 0) - (b.readyToAssign ?? 0))[0];
@@ -1310,6 +1315,17 @@ export default function App() {
   const dueSalma = contribStatus ? contributionDue(contribStatus, "salma") : 0;
   const periodLabel = new Date(`${homeMonth}-01T12:00:00`).toLocaleDateString("en", { month:"long" });
   const currentJointGap = Math.max(0, -Math.round(settledShortfall?.balance.joint ?? 0));
+  useEffect(() => { setJointFundingOpen(false); }, [budgetScope, homeMonth]);
+  const fundingAgreement = contribStatus?.agreement;
+  const actualJointGap = Math.max(0, contributionMoney(-assignBalanceByScope.joint));
+  const jointFunding = fundingAgreement && actualJointGap > 0 && homeMonth === calendarMonth && readsAgree &&
+    !shortfallSettling && !secondaryLoading && !monthLoading && !monthError && refreshState === "idle" ? (() => {
+      const extra = planAdditionAmounts(actualJointGap, fundingAgreement.shares);
+      return { agreement: fundingAgreement, initialTargets: {
+        anas: contributionMoney(fundingAgreement.targets.anas + extra.anas),
+        salma: contributionMoney(fundingAgreement.targets.salma + extra.salma),
+      }, onSaved: () => { void refreshBudgetData("Agreed contributions updated").catch(() => {}); } };
+    })() : undefined;
   const recordContribution = (partner: "anas" | "salma", due: number) => {
     const payer = accounts.find(a => !isSavingsAccount(a) && scopeFromAccountLabel(a.label) === partner);
     if (!payer || !joinedForShortfall) { showToast("The source or Joined account is missing."); return; }
@@ -1695,6 +1711,7 @@ export default function App() {
           onClickTransaction={editTransaction}
           jointUnassigned={jointUnassigned}
           onOpenAssign={openVerifiedRebalance}
+          onOpenJointFunding={shortfallAction?.onClick}
         />
       </KeptScreen>)}
 
@@ -1711,6 +1728,9 @@ export default function App() {
           assignBalanceByScope={settledShortfall?.balance}
           shortfallParts={settledShortfall?.parts}
           shortfallFixes={shortfallFixes}
+          jointFundingOpen={jointFundingOpen}
+          onJointFundingChange={setJointFundingOpen}
+          jointFunding={jointFunding}
           contributionRemainingByScope={contributionRemainingByScope}
           monthlySummary={categoryTotals}
           budgetTransactions={budgetTransactions}
@@ -2124,7 +2144,7 @@ export default function App() {
         <Suspense fallback={showRebalance && <RebalancePending onClose={closeRebalance} />}>
           <RebalanceSheet
         open={showRebalance && rebalanceStatus === "ready"}
-        shortfall={settledShortfall && settledShortfall.balance[budgetScope] < -0.5 ? { amount: -settledShortfall.balance[budgetScope], onOpen: shortfallAction ? () => { setShowRebalance(false); shortfallAction.onClick(); } : undefined } : undefined}
+        shortfall={settledShortfall && settledShortfall.balance[budgetScope] < -0.5 ? { amount: -settledShortfall.balance[budgetScope], kind: budgetScope === "joint" ? "joint" : "personal", onOpen: shortfallAction ? () => { setShowRebalance(false); shortfallAction.onClick(); } : undefined } : undefined}
         onClose={closeRebalance}
         categories={categories}
         accounts={accounts}
@@ -2135,6 +2155,7 @@ export default function App() {
         jointUnassigned={jointUnassigned}
         estimateJointRebalance={estimateJointRebalance}
         dueBills={dueBills}
+        canSuggestJarCover={!!billsData && !billsLoading && !billsError && !budgetRefreshing && refreshState === "idle" && readsAgree}
         onSuccess={() => {
           refreshBudgetData("Rebalance applied");
           if (!rebalanceReturnToAdd.current) playMoneyMoved();

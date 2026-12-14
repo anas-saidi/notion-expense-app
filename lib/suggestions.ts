@@ -51,6 +51,18 @@ export type RebalanceCategory = { id: string; name: string; available: number };
 /** `amount` is what the bill still needs; `paid` is what's already been paid toward it (part payments). */
 export type DueBill = { name: string; categoryId: string; amount: number; dueDate: string; paid?: number };
 
+/** One fully funded draft move, preserving all unpaid bills in the donor jar. */
+export function suggestJarCover(categories: { id: string; available: number; reserved: number }[]) {
+  const known = categories.filter(c => Number.isFinite(c.available) && Number.isFinite(c.reserved) && c.reserved >= 0);
+  const target = known.filter(c => c.available < 0).sort((a, b) => a.available - b.available || a.id.localeCompare(b.id))[0];
+  if (!target) return null;
+  const amount = Math.ceil(-target.available);
+  const donors = known.map(c => ({ id: c.id, free: Math.floor(c.available - Math.ceil(c.reserved)) }))
+    .filter(c => c.id !== target.id && c.free >= amount)
+    .sort((a, b) => b.free - a.free || a.id.localeCompare(b.id));
+  return donors.length ? { fromId: donors[0].id, toId: target.id, amount } : null;
+}
+
 /**
  * Rebalance prompt. Each pill fixes a real number Suggest moves can act on (it only moves money between
  * categories; unassigned money and savings stay with the slider):

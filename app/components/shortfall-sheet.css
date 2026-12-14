@@ -13,4 +13,5 @@
 .shortfall-options > [data-variant="quiet"], .finance-detail-content > [data-variant="quiet"] { padding-inline:0; }
 /* Real focus outline in addition to the shared inline fact treatment. */
 button.budget-shortfall-trigger[data-action]:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
-.budget-category-workspace[tabindex="-1"]:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }
+.budget-category-workspace :is(.section-toggle, [data-jars-empty]) { scroll-margin-top:76px; }
+.budget-category-workspace [data-jars-empty]:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }

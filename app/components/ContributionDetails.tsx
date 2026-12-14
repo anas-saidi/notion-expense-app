@@ -36,12 +36,14 @@ export function ContributionEntry({ status, scope, onOpen, advancesOnly = false 
   </button>;
 }
 
-export function ContributionAgreementEditor({ month, agreement, proposed, shares, disabled = false, showHeading = true, showAmounts = true, onSaved, editing: controlledEditing, onEditingChange, onBusyChange }: {
+export function ContributionAgreementEditor({ month, agreement, proposed, shares, disabled = false, showHeading = true, showAmounts = true, onSaved, editing: controlledEditing, onEditingChange, onBusyChange, initialTargets, showAdvanceNote = true }: {
   month: string; agreement?: ContributionAgreement; proposed: PartnerAmounts; shares: PartnerAmounts; disabled?: boolean; showHeading?: boolean;
   /** Off where the agreed amounts are already shown next to each partner. */
   showAmounts?: boolean; onSaved: () => void;
   /** Controlled: something else (a tappable fact) opens the editor, so no trigger button is drawn. */
   editing?: boolean; onEditingChange?: (editing: boolean) => void;
+  initialTargets?: PartnerAmounts;
+  showAdvanceNote?: boolean;
   /** The host sheet blocks itself (SavingCover, guarded close) while the agreement saves. */
   onBusyChange?: (busy: boolean) => void;
 }) {
@@ -54,8 +56,15 @@ export function ContributionAgreementEditor({ month, agreement, proposed, shares
   const saveRun = useBlockingSave();
   const [error, setError] = useState("");
   useEffect(() => { onBusyChange?.(saveRun.saving); }, [saveRun.saving]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { setEditing(false); setError(""); }, [month, agreement?.version]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (controlled && controlledEditing) { setAnas(String(agreement?.targets.anas ?? money(proposed.anas))); setSalma(String(agreement?.targets.salma ?? money(proposed.salma))); setError(""); } }, [controlled, controlledEditing]); // eslint-disable-line react-hooks/exhaustive-deps
+  const agreementKey = `${month}:${agreement?.version ?? ""}`;
+  const lastAgreementKey = useRef(agreementKey);
+  useEffect(() => {
+    if (lastAgreementKey.current === agreementKey) return;
+    lastAgreementKey.current = agreementKey;
+    setEditing(false);
+    setError("");
+  }, [agreementKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (controlled && controlledEditing) { setAnas(String(initialTargets?.anas ?? agreement?.targets.anas ?? money(proposed.anas))); setSalma(String(initialTargets?.salma ?? agreement?.targets.salma ?? money(proposed.salma))); setError(""); } }, [controlled, controlledEditing, initialTargets?.anas, initialTargets?.salma]); // eslint-disable-line react-hooks/exhaustive-deps
   const edit = () => { setAnas(String(agreement?.targets.anas ?? money(proposed.anas))); setSalma(String(agreement?.targets.salma ?? money(proposed.salma))); setEditing(true); setError(""); };
   const save = async () => {
     const a = parseAmount(anas), s = parseAmount(salma);
@@ -77,7 +86,7 @@ export function ContributionAgreementEditor({ month, agreement, proposed, shares
         <label>Anas<input className="field-input" inputMode="decimal" value={anas} onChange={e => setAnas(e.target.value)} /></label>
         <label>Salma<input className="field-input" inputMode="decimal" value={salma} onChange={e => setSalma(e.target.value)} /></label>
       </div>
-      <p className="contribution-note">Extra contributions are repayable advances.</p>
+      {showAdvanceNote && <p className="contribution-note">Extra contributions are repayable advances.</p>}
       <div className="contribution-actions"><Button variant="primary" disabled={disabled} onClick={() => void save()}>Confirm</Button><Button variant="quiet" onClick={() => setEditing(false)}>Cancel</Button></div>
     </> : <>
       {agreement && showAmounts && <dl className="contribution-rows"><div><dt>Anas</dt><dd><Money value={agreement.targets.anas} /></dd></div><div><dt>Salma</dt><dd><Money value={agreement.targets.salma} /></dd></div></dl>}

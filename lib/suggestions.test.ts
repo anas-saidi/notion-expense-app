@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { habitSuggestions, rebalanceSuggestions } from "./suggestions";
+import { habitSuggestions, rebalanceSuggestions, suggestJarCover } from "./suggestions";
 
 const today = "2026-11-13"; // a Friday
 const tx = (name: string, amount: number, date: string, type = "Expense") => ({ name, amount, date, type });
@@ -41,5 +41,26 @@ describe("rebalanceSuggestions", () => {
   });
   it("ignores bills more than a week away and shows nothing when nothing needs fixing", () => {
     expect(rebalanceSuggestions({ categories: [{ id: "b", name: "Admin", available: 100 }], bills: [{ name: "Wifi", categoryId: "b", amount: 400, dueDate: "2026-11-30" }], today, formatAmount })).toEqual([]);
+  });
+});
+
+describe("suggestJarCover", () => {
+  it("covers the largest negative jar with one donor, protecting unpaid bills and rounding safely", () => {
+    expect(suggestJarCover([
+      { id: "food", available: -25.4, reserved: 0 },
+      { id: "travel", available: -4, reserved: 0 },
+      { id: "rent", available: 500, reserved: 480 },
+      { id: "furniture", available: 80, reserved: 10 },
+    ])).toEqual({ fromId: "furniture", toId: "food", amount: 26 });
+  });
+  it("does not recommend a partial move or use money reserved for bills", () => {
+    expect(suggestJarCover([
+      { id: "food", available: -26, reserved: 0 },
+      { id: "a", available: 60, reserved: 35 },
+      { id: "b", available: 25, reserved: 0 },
+    ])).toBeNull();
+  });
+  it("does not turn an overall shortage into a jar move", () => {
+    expect(suggestJarCover([{ id: "food", available: 0, reserved: 0 }])).toBeNull();
   });
 });

@@ -46,6 +46,6 @@ export function CouplePlanHero({ overview, onOpenPartner, onOpenPlan, shortfall 
         return <button type="button" className="couple-plan-partner" key={partner} onClick={() => onOpenPartner?.(partner)} disabled={!onOpenPartner} aria-label={description}><strong>{name}</strong><span>{showExtra ? <><Money value={extra ?? 0} currency /> extra</> : nothingDue ? "Nothing due" : <><Money value={due} currency /> {confirmed ? "due" : "estimated"}</>}</span>{repayment > 0 && <span><Money value={repayment} currency /> owed to Couple</span>}</button>;
       })}
     </div>
-    {shortfall && <Summary className="couple-plan-shortfall"><Fact tone="danger" onClick={shortfall.onReview} label={`Rebalance: Joint plan is ${fmt(shortfall.amount)} MAD short`}>{fmt(shortfall.amount)} MAD short</Fact></Summary>}
+    {shortfall && <Summary className="couple-plan-shortfall"><Fact tone="danger" onClick={shortfall.onReview} label={`Fund Joined: ${fmt(shortfall.amount)} MAD needed`}>Joined needs {fmt(shortfall.amount)} MAD</Fact></Summary>}
   </div>;
 }

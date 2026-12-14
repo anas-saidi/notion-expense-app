@@ -1769,6 +1769,11 @@ textarea.typed-entry-line::placeholder { color: var(--muted); opacity: 1; }
   display: inline-flex; pointer-events: none;
   transition: transform var(--motion-standard) var(--ease-standard), opacity var(--motion-standard) var(--ease-standard);
 }
+/* Bring the phone header artwork closer without shrinking the three hit targets. */
+@media (max-width: 899px) {
+  .app-header .couple-picker-person[data-side="start"] .couple-picker-art { translate: 6px 0; }
+  .app-header .couple-picker-person[data-side="end"] .couple-picker-art { translate: -6px 0; }
+}
 .couple-picker-person:not([data-included]) .couple-picker-art { opacity: .45; transform: scale(.8); }
 @media (hover: hover) and (pointer: fine) {
   .couple-picker-person:not([data-included]):hover .couple-picker-art { opacity: .75; }

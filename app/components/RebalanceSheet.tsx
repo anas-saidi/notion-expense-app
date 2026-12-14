@@ -2,7 +2,7 @@
 import { categoryIconSource } from "../../lib/category-icons";
 import "./finance-ai.css";
 import { ReallocationAssistant } from "./ReallocationAssistant";
-import { rebalanceSuggestions, type DueBill } from "@/lib/suggestions";
+import { rebalanceSuggestions, suggestJarCover, type DueBill } from "@/lib/suggestions";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { Account, BudgetScope, Category, MonthlySummary } from "./app-types";
@@ -30,8 +30,9 @@ type RebalanceSheetProps = {
   readyToAssignByScope?: Record<BudgetScope, number>;
   /** Unpaid bills this month, for the "Fund {bill}" prompt pill. */
   dueBills?: DueBill[];
+  canSuggestJarCover?: boolean;
   /** The scope is short outside this pool (over-assigned savings, advances owed back): never call that balanced. */
-  shortfall?: { amount: number; onOpen?: () => void };
+  shortfall?: { amount: number; kind?: "joint" | "personal"; onOpen?: () => void };
   jointUnassigned?: number;
   estimateJointRebalance?: (releases: number[], topUp: number) => JointRebalanceImpact | null;
 };
@@ -120,6 +121,7 @@ export function RebalanceSheet({
   shortfall,
   estimateJointRebalance,
   dueBills = [],
+  canSuggestJarCover = false,
 }: RebalanceSheetProps) {
   const monthCtx = useMemo(() => getMonthContext(homeMonth), [homeMonth]);
   const isReadOnly = monthCtx !== "current";
@@ -160,12 +162,14 @@ export function RebalanceSheet({
 
   const [allocations, setAllocations] = useState<Record<string, number>>({});
   const [usedSuggestion, setUsedSuggestion] = useState(false);
+  const [reviewedCover, setReviewedCover] = useState<Transfer | null>(null);
   const [assistantOpen, setAssistantOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setAllocations(Object.fromEntries(allItems.map((f) => [f.id, f.original])));
     setUsedSuggestion(false);
+    setReviewedCover(null);
     setAssistantOpen(false);
   }, [open, allItems, budgetScope]);
 
@@ -202,6 +206,18 @@ export function RebalanceSheet({
     return holds;
   }, [dueBills]);
 
+  const jarCover = useMemo(() => {
+    if (!canSuggestJarCover || isReadOnly) return null;
+    return suggestJarCover(visibleItems.flatMap(({ id }) => {
+      const cat = catById.get(id);
+      return !cat || cat.archived || cat.snoozed || cat.available == null ? [] : [{
+        id, available: cat.available, reserved: billHolds.get(id.replace(/-/g, "").toLowerCase()) ?? 0,
+      }];
+    }));
+  }, [canSuggestJarCover, isReadOnly, visibleItems, catById, billHolds]);
+  const coverTarget = jarCover && catById.get(jarCover.toId);
+  const coverDonor = jarCover && catById.get(jarCover.fromId);
+
   // ── Build AllocationFlow groups ──
   // `available = amount` keeps rangeMin = 0 so the user can reduce any category to zero.
   const groups = useMemo<AllocationGroup[]>(
@@ -224,6 +240,7 @@ export function RebalanceSheet({
           };
         }),
         onChange: (newItems) => {
+          setReviewedCover(null);
           setAllocations((prev) => {
             const next = { ...prev };
             for (const item of newItems) next[item.categoryId] = item.amount;
@@ -245,6 +262,9 @@ export function RebalanceSheet({
   );
 
   const hasChanges = liveReleases.length > 0 || liveTopUps.length > 0 || liveTransfers.length > 0;
+  const directCover = reviewedCover && liveTransfers.length === 1 && !liveTopUps.length && !liveReleases.length &&
+    liveTransfers[0].fromId === reviewedCover.fromId && liveTransfers[0].toId === reviewedCover.toId && liveTransfers[0].amount === reviewedCover.amount
+    ? reviewedCover : null;
   const hasJointChanges = budgetScope === "joint" && hasChanges;
   const jointImpact = useMemo(() => hasJointChanges && estimateJointRebalance
     ? estimateJointRebalance(liveReleases.map(r => r.amount), liveTopUps.reduce((sum, t) => sum + t.amount, 0))
@@ -346,8 +366,9 @@ export function RebalanceSheet({
       poolOverride={poolForGroup}
       poolLabel={poolLabel}
       title="Rebalance"
-      balancedNote={shortfall && shortfall.amount >= 0.5 ? <Summary className="rebalance-short"><Fact tone="danger" onClick={shortfall.onOpen} label={`Review overall shortfall of ${fmt(Math.ceil(shortfall.amount - 0.005))} MAD`}>{fmt(Math.ceil(shortfall.amount - 0.005))} MAD short overall</Fact></Summary> : undefined}
-      saveButtonLabel="Apply"
+      balancedNote={shortfall && shortfall.amount >= 0.5 ? <Summary className="rebalance-short"><Fact tone="danger" onClick={shortfall.onOpen} label={`Review overall funding gap of ${fmt(Math.ceil(shortfall.amount - 0.005))} MAD`}>{shortfall.kind === "joint" ? "Joined needs" : "Budget needs"} {fmt(Math.ceil(shortfall.amount - 0.005))} MAD</Fact></Summary> : undefined}
+      saveButtonLabel={directCover ? `Move ${fmt(directCover.amount)} MAD` : "Apply"}
+      reviewedMove={!!directCover}
       hasChanges={hasChanges}
       confirmation={confirmation}
       unassignedLabel={budgetScope === "joint" && liveReleases.length > 0 ? "Unassigned in draft" : undefined}
@@ -356,6 +377,19 @@ export function RebalanceSheet({
       // One way to move money at a time: the prompt replaces the editor, and Use moves brings it back loaded.
       editorHidden={assistantOpen}
       flowPreview={<>{!isReadOnly && open && <>
+        {!assistantOpen && !hasChanges && jarCover && coverTarget && coverDonor && (
+          <Banner tone="neutral" compact title={`${coverTarget.name} is short`}
+            action={<Button variant="secondary" size="compact" onClick={() => {
+              const next = Object.fromEntries(allItems.map(item => [item.id, item.original]));
+              next[jarCover.fromId] -= jarCover.amount;
+              next[jarCover.toId] += jarCover.amount;
+              setAllocations(next);
+              setUsedSuggestion(true);
+              setReviewedCover(jarCover);
+            }}>Cover jar</Button>}>
+            {fmt(jarCover.amount)} MAD from {coverDonor.name}
+          </Banner>
+        )}
         <Button variant="quiet" size="compact" style={assistantToggleStyle} aria-expanded={assistantOpen} onClick={() => setAssistantOpen(value => !value)}>{assistantOpen ? "Edit by hand" : "Suggest moves"}</Button>
         {assistantOpen && <ReallocationAssistant scope={budgetScope} month={homeMonth}
           suggestions={rebalanceSuggestions({ categories: visibleItems.map(item => ({ id: item.id, name: catById.get(item.id)!.name, available: item.original })), bills: dueBills, today: today(), formatAmount: fmt })}
@@ -363,7 +397,7 @@ export function RebalanceSheet({
           onUse={suggestion => {
             const next = Object.fromEntries(allItems.map(item => [item.id, item.original]));
             for (const move of suggestion.moves) { next[move.fromId] -= move.amount; next[move.toId] += move.amount; }
-            setAllocations(next); setUsedSuggestion(true); setAssistantOpen(false);
+            setAllocations(next); setUsedSuggestion(true); setReviewedCover(null); setAssistantOpen(false);
           }} />}
       </>}{flowPreview}</>}
       metaLabel="Before"

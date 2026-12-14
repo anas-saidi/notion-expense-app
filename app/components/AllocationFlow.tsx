@@ -38,6 +38,8 @@ type AllocationFlowProps = {
   poolOverride: number;
   poolLabel?: string;
   saveButtonLabel?: string;
+  /** A single move already shown with its amount, source and destination. */
+  reviewedMove?: boolean;
   /** An editor with no material draft changes cannot open confirmation. */
   hasChanges?: boolean;
   readOnly?: boolean;
@@ -79,6 +81,7 @@ export function AllocationFlow({
   poolOverride,
   poolLabel = "Available",
   saveButtonLabel = "Save",
+  reviewedMove = false,
   hasChanges = true,
   readOnly = false,
   readOnlyBanner,
@@ -300,7 +303,7 @@ export function AllocationFlow({
               {confirmation?.detail ?? (isBalanced ? "All available money stays assigned." : <><Money value={Math.abs(Math.round(leftToAssign))} currency /> will remain unassigned.</>)}
             </Banner>
           )}
-          <Button variant="primary" block className="ws-apply" onClick={() => confirming ? savePlan() : setConfirming(true)} disabled={!canSave}>
+          <Button variant="primary" block className="ws-apply" onClick={() => confirming || reviewedMove ? savePlan() : setConfirming(true)} disabled={!canSave}>
             {confirming ? "Confirm" : saveButtonLabel}
           </Button>
         </div>

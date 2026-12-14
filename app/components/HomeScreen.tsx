@@ -66,6 +66,7 @@ type HomeScreenProps = {
   jointUnassigned?: number;
   /** Assign unassigned money (opens Rebalance, the same place Budget's banner goes). */
   onOpenAssign?: () => void;
+  onOpenJointFunding?: () => void;
   /** Bumped on each save: the jar winks once. */
   savedWink?: number;
   /** Money just moved: the jar plays a comet once. */
@@ -122,6 +123,7 @@ export function HomeScreen({
   pendingItems,
   jointUnassigned,
   onOpenAssign,
+  onOpenJointFunding,
 }: HomeScreenProps) {
 
   const isCurrentMonth = homeMonth === today().slice(0, 7);
@@ -267,7 +269,7 @@ export function HomeScreen({
           categories={categories}
           overspent={overspentInCategories}
           balanceDetail={budgetScope === "joint" && !monthlyLoading && !contribStatus ? null : contributions}
-          jointShortfall={jointShortfallAmount && onOpenAssign ? { amount: jointShortfallAmount, onReview: onOpenAssign } : undefined}
+          jointShortfall={jointShortfallAmount && onOpenJointFunding ? { amount: jointShortfallAmount, onReview: onOpenJointFunding } : undefined}
           summary={summaryClauses.length > 0 ? <Summary readOnly={summaryReadOnly}>{joinClauses(summaryClauses)}.</Summary> : null}
           feedback={balanceChecks}
           winkId={savedWink}
