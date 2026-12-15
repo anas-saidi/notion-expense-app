@@ -1,0 +1,40 @@
+/* Approved Joined Home styling. Personal modes and the glass dock retain their own tokens. */
+#panel-home[data-wallet="joint"] {
+  --home-review-primary: #203047;
+  --home-review-secondary: #49596d;
+  --home-review-quiet: #526276;
+  --home-review-action: #244d7a;
+  --home-review-card: #edf1f6;
+  --home-review-press: #e1e9f2;
+  --text: var(--home-review-primary);
+  --text2: var(--home-review-secondary);
+  --muted: var(--home-review-quiet);
+  --apple-account-surface: var(--home-review-card);
+  --apple-account-pressed: var(--home-review-press);
+}
+[data-theme='dark'] #panel-home[data-wallet="joint"] {
+  --home-review-primary: #eaf0f7;
+  --home-review-secondary: #bac5d3;
+  --home-review-quiet: #a9b7c8;
+  --home-review-action: #aacbf6;
+  --home-review-card: #222a35;
+  --home-review-press: #29384b;
+}
+#panel-home[data-wallet="joint"] .home-account-stack button.home-account-card { background:var(--home-review-card); }
+#panel-home[data-wallet="joint"] .home-account-stack button.home-account-card:active { background:var(--home-review-press); }
+#panel-home[data-wallet="joint"] :is(.home-recent-header,.bills-section-heading) button { color:var(--home-review-action); }
+#panel-home[data-wallet="joint"] :is(.bill-date-amount,.home-account-value,.home-txn-row .transaction-amount) { font-variant-numeric: tabular-nums; }
+#panel-home[data-wallet="joint"] :is(.bill-date-amount,.home-txn-row .transaction-amount) { justify-self:end; text-align:end; }
+#panel-home[data-wallet="joint"] .home-activity-day { gap:4px; margin-bottom:12px; }
+@media (max-width: 899px) {
+  #panel-home[data-wallet="joint"] .home-bills-panel .bills-section { margin-block: 0 4px; }
+  #panel-home[data-wallet="joint"] .bill-date-row { column-gap:12px; min-height:64px; }
+  #panel-home[data-wallet="joint"] .bill-date-tile { border-inline-end:0; }
+}
+@media (min-width: 900px) {
+  #panel-home[data-wallet="joint"] .home-desktop-panels { column-gap: 24px; row-gap:32px; }
+  #panel-home[data-wallet="joint"] .home-content { row-gap:32px; }
+}
+@media (forced-colors:active) {
+  #panel-home[data-wallet="joint"] { --home-review-primary:CanvasText; --home-review-secondary:CanvasText; --home-review-quiet:CanvasText; --home-review-action:LinkText; --home-review-card:Canvas; --home-review-press:Canvas; }
+}

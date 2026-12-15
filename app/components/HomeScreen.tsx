@@ -2,6 +2,7 @@ import type { CouplePlanOverview } from "./couple-hero-model";
 import { CardHeader, CardHeaderAction } from "./ui/CardHeader";
 import { Button } from "./ui/Button";
 import "./screen-components.css";
+import "./joined-home-composition.css";
 import { ActivityRowsSkeleton } from "./ui/Skeleton";
 import { EmptyState } from "./ui/EmptyState";
 import { useMemo, type CSSProperties, type ReactNode } from "react";

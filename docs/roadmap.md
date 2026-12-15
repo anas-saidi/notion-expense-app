@@ -150,3 +150,7 @@ Dec 14 iPhone follow-up: current Joined Budget shows the jar total from the sign
 ## Done
 
 No item from this intake has shipped/accepted completion evidence yet. Move completed rows here with their stable ID, outcome and commit/verification/release references; future agents must not pick them again.
+
+## Joined Home color and layout (verify)
+
+- Dec 15: Owner approved the [private before/after preview](https://finance-color-layout-review.smokytortoise129.chatgpt.site) for production. Apply only to Joined Home: cool matte account card, muted blue section actions, tabular right-aligned amounts, and spacing instead of dividers in the due-bill list. The cards, mascots, dock and financial behavior are unchanged. Verify the production deploy and physical iPhone separately.
