@@ -81,6 +81,12 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 | R07 | P2 | todo | Provide a clear shared way to switch manual/AI entry in both Expense and Income. Replace the isolated pen affordance; Rebalance hides its AI section by default and reveals it only in AI mode, with a way back. Manual and AI editors never occupy the view simultaneously; switching preserves drafts. User requested a sparkle mode button: this is an explicit exception to the older no-sparkles rule, not permission for decorative sparkle UI. Give the switch a clear accessible name/state. Processing remains explicit, with data disclosure before sending and review before any save/apply. | `AddTransactionSheet.tsx`, `TypeItComposer.tsx`, `RebalanceSheet.tsx`, `ui/icons.tsx` | C1, C5 |
 | R09 | P2 | todo | Remove the custom keypad and its Show keypad control completely; retain native numeric/expression input. Move Repeat to the pre-save step for eligible expenses, not the initial entry view; preserve recurring-bill behavior, edit rules and validation. Do not silently remove a selected repeat setting. | `AddTransactionSheet.tsx`, transaction submission flow | C3 |
 
+## Reminders
+
+| ID | Pri | State | Outcome and acceptance | Start points | Source |
+|---|---|---|---|---|---|
+| R23 | P2 | verify | Opt-in Saturday 10:00 GMT Balance check reminder. Opens Accounts without exposing balances on the lock screen. Local types, 745 unit tests, and mocked browser opt-in/opt-out plus Accounts deep link passed. On feat/weekly-balance-reminder; production still requires the dedicated Supabase migration, VAPID secrets and real Home Screen iPhone verification. | Settings, weekly balance reminder API, service worker | Dec 15 request |
+
 ## Bills
 
 | ID | Pri | State | Outcome and acceptance | Start points | Source |

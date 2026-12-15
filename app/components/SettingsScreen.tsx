@@ -6,6 +6,7 @@ import "./sheet-components.css";
 import { SingleSelectMenu } from "./ui/SingleSelectMenu";
 import { ChevronLeftIcon, ChevronRightIcon } from "./ui/icons";
 import "./settings-screen.css";
+import { WeeklyBalanceReminder } from "./WeeklyBalanceReminder";
 import { lockModalBackground } from "./ui/modal-background";
 type Theme = "system" | "light" | "dark";
 const themes = [
@@ -53,6 +54,7 @@ export function SettingsScreen({ covered, onBack, theme, onSelectTheme, onOpenAc
         {onOpenZakat && <button type="button" className="settings-navigation-row" onClick={event => { restore.current = event.currentTarget; event.currentTarget.focus({ preventScroll: true }); onOpenZakat(); }}>
           Zakat <ChevronRightIcon size={16} aria-hidden="true" />
         </button>}
+        <WeeklyBalanceReminder open={!covered} />
         {companion && <a href="/companion" className="settings-navigation-row">iPhone setup <ChevronRightIcon size={16} aria-hidden="true" /></a>}
       </section>
       {onSync && <section aria-label="Data" style={settingRowStyle}>

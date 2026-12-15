@@ -37,6 +37,15 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
+  if (event.data?.text() === "weekly-balance-check") {
+    event.waitUntil(self.registration.showNotification("Time for a balance check", {
+      body: "Compare your recorded balances with your actual balances.",
+      tag: "finance-weekly-balance",
+      icon: "/icon-192.png",
+      data: { path: "/?check=balance", type: "weekly-balance-check" }
+    }));
+    return;
+  }
   let message;
   try { message = event.data?.json(); } catch { message = null; }
   const title = typeof message?.title === "string" ? message.title.slice(0, 80) : "Couple Finance";
@@ -62,6 +71,17 @@ self.addEventListener("notificationclick", (event) => {
   const destination = new URL(path, self.location.origin).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window" });
+    if (event.notification.data?.type === "weekly-balance-check") {
+      const active = windows.find(client => {
+        const url = new URL(client.url);
+        return url.origin === self.location.origin && url.pathname === "/" && !url.searchParams.has("check");
+      });
+      if (active) {
+        await active.focus();
+        active.postMessage({ type: "finance-weekly-balance-open" });
+        return;
+      }
+    }
     const exact = windows.find(client => client.url === destination);
     if (exact) return exact.focus();
     return self.clients.openWindow(destination);

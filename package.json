@@ -8,7 +8,8 @@
     "start": "next start",
     "test": "vitest run",
     "design:eval": "node scripts/design-eval.mjs",
-    "design:check": "node scripts/design-eval.mjs --check"
+    "design:check": "node scripts/design-eval.mjs --check",
+    "prebuild": "node scripts/prepare-weekly-balance-reminder.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -40,6 +41,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^18",
     "@types/react-dom": "^18",
+    "@types/web-push": "3.6.4",
     "typescript": "^5",
     "vitest": "^2.1.9"
   }

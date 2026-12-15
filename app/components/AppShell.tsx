@@ -118,6 +118,21 @@ export function AppShell({
     window.history.replaceState(window.history.state, "", url);
     try { localStorage.removeItem("finance-glass-preview-v1"); } catch { /* Storage may be unavailable. */ }
   }, []);
+  useEffect(() => {
+    if (!onOpenManage) return;
+    const openAccounts = () => settings.open("accounts");
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("check") === "balance") {
+      url.searchParams.delete("check");
+      window.history.replaceState(window.history.state, "", url);
+      openAccounts();
+    }
+    const message = (event: MessageEvent) => {
+      if (event.data?.type === "finance-weekly-balance-open") openAccounts();
+    };
+    navigator.serviceWorker?.addEventListener("message", message);
+    return () => navigator.serviceWorker?.removeEventListener("message", message);
+  }, [onOpenManage, settings.open]);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const [contentEl, setContentEl] = useState<HTMLDivElement | null>(null);
   const setContent = useCallback((node: HTMLDivElement | null) => {

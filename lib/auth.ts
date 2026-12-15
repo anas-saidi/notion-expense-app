@@ -13,6 +13,7 @@ export const PUBLIC_PATHS = [
   "/api/shortcuts",
   // The scheduler endpoint verifies CRON_SECRET itself; app sync stays private.
   "/api/sync/refresh",
+  "/api/reminders/weekly-balance",
 ];
 
 export type SessionPayload = {
