@@ -289,6 +289,10 @@ Two message surfaces, chosen by how long the message is true. Never both for the
 
 On mobile Home, hide the summary slot when it is empty, and let real summaries take only the space they need. Keep roughly 24–32px between the last overview content and the Due bills title in the compact state. Keep the Joint plan artwork, 44px bill-header controls, and bill rows unchanged. Desktop and the other tabs retain their own spacing.
 
+### Tappable warnings resolve in two taps
+
+A summary warning opens the exact action, prefilled with verified affected item, month and amount. Review and confirm in one more tap; opening never saves. Put explanations behind a secondary disclosure. Offer another resolution only when the ledger can show its effect on that same gap. Keep normal jar review and transfer recording in their own flows. If the inputs are stale or the ledger cannot verify the proposed result, show that reason or a targeted refresh rather than guessing. In Joined, label changing agreed contributions separately from recording money already transferred. An individual negative jar and an overall funding shortage are not interchangeable. For an overall shortage, offer “Reduce allocations” only when a verified current-month cut can close the gap from one unspent Wants jar without cutting into a bill or changing the agreement. Show the reduction, the amount left in the jar, and the gap after the cut in the same sheet. Never use a generic “Other ways” menu for unverified actions.
+
 ### Empty and loading states
 
 Every data region has four states in the same place and footprint: loading, error, empty and loaded. Each one shows only when it is true. On cold launch, resolve the saved appearance before the first paint; use quiet static placeholders in the Home shell rather than a full-screen shimmer or a retired mascot glow.

@@ -44,7 +44,7 @@ import { calculateContributionStatus, contributionDue } from "./components/contr
 import { ContributionDetails, ContributionEntry } from "./components/ContributionDetails";
 import { projectJointRebalance } from "../lib/rebalance-impact";
 import { contributionLedger, contributionLeft as contributionLeftFor, money as contributionMoney } from "../lib/contribution-agreements";
-import { planAdditionAmounts } from "../lib/plan-addition";
+import { proposeJoinedShortfallFix } from "../lib/joined-shortfall-fix";
 import { AccountItem } from "./components/ui/AccountItem";
 import { canShowHomeAccountTiles, homeAccountLabel, homeAccountsFor, homeAccountScopeFor, homeAccountViewer } from "@/lib/home-accounts";
 import { fmt, scopeFromAccountLabel, withDisplayNames } from "./components/app-utils";
@@ -1307,25 +1307,49 @@ export default function App() {
     });
   }, [homeMonth, calendarMonth, monthlySummary, contribStatus, currentAdvances, readsAgree, shortfallSettling,
     secondaryLoading, monthLoading, monthError, assignBalanceByScope.joint, accounts, debtCategories, jointDebtTransactions, advanceReserve]);
-  // A live cash gap must not link to next month's planner. Open the current contribution ledger
-  // or a real transfer form; never silently submit money or increase the agreed contribution.
+  // Record an actual contribution separately from changing the current funding agreement.
   const joinedForShortfall = accounts.find(a => !isSavingsAccount(a) && scopeFromAccountLabel(a.label) === "joint");
-  const sourceForShortfall = accounts.find(a => !isSavingsAccount(a) && scopeFromAccountLabel(a.label) === (mode === "wife" ? "salma" : "anas"));
-  const dueAnas = contribStatus ? contributionDue(contribStatus, "anas") : 0;
-  const dueSalma = contribStatus ? contributionDue(contribStatus, "salma") : 0;
   const periodLabel = new Date(`${homeMonth}-01T12:00:00`).toLocaleDateString("en", { month:"long" });
   const currentJointGap = Math.max(0, -Math.round(settledShortfall?.balance.joint ?? 0));
   useEffect(() => { setJointFundingOpen(false); }, [budgetScope, homeMonth]);
   const fundingAgreement = contribStatus?.agreement;
-  const actualJointGap = Math.max(0, contributionMoney(-assignBalanceByScope.joint));
-  const jointFunding = fundingAgreement && actualJointGap > 0 && homeMonth === calendarMonth && readsAgree &&
-    !shortfallSettling && !secondaryLoading && !monthLoading && !monthError && refreshState === "idle" ? (() => {
-      const extra = planAdditionAmounts(actualJointGap, fundingAgreement.shares);
-      return { agreement: fundingAgreement, initialTargets: {
-        anas: contributionMoney(fundingAgreement.targets.anas + extra.anas),
-        salma: contributionMoney(fundingAgreement.targets.salma + extra.salma),
-      }, onSaved: () => { void refreshBudgetData("Agreed contributions updated").catch(() => {}); } };
-    })() : undefined;
+  const fundingNeedsRefresh = !readsAgree || shortfallSettling || secondaryLoading ||
+    !!monthlySummary.contributionError || refreshState !== "idle";
+  const proposedJointFunding = useMemo(() => {
+    const agreements = monthlySummary.contributionAgreements;
+    if (!jointFundingOpen || budgetScope !== "joint" || !contribStatus || fundingNeedsRefresh ||
+        homeMonth !== calendarMonth || assignBalanceByScope.joint >= 0 || !agreements) return null;
+    const shares = fundingAgreement?.shares ?? {
+      anas: sourceContributionShare(accounts, "anas"),
+      salma: sourceContributionShare(accounts, "salma"),
+    };
+    const baseline = {
+      anas: contributionMoney(contribStatus.anasPlan - contribStatus.anasPersonalDebt),
+      salma: contributionMoney(contribStatus.salmaPlan - contribStatus.salmaPersonalDebt),
+    };
+    return proposeJoinedShortfallFix({
+      balance: assignBalanceByScope.joint, agreement: fundingAgreement, shares, baseline,
+      projectBalance: (targets, split) => {
+        const draft = fundingAgreement ? { ...fundingAgreement, targets } : {
+          month: homeMonth, original: targets, targets, shares: split, confirmedAt: "", updatedAt: "", version: "",
+        };
+        const projected = contributionLedger(accounts, debtCategories, jointDebtTransactions,
+          [...agreements.filter(entry => entry.month !== homeMonth), draft], homeMonth);
+        const credited = projected.months.find(entry => entry.month === homeMonth)?.contributed;
+        if (!credited) return null;
+        const due = {
+          anas: Math.max(0, contributionMoney(targets.anas - credited.anas)) + contribStatus.anasPersonalDebt,
+          salma: Math.max(0, contributionMoney(targets.salma - credited.salma)) + contribStatus.salmaPersonalDebt,
+        };
+        return contributionMoney(getAssignBalanceByScope(accounts, due).joint -
+          projected.outstanding.anas - projected.outstanding.salma);
+      },
+    });
+  }, [accounts, assignBalanceByScope.joint, budgetScope, calendarMonth, contribStatus, debtCategories, fundingAgreement,
+    fundingNeedsRefresh, homeMonth, jointFundingOpen, jointDebtTransactions, monthlySummary.contributionAgreements]);
+  const jointFunding = proposedJointFunding ? {
+    ...proposedJointFunding, onSaved: () => { void refreshBudgetData("Agreed contributions updated").catch(() => {}); },
+  } : undefined;
   const recordContribution = (partner: "anas" | "salma", due: number) => {
     const payer = accounts.find(a => !isSavingsAccount(a) && scopeFromAccountLabel(a.label) === partner);
     if (!payer || !joinedForShortfall) { showToast("The source or Joined account is missing."); return; }
@@ -1337,18 +1361,10 @@ export default function App() {
     });
     setTransferAccount(payer);
   };
-  const shortfallFixes: import("./components/ShortfallBreakdown").ShortfallFix[] = budgetScope === "joint"
-    ? [
-      ...(dueAnas + dueSalma >= .5 ? [{ label: "View expected contributions", kind: "contributions" as const, onClick: () => openContributions(dueAnas > 0 && dueSalma <= 0 ? "anas" : dueSalma > 0 && dueAnas <= 0 ? "salma" : undefined, true) }] : []),
-      ...(joinedForShortfall && sourceForShortfall ? [{ label: "Record transfer to Joined", kind: "transfer" as const, onClick: () => {
-        resumeContribution.current = null;
-        shortfallAnchor.current = findShortfallAnchor();
-        setTransferPreset({ toAccountId:joinedForShortfall.id, amount:0, note:"Account transfer",
-          context:{title:`Transfer to Joined`, detail:`${periodLabel} joint shortfall: ${fmt(currentJointGap)} MAD. Record only money you already transferred.`} });
-        setTransferAccount(sourceForShortfall);
-      } }] : []),
-    ]
-    : shortfallAction?.label === "Review" ? [{ label: "Review savings account", onClick: shortfallAction.onClick }] : [];
+  const shortfallFixes: import("./components/ShortfallBreakdown").ShortfallFix[] =
+    budgetScope !== "joint" && shortfallAction?.label === "Review"
+      ? [{ label: "Review savings account", onClick: shortfallAction.onClick }]
+      : [];
 
   // Accounts as the UI shows them: personal "ready to assign" keeps back the Joint due.
   const displayAccounts = useMemo(() => withAssignable(
@@ -1729,6 +1745,11 @@ export default function App() {
           jointFundingOpen={jointFundingOpen}
           onJointFundingChange={setJointFundingOpen}
           jointFunding={jointFunding}
+          jointFundingNeedsRefresh={fundingNeedsRefresh}
+          allocationGap={jointFundingOpen && budgetScope === "joint" && fundingAgreement && homeMonth === calendarMonth &&
+            !fundingNeedsRefresh && assignBalanceByScope.joint < 0 ? -assignBalanceByScope.joint : undefined}
+          onAllocationSaved={() => { void refreshBudgetData("Allocation updated").catch(() => {}); }}
+          onRefreshJointFunding={() => { void refreshBudgetData().catch(() => {}); }}
           contributionRemainingByScope={contributionRemainingByScope}
           monthlySummary={categoryTotals}
           budgetTransactions={budgetTransactions}
@@ -2201,4 +2222,12 @@ function useSettled<T>(value: T, settling: boolean): T | null {
   const settled = useRef<T | null>(null);
   if (!settling) settled.current = value;
   return settled.current;
+}
+
+
+// Use the same account roles as the contribution calculation when no agreement exists.
+function sourceContributionShare(accounts: Account[], partner: "anas" | "salma") {
+  const match = partner === "anas" ? "hubb" : "wife";
+  return accounts.find(account => !account.label.toLowerCase().includes("saving") &&
+    account.label.toLowerCase().includes(match))?.contributionPercent ?? NaN;
 }

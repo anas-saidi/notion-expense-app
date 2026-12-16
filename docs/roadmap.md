@@ -36,6 +36,9 @@ Uncommitted candidates exist in the `notion-expense-glass-calibration` checkout:
 
 ## Joint shortfall workflow (verify)
 
+- Dec 16 two-tap candidate: tapping a Joined funding warning opens the prefilled contribution confirmation directly when the current-month ledger projects exactly zero remaining shortfall. When no agreement exists it can propose a first agreement using the verified account split, provided the same projection passes. Show the specific refresh action if inputs are unsettled, and never promise resolution from a jar review or a transfer that hasn't occurred. No live budget changes or production release. Revalidate the owner's 89 MAD case on a phone.
+
+
 - Dec 10 candidate, `fix/shortfall-workflow`: live joint coverage is labeled as assignments, not cash available. A dedicated month/scope sheet explains the amount and routes to the same month’s contributions, a blank-amount transfer form, or the actual category workspace. The mobile planner prioritizes capacity and the separate save prerequisite; Contributions keeps compact named partner selectors and a separate record/edit path. No funding formulas or storage changes. Keep physical iPhone and deployment verification open.
 - Dec 14: Review jars now closes the sheet and scrolls/focuses a real category group heading instead of the boxless mobile wrapper. It clears search and reveals the active groups; the current period and wallet do not change.
 - Dec 14 quick-cover preview: when a current-month spending jar is negative and a same-scope spending jar can cover it without touching unpaid bills, stage that move directly in Rebalance. Save still checks live balances. The overall shortfall remains separate.

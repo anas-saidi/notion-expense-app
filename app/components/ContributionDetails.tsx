@@ -36,7 +36,7 @@ export function ContributionEntry({ status, scope, onOpen, advancesOnly = false 
   </button>;
 }
 
-export function ContributionAgreementEditor({ month, agreement, proposed, shares, disabled = false, showHeading = true, showAmounts = true, onSaved, editing: controlledEditing, onEditingChange, onBusyChange, initialTargets, showAdvanceNote = true }: {
+export function ContributionAgreementEditor({ month, agreement, proposed, shares, disabled = false, showHeading = true, showAmounts = true, onSaved, editing: controlledEditing, onEditingChange, onBusyChange, initialTargets, showAdvanceNote = true, readOnlyAmounts = false }: {
   month: string; agreement?: ContributionAgreement; proposed: PartnerAmounts; shares: PartnerAmounts; disabled?: boolean; showHeading?: boolean;
   /** Off where the agreed amounts are already shown next to each partner. */
   showAmounts?: boolean; onSaved: () => void;
@@ -44,6 +44,7 @@ export function ContributionAgreementEditor({ month, agreement, proposed, shares
   editing?: boolean; onEditingChange?: (editing: boolean) => void;
   initialTargets?: PartnerAmounts;
   showAdvanceNote?: boolean;
+  readOnlyAmounts?: boolean;
   /** The host sheet blocks itself (SavingCover, guarded close) while the agreement saves. */
   onBusyChange?: (busy: boolean) => void;
 }) {
@@ -67,7 +68,8 @@ export function ContributionAgreementEditor({ month, agreement, proposed, shares
   useEffect(() => { if (controlled && controlledEditing) { setAnas(String(initialTargets?.anas ?? agreement?.targets.anas ?? money(proposed.anas))); setSalma(String(initialTargets?.salma ?? agreement?.targets.salma ?? money(proposed.salma))); setError(""); } }, [controlled, controlledEditing, initialTargets?.anas, initialTargets?.salma]); // eslint-disable-line react-hooks/exhaustive-deps
   const edit = () => { setAnas(String(agreement?.targets.anas ?? money(proposed.anas))); setSalma(String(agreement?.targets.salma ?? money(proposed.salma))); setEditing(true); setError(""); };
   const save = async () => {
-    const a = parseAmount(anas), s = parseAmount(salma);
+    const a = readOnlyAmounts ? initialTargets?.anas : parseAmount(anas);
+    const s = readOnlyAmounts ? initialTargets?.salma : parseAmount(salma);
     if (a == null || s == null || a < 0 || s < 0) { setError("Enter both contribution amounts."); return; }
     setError("");
     try {
@@ -82,12 +84,19 @@ export function ContributionAgreementEditor({ month, agreement, proposed, shares
   return <section className="contribution-agreement" aria-label="Monthly contribution agreement">
     {showHeading && <h3>Agreed contributions</h3>}
     {editing || controlled ? <>
-      <div className="contribution-fields">
+      {readOnlyAmounts && initialTargets ? <dl className="contribution-rows">
+        <div><dt>Anas</dt><dd><Money value={initialTargets.anas} currency /></dd></div>
+        <div><dt>Salma</dt><dd><Money value={initialTargets.salma} currency /></dd></div>
+      </dl> : <div className="contribution-fields">
         <label>Anas<input className="field-input" inputMode="decimal" value={anas} onChange={e => setAnas(e.target.value)} /></label>
         <label>Salma<input className="field-input" inputMode="decimal" value={salma} onChange={e => setSalma(e.target.value)} /></label>
-      </div>
+      </div>}
       {showAdvanceNote && <p className="contribution-note">Extra contributions are repayable advances.</p>}
-      <div className="contribution-actions"><Button variant="primary" disabled={disabled} onClick={() => void save()}>Confirm</Button><Button variant="quiet" onClick={() => setEditing(false)}>Cancel</Button></div>
+      {readOnlyAmounts && <p className="contribution-note">No bank transfer.</p>}
+      <div className="contribution-actions">
+        <Button variant="primary" block={readOnlyAmounts} disabled={disabled} onClick={() => void save()}>{readOnlyAmounts ? "Confirm new amounts" : "Confirm"}</Button>
+        {!readOnlyAmounts && <Button variant="quiet" onClick={() => setEditing(false)}>Cancel</Button>}
+      </div>
     </> : <>
       {agreement && showAmounts && <dl className="contribution-rows"><div><dt>Anas</dt><dd><Money value={agreement.targets.anas} /></dd></div><div><dt>Salma</dt><dd><Money value={agreement.targets.salma} /></dd></div></dl>}
       {!controlled && <Button variant="quiet" size="compact" disabled={disabled} onClick={edit}>{agreement ? showAmounts ? "Change" : "Change agreed amounts" : "Set contributions"}</Button>}

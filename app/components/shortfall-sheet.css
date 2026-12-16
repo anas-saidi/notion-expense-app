@@ -15,3 +15,37 @@
 button.budget-shortfall-trigger[data-action]:focus-visible { outline:2px solid var(--focus-ring); outline-offset:2px; }
 .budget-category-workspace :is(.section-toggle, [data-jars-empty]) { scroll-margin-top:76px; }
 .budget-category-workspace [data-jars-empty]:focus-visible { outline:2px solid var(--focus-ring); outline-offset:-2px; }
+
+/* Prefilled fix: one title, a paired recap and one primary action. */
+.shortfall-sheet--direct { gap:0; }
+.shortfall-sheet--direct .contribution-header { gap:12px; }
+.shortfall-sheet--direct .contribution-header h2 { line-height:1.2; }
+.shortfall-context { margin:4px 0 0; line-height:1.5; }
+.shortfall-sheet--direct .contribution-agreement { margin-top:20px; }
+.shortfall-sheet--direct .contribution-rows { margin-top:0; }
+.shortfall-sheet--direct .contribution-rows > div { font-size:var(--type-label); line-height:1.5; }
+.shortfall-sheet--direct .contribution-rows dd { font-weight:500; }
+.shortfall-sheet--direct .contribution-note { margin-top:16px; }
+.shortfall-sheet--direct .contribution-actions { margin-top:12px; }
+/* The explanation belongs to the number, not to the action list. */
+.shortfall-inline-calculation { border-top:0; }
+.shortfall-inline-calculation > summary {
+  justify-content:flex-start; width:fit-content; gap:6px; min-width:44px;
+  font-size:13px; font-weight:500;
+}
+.shortfall-inline-calculation .finance-detail-content { padding:4px 0 12px; }
+
+/* iOS-inspired inset rows stay matte; only the existing floating close is glass. */
+.shortfall-secondary-path { justify-self:start; padding-inline:0; margin-top:8px; color:var(--text2); font-weight:500; }
+.shortfall-cut { display:grid; gap:12px; margin-top:16px; min-width:0; }
+.shortfall-cut-values { display:grid; margin:0; min-width:0; }
+.shortfall-cut-row {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:baseline; gap:12px;
+  min-height:44px; padding-block:10px; font-size:var(--type-label); line-height:1.5;
+}
+.shortfall-cut-row > :first-child { color:var(--muted); }
+.shortfall-cut-row dd,.shortfall-cut-row strong { margin:0; text-align:right; font-weight:500; font-variant-numeric:tabular-nums; }
+.shortfall-cut-row strong { max-width:19ch; overflow-wrap:anywhere; }
+.shortfall-cut-result { border-top:1px solid var(--track); }
+.shortfall-cut-result > :first-child { color:var(--text); }
+.shortfall-cut .contribution-note { margin:0; }

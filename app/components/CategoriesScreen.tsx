@@ -62,6 +62,10 @@ type Props = {
   jointFundingOpen?: boolean;
   onJointFundingChange?: (open: boolean) => void;
   jointFunding?: React.ComponentProps<typeof ShortfallBreakdown>["funding"];
+  jointFundingNeedsRefresh?: boolean;
+  allocationGap?: number;
+  onAllocationSaved?: () => void;
+  onRefreshJointFunding?: () => void;
   /** A savings account holding less than its categories promise; the fix moves money in from the owner's checking. */
   savingsGap?: { account: Account; gap: number; source?: Account; onFix: () => void };
   /** Restoring is a write: the screen stays blocked until the returned promise settles. */
@@ -116,6 +120,10 @@ export function CategoriesScreen({
   jointFundingOpen = false,
   onJointFundingChange,
   jointFunding,
+  jointFundingNeedsRefresh,
+  allocationGap,
+  onAllocationSaved,
+  onRefreshJointFunding,
   savingsGap,
   onReviveCategory,
   onMoveContribution,
@@ -355,9 +363,11 @@ export function CategoriesScreen({
             </div>
             {(jointBudget && onJointFundingChange ? jointFundingOpen : showWhyShort) && shortBy > 0 && !savingsGap && shortfallParts &&
               <ShortfallBreakdown open onClose={() => setFundingOpen(false)} restoreFocusTo={restoreShortfallFocus}
-                month={homeMonth} amount={shortBy} parts={shortfallParts} funding={jointBudget ? jointFunding : undefined}
-                fixes={[...(negativeJar ? [{ label: "Cover a jar", kind:"rebalance" as const, onClick:onOpenRebalance }] : []),
-                  { label: jointBudget ? "Review joint jars" : "Review your jars", kind:"jars", onClick:reviewJars }, ...shortfallFixes]} />}
+                month={homeMonth} amount={shortBy} joint={jointBudget} parts={shortfallParts} funding={jointBudget ? jointFunding : undefined}
+                allocationGap={allocationGap} onAllocationSaved={onAllocationSaved}
+                onRefreshFunding={jointBudget && jointFundingNeedsRefresh ? onRefreshJointFunding : undefined}
+                fixes={jointBudget ? [] : [...(negativeJar ? [{ label: "Cover a jar", kind:"rebalance" as const, onClick:onOpenRebalance }] : []),
+                  { label: "Review your jars", kind:"jars", onClick:reviewJars }, ...shortfallFixes]} />}
             <div ref={jarsWorkspace} role="region" aria-label={jointBudget ? "Joint jars" : "Your jars"} className="budget-category-workspace screen-content">
       {hasScopedCategories && searchOpen && (
         <SearchField
