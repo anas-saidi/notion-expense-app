@@ -9,12 +9,24 @@ import { BottomSheet } from "./ui/BottomSheet";
 import { SheetBody, SheetHeader } from "./ui/SheetLayout";
 import { SheetCloseButton } from "./ui/SheetCloseButton";
 import { ChevronDownIcon } from "./ui/icons";
+import { Banner } from "./ui/Banner";
+import { EmptyState } from "./ui/EmptyState";
+import { Skeleton, SkeletonRegion } from "./ui/Skeleton";
 import { Button } from "./ui/Button";
 import { Money } from "./Money";
 import { JoinedAllocationCut } from "./JoinedAllocationCut";
 import type { AllocationCutPreview } from "@/lib/joined-allocation-cut";
 import "./shortfall-sheet.css";
 import "./finance-detail.css";
+
+type CutState = { key: string; preview?: AllocationCutPreview; reason?: string };
+const cutMessages: Record<string, string> = {
+  "no-agreement": "Confirm this month’s contributions before reducing an allocation here.",
+  "plan-in-progress": "Finish the pending funding change first.",
+  unavailable: "Allocation changes are temporarily unavailable. Nothing changed.",
+  refresh: "The budget changed or couldn’t be verified. Refresh and try again.",
+  error: "Couldn’t check allocations. Nothing changed.",
+};
 
 export type ShortfallFix = { label: string; kind?: "contributions" | "transfer" | "jars" | "rebalance"; onClick: () => void };
 const jointLabels: Record<string, string> = {
@@ -25,34 +37,42 @@ const jointLabels: Record<string, string> = {
 };
 
 /** A live coverage exception, not a spending total or next month's plan. */
-export function ShortfallBreakdown({ open, onClose, month, amount, joint, parts, fixes, restoreFocusTo, funding, allocationGap, onAllocationSaved, onRefreshFunding }: {
+export function ShortfallBreakdown({ open, onClose, month, amount, joint, parts, fixes, restoreFocusTo, funding, allocationGap, onAllocationSaved, onRefreshFunding, onRefreshAllocationBudget }: {
   open: boolean; onClose: () => void; month: string; amount: number; joint: boolean;
   parts: ShortfallPart[]; fixes: ShortfallFix[]; restoreFocusTo?: () => HTMLElement | null;
   funding?: JoinedShortfallDraft & { onSaved: () => void };
   allocationGap?: number;
   onAllocationSaved?: () => void;
   onRefreshFunding?: () => void;
+  onRefreshAllocationBudget?: () => void;
 }) {
   const [saving, setSaving] = useState(false);
   const [showCut, setShowCut] = useState(false);
-  const [allocation, setAllocation] = useState<AllocationCutPreview | null>(null);
+  const [allocation, setAllocation] = useState<CutState | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const cutKey = `${month}:${allocationGap}:${attempt}`;
   useEffect(() => {
     if (!open || !joint || !allocationGap) return;
     const controller = new AbortController();
     void fetch(`/api/monthly-planning/shortfall-cut?month=${encodeURIComponent(month)}`, { signal: controller.signal })
-      .then(async response => response.ok ? (await response.json()).preview as AllocationCutPreview | null : null)
-      .then(preview => { if (!controller.signal.aborted) setAllocation(preview); })
-      .catch(() => { if (!controller.signal.aborted) setAllocation(null); });
+      .then(async response => {
+        if (!response.ok) throw new Error("Allocation check failed");
+        const { preview, reason } = await response.json() as { preview?: AllocationCutPreview; reason?: string };
+        if (controller.signal.aborted) return;
+        const matches = preview?.month === month && preview.gap === allocationGap && preview.afterGap === 0;
+        setAllocation({ key: cutKey, preview: matches ? preview : undefined, reason: matches ? undefined : reason ?? "refresh" });
+      })
+      .catch(() => { if (!controller.signal.aborted) setAllocation({ key: cutKey, reason: "error" }); });
     return () => controller.abort();
-  }, [open, joint, month, allocationGap]);
+  }, [open, joint, month, allocationGap, cutKey]);
   const close = guardClose(saving, onClose);
   if (!open) return null;
   const period = new Date(`${month}-01T12:00:00`).toLocaleDateString("en", { month:"long" });
-  const cut = joint && onAllocationSaved && allocation?.month === month && allocation.gap === allocationGap &&
-    allocation.afterGap === 0 && allocation.choices.length ? allocation : null;
-  const cutting = Boolean(cut && (showCut || !funding));
+  const state = allocation?.key === cutKey ? allocation : null;
+  const cut = joint && onAllocationSaved && (state?.preview?.choices.length || state?.preview?.combined?.length) ? state.preview : null;
+  const cutting = joint && (showCut || !!cut && !funding);
   const directFix = joint && !cutting ? funding : undefined;
-  const verifiedGap = directFix?.gap ?? (cutting ? cut?.gap : undefined);
+  const verifiedGap = directFix?.gap ?? (cutting ? allocationGap ?? funding?.gap : undefined);
   const direct = verifiedGap !== undefined;
   const title = cutting ? "Reduce allocations" : directFix ? `Cover the ${fmt(directFix.gap)} MAD gap` :
     joint ? "Fund the Joined plan" : "Budget funding gap";
@@ -94,10 +114,25 @@ export function ShortfallBreakdown({ open, onClose, month, amount, joint, parts,
           showAmounts={false} showAdvanceNote={false} readOnlyAmounts editing
           onEditingChange={value => { if (!value) onClose(); }} onBusyChange={setSaving}
           onSaved={() => { onClose(); directFix.onSaved(); }} />
-        {cut && !saving && <Button className="shortfall-secondary-path" variant="quiet" size="compact" onClick={() => setShowCut(true)}>Reduce allocations</Button>}
-      </> : cutting && cut ? <>
-        <JoinedAllocationCut key={`${cut.month}:${cut.version}:${cut.gap}`} preview={cut} onSaving={setSaving}
+        {!saving && <Button className="shortfall-secondary-path" variant="quiet" size="compact" onClick={() => setShowCut(true)}>Reduce allocations</Button>}
+      </> : cutting ? <>
+        {cut ? <JoinedAllocationCut key={cutKey} preview={cut} onSaving={setSaving}
           onSaved={() => { onClose(); onAllocationSaved?.(); }} />
+          : <section className="shortfall-cut" aria-label="Allocation check">
+            {state?.preview ? <EmptyState variant="compact" align="start" announce>No verified cuts cover the full gap without touching protected allocations.</EmptyState>
+              : allocationGap && !state ? <SkeletonRegion label="Checking which allocations can be reduced">
+                <Skeleton style={{ width: "65%", height: 16, marginBlock: 12 }} />
+                <Skeleton style={{ width: "40%", height: 16, marginBlock: 12 }} />
+              </SkeletonRegion>
+              : <>
+                <Banner tone="danger" compact role="alert">{cutMessages[state?.reason ?? "refresh"] ?? cutMessages.refresh}</Banner>
+                {allocationGap && (!state?.reason || ["refresh", "error"].includes(state.reason)) &&
+                  <Button variant="secondary" size="compact" onClick={() => {
+                    if (state?.reason === "refresh") onRefreshAllocationBudget?.();
+                    setAttempt(value => value + 1);
+                  }}>Retry</Button>}
+              </>}
+          </section>}
         {funding && !saving && <Button className="shortfall-secondary-path" variant="quiet" size="compact" onClick={() => setShowCut(false)}>Increase contributions instead</Button>}
       </> : <section aria-label={joint ? "Funding status" : "Ways to cover the shortfall"} className="shortfall-options">
         {onRefreshFunding && <Button variant="primary" block onClick={onRefreshFunding}>Refresh funding amounts</Button>}

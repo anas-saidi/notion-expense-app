@@ -366,6 +366,7 @@ export function CategoriesScreen({
                 month={homeMonth} amount={shortBy} joint={jointBudget} parts={shortfallParts} funding={jointBudget ? jointFunding : undefined}
                 allocationGap={allocationGap} onAllocationSaved={onAllocationSaved}
                 onRefreshFunding={jointBudget && jointFundingNeedsRefresh ? onRefreshJointFunding : undefined}
+                onRefreshAllocationBudget={jointBudget ? onRefreshJointFunding : undefined}
                 fixes={jointBudget ? [] : [...(negativeJar ? [{ label: "Cover a jar", kind:"rebalance" as const, onClick:onOpenRebalance }] : []),
                   { label: "Review your jars", kind:"jars", onClick:reviewJars }, ...shortfallFixes]} />}
             <div ref={jarsWorkspace} role="region" aria-label={jointBudget ? "Joint jars" : "Your jars"} className="budget-category-workspace screen-content">

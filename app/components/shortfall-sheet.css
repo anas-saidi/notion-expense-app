@@ -49,3 +49,4 @@ button.budget-shortfall-trigger[data-action]:focus-visible { outline:2px solid v
 .shortfall-cut-result { border-top:1px solid var(--track); }
 .shortfall-cut-result > :first-child { color:var(--text); }
 .shortfall-cut .contribution-note { margin:0; }
+.shortfall-cut-left { display:block; color:var(--muted); font-variant-numeric:tabular-nums; font-size:var(--type-caption); }

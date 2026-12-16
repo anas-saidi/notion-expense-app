@@ -41,6 +41,7 @@ describe("Joined warning opens the fix directly", () => {
     expect(html).toContain("57,85");
     expect(html).toContain("31,15");
     expect(html).toContain(">Confirm new amounts<");
+    expect(html).toContain(">Reduce allocations<");
     expectNoJoinedDetours(html);
     expect(html).toContain("No bank transfer.");
   });

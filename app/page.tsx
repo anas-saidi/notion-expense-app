@@ -1746,7 +1746,7 @@ export default function App() {
           onJointFundingChange={setJointFundingOpen}
           jointFunding={jointFunding}
           jointFundingNeedsRefresh={fundingNeedsRefresh}
-          allocationGap={jointFundingOpen && budgetScope === "joint" && fundingAgreement && homeMonth === calendarMonth &&
+          allocationGap={jointFundingOpen && budgetScope === "joint" && homeMonth === calendarMonth &&
             !fundingNeedsRefresh && assignBalanceByScope.joint < 0 ? -assignBalanceByScope.joint : undefined}
           onAllocationSaved={() => { void refreshBudgetData("Allocation updated").catch(() => {}); }}
           onRefreshJointFunding={() => { void refreshBudgetData().catch(() => {}); }}
