@@ -17,6 +17,37 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// Only fingerprinted, public Next.js code/styles are safe to reuse without a round trip.
+function fingerprintedAsset(request) {
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || request.headers.has("range")) return null;
+  const match = url.pathname.match(/^\/_next\/static\/(?:chunks|css)\/(?:[^/]+\/)*[^/]*[a-f0-9]{16}\.(css|js)$/);
+  return match ? match[1] : null;
+}
+
+function isImmutableAsset(response, extension) {
+  if (!response?.ok || response.redirected || response.status !== 200) return false;
+  const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  const validType = extension === "css" ? type === "text/css" :
+    type === "application/javascript" || type === "text/javascript";
+  return validType && /(?:^|,)\s*immutable\s*(?:,|$)/i.test(response.headers.get("cache-control") || "");
+}
+
+async function loadFingerprint(event, extension) {
+  const { request } = event;
+  const cache = await caches.open(CACHE_NAME).catch(() => null);
+  if (cache && !["reload", "no-cache", "no-store"].includes(request.cache)) {
+    const cached = await cache.match(request).catch(() => null);
+    if (isImmutableAsset(cached, extension)) return cached;
+  }
+
+  const response = await fetch(request);
+  if (cache && request.cache !== "no-store" && isImmutableAsset(response, extension)) {
+    event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+  }
+  return response;
+}
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
 
@@ -24,7 +55,13 @@ self.addEventListener("fetch", (event) => {
   // Caching a document can preserve a login redirect as the installed PWA shell.
   if (request.mode === "navigate" || request.url.includes("/api/") || request.method !== "GET") return;
 
-  // App shell — network first, fall back to cache
+  const extension = fingerprintedAsset(request);
+  if (extension) {
+    event.respondWith(loadFingerprint(event, extension));
+    return;
+  }
+
+  // Other assets remain network-first, falling back to cache on failure.
   event.respondWith(
     fetch(request)
       .then((response) => {
