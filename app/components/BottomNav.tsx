@@ -20,6 +20,11 @@ export function BottomNav({ tab, onTabChange, onMobileAdd, desktopPrimaryAction,
   const [pendingTab, setPendingTab] = useState<AppTab | null>(null);
   const selectedTab = pendingTab ?? tab;
   const scheduledMobileSwitch = useRef<number | null>(null);
+  const desiredTab = useRef(tab);
+
+  useLayoutEffect(() => {
+    if (scheduledMobileSwitch.current === null) desiredTab.current = tab;
+  }, [tab]);
 
   useLayoutEffect(() => () => {
     if (scheduledMobileSwitch.current !== null) cancelAnimationFrame(scheduledMobileSwitch.current);
@@ -41,7 +46,8 @@ export function BottomNav({ tab, onTabChange, onMobileAdd, desktopPrimaryAction,
   }, [tab]); // Re-label the active panel when first visited.
 
   function selectTab(value: AppTab) {
-    if (value === selectedTab) return;
+    if (value === desiredTab.current) return;
+    desiredTab.current = value;
     if (scheduledMobileSwitch.current !== null) cancelAnimationFrame(scheduledMobileSwitch.current);
     setPendingTab(value);
     // Commit feedback in the dock without rendering the destination. Two frames

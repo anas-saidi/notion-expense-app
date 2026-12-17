@@ -81,6 +81,11 @@ describe("money and time calculations", () => {
   it("preserves cents while omitting unnecessary decimals", () => {
     expect(fmt(12)).not.toMatch(/[,.]00$/);
     expect(fmt(12.5)).toMatch(/12[,.]50/);
+    for (const amount of [-1000.15, -0, 0, 1000, 1200.25, 0.0001, 92004.999]) {
+      expect(fmt(amount)).toBe(amount.toLocaleString("fr-MA", {
+        minimumFractionDigits: Number.isInteger(amount) ? 0 : 2, maximumFractionDigits: 2,
+      }));
+    }
   });
 });
 

@@ -19,13 +19,12 @@ import { useScreenActive } from "./ui/KeptScreen";
  * Rows sit flat on a shared section surface; tapping opens the category.
  * On desktop the row becomes a table row: Budgeted and Spent columns appear (CSS).
  */
-export function BudgetJarRow({ cat, scope, status, runwayDays, planned, spent, billShort, onOpen }: {
+export function BudgetJarRow({ cat, status, runwayDays, planned, spent, billShort, onOpen }: {
   cat: Category;
-  scope: BudgetScope;
   status: BudgetStatus;
   runwayDays?: number;
-  planned: number;
-  spent: number;
+  planned: number | null;
+  spent: number | null;
   /** A bill due within a week this category can't cover: a red dot on the art and its own line. */
   billShort?: { name: string; dueDate: string; short: number; paid?: number };
   onOpen: () => void;
@@ -33,26 +32,27 @@ export function BudgetJarRow({ cat, scope, status, runwayDays, planned, spent, b
   const { state, low, amount, level } = status;
   const shownAmount = state === "over" ? -displayedOverspend(-amount) : Math.round(amount);
   // What the category held this month: spent plus what's left (carry-over included), so "spent / held" adds up.
-  const held = Math.max(0, spent) + Math.max(0, amount);
+  const held = Math.max(0, spent ?? 0) + Math.max(0, amount);
   // A part-paid bill says so, so the short is clearly what's left to cover, not the whole bill.
   const line = billShort ? { text: `${billShort.name} due ${fmtDate(billShort.dueDate)}, ${billShort.paid ? `${fmt(Math.round(billShort.paid))} paid, ` : ""}${fmt(Math.ceil(billShort.short - 0.005))} short`, color: "var(--danger)", strong: true }
     : state === "over" ? { text: "Overspent", color: "var(--status-over)", strong: true }
     : low ? { text: runwayDays == null ? "Running low" : runwayLabel(runwayDays), color: "var(--status-low)", strong: false }
-    : state === "normal" && Math.round(spent) > 0 ? { text: `${fmt(Math.round(spent))} spent of ${fmt(Math.round(held))}`, color: "var(--text2)", strong: false, spentOnly: true }
+    : state === "normal" && spent != null && Math.round(spent) > 0 ? { text: `${fmt(Math.round(spent))} spent of ${fmt(Math.round(held))}`, color: "var(--text2)", strong: false, spentOnly: true }
     : null;
   const amountColor = state === "over" ? "var(--status-over)" : low ? "var(--status-low)" : state === "normal" ? "var(--text2)" : "var(--muted)";
+  const balanceUnknown = spent == null && cat.available == null;
   return (
-    <button type="button" onClick={onOpen} className="budget-row budget-jar-row" aria-label={`${cat.name}, ${fmt(shownAmount)} MAD${line ? `, ${line.text}` : state === "empty" ? ", all spent" : state === "unfunded" ? ", not funded" : ""}`}>
-      <BudgetCategoryArtwork level={level} state={state} icon={categoryIconSource(cat.icon, cat.name)} dot={!!billShort} />
+    <button type="button" onClick={onOpen} className="budget-row budget-jar-row" aria-label={`${cat.name}, ${balanceUnknown ? "balance unavailable" : `${fmt(shownAmount)} MAD`}${line ? `, ${line.text}` : spent == null ? "" : state === "empty" ? ", all spent" : state === "unfunded" ? ", not funded" : ""}`}>
+      <BudgetCategoryArtwork level={level} state={state} lazyArt icon={categoryIconSource(cat.icon, cat.name)} dot={!!billShort} />
       <span style={textStyle}>
         <span style={nameStyle}>{cat.name}</span>
         {/* "X spent" repeats the desktop Spent column, so it hides there. */}
         {line && <span className={"spentOnly" in line ? "budget-row-spent-line" : undefined} style={{ ...lineStyle, color: line.color, fontWeight: line.strong ? 600 : 500 }}>{"spentOnly" in line
-          ? <>{fmt(Math.round(spent))}<span style={{ color: "var(--muted)" }}> / {fmt(Math.round(held))}</span><Currency style={ratioCurrencyStyle} /></>
+          ? <>{fmt(Math.round(spent ?? 0))}<span style={{ color: "var(--muted)" }}> / {fmt(Math.round(held))}</span><Currency style={ratioCurrencyStyle} /></>
           : line.text}</span>}
       </span>
       <TableCols planned={planned} spent={spent} />
-      <span style={{ ...amountStyle, color: amountColor }}>{shownAmount < 0 ? "−" : ""}{fmt(Math.abs(shownAmount))}</span>
+      <span style={{ ...amountStyle, color: amountColor }}>{balanceUnknown ? "—" : `${shownAmount < 0 ? "−" : ""}${fmt(Math.abs(shownAmount))}`}</span>
     </button>
   );
 }
@@ -79,34 +79,35 @@ export function SavingsJarRow({ cat, scope, available, planned, spent, onOpen }:
   cat: Category;
   scope: BudgetScope;
   available: number;
-  planned: number;
-  spent: number;
+  planned: number | null;
+  spent: number | null;
   onOpen: () => void;
 }) {
   const saved = Math.max(0, available);
   const goal = Math.max(0, cat.goal ?? 0);
-  const reached = goal > 0 && saved >= goal;
+  const balanceUnknown = spent == null && cat.available == null;
+  const reached = !balanceUnknown && goal > 0 && saved >= goal;
   const pct = goal > 0 ? Math.min(1, saved / goal) : 0;
-  const showProgress = scope === "anas" && goal > 0 && !reached;
+  const showProgress = !balanceUnknown && scope === "anas" && goal > 0 && !reached;
   const when = goalLabel(cat.goalDate);
   // A goal that missed its date gets its own line, in the colour for money that's short.
-  const pastDue = goal > 0 && !reached && when?.past ? `Past due since ${when.label}` : null;
+  const pastDue = !balanceUnknown && goal > 0 && !reached && when?.past ? `Past due since ${when.label}` : null;
   // Reaching a goal bursts once on this device (per goal amount), the next time the row is seen.
   // A hidden (kept) Budget screen waits, so the burst isn't spent where nobody sees it.
   const screenActive = useScreenActive();
   const burst = useOnceSignal(`goal:${cat.id}:${Math.round(goal)}`, reached && screenActive, "burst");
-  const line = goal > 0
+  const line = balanceUnknown ? null : goal > 0
     ? reached ? "Goal reached" : `${Math.floor(pct * 100)}% of ${fmt(Math.round(goal))}${when && !when.past ? ` by ${when.label}` : ""}`
-    : Math.round(planned) > 0 ? `+${fmt(Math.round(planned))} this month`
-    : Math.round(spent) > 0 ? `${fmt(Math.round(spent))} used`
+    : planned != null && Math.round(planned) > 0 ? `+${fmt(Math.round(planned))} this month`
+    : spent != null && Math.round(spent) > 0 ? `${fmt(Math.round(spent))} used`
     : null;
   // Without a goal, keep funded artwork clear.
   const level = goal > 0 ? pct : saved > 0 ? 1 : 0;
-  const label = `${cat.name}, savings, ${fmt(Math.round(saved))} MAD${line ? `, ${line}` : ""}${pastDue ? `, goal past due since ${when!.label}` : ""}`;
+  const label = `${cat.name}, savings, ${balanceUnknown ? "balance unavailable" : `${fmt(Math.round(saved))} MAD`}${line ? `, ${line}` : ""}${pastDue ? `, goal past due since ${when!.label}` : ""}`;
   return (
     <button type="button" onClick={onOpen} className={`budget-row budget-jar-row${scope === "anas" ? " savings-goal-card" : ""}`} aria-label={label}>
       <span className="savings-goal-art">
-        <BudgetCategoryArtwork level={level} state={saved > 0 ? "normal" : "unfunded"} icon={categoryIconSource(cat.icon, cat.name)} burst={burst?.kind === "burst" ? { kind: "burst", id: burst.id } : null} />
+        <BudgetCategoryArtwork level={level} state={saved > 0 ? "normal" : "unfunded"} lazyArt icon={categoryIconSource(cat.icon, cat.name)} burst={burst?.kind === "burst" ? { kind: "burst", id: burst.id } : null} />
       </span>
       <span className="savings-goal-copy" style={textStyle}>
         <span className="savings-goal-title" style={nameStyle}>{cat.name}</span>
@@ -118,18 +119,19 @@ export function SavingsJarRow({ cat, scope, available, planned, spent, onOpen }:
       </span>
       <TableCols planned={planned} spent={spent} />
       <span className="savings-goal-amount">
-        <span className="home-account-value"><Money value={Math.round(saved)} currency /></span>
-        <span className="savings-table-amount" style={{ ...amountStyle, color: "var(--text2)" }}>{fmt(Math.round(saved))}</span>
+        <span className="home-account-value">{balanceUnknown ? "—" : <Money value={Math.round(saved)} currency />}</span>
+        <span className="savings-table-amount" style={{ ...amountStyle, color: "var(--text2)" }}>{balanceUnknown ? "—" : fmt(Math.round(saved))}</span>
       </span>
     </button>
   );
 }
 
 /** Large, uncontained artwork. Fading never implies the row is disabled. */
-function BudgetCategoryArtwork({ icon, level, state, dot = false, burst = null }: { icon: string; level: number; state: CategoryJarState; dot?: boolean; burst?: { kind: "burst"; id: number } | null }) {
+function BudgetCategoryArtwork({ icon, level, state, dot = false, burst = null, lazyArt = false }: { icon: string; level: number; state: CategoryJarState; dot?: boolean; lazyArt?: boolean; burst?: { kind: "burst"; id: number } | null }) {
   const tintId = `budget-art-${useId().replace(/:/g, "")}`;
   const overspent = state === "over";
   const opacity = overspent ? 1 : 0.6 + 0.4 * Math.max(0, Math.min(1, level));
+  const image = <CategoryIcon icon={icon} size={60} loading={lazyArt ? "lazy" : undefined} style={{ opacity, filter: overspent ? `url(#${tintId})` : undefined }} />;
   return <span aria-hidden="true" style={{ position: "relative", display: "inline-flex", flexShrink: 0, width: 60, height: 60 }}>
     {overspent && <svg width="0" height="0" style={{ position: "absolute" }}><defs>
       <filter id={tintId} colorInterpolationFilters="sRGB">
@@ -139,18 +141,20 @@ function BudgetCategoryArtwork({ icon, level, state, dot = false, burst = null }
       </filter>
     </defs></svg>}
     {/* The same signal language as the jars: a dot when it needs you, a burst when a goal is reached. */}
-    <MascotSignal signal={dot ? "dot" : null} tone="danger" once={burst}>
-      <CategoryIcon icon={icon} size={60} style={{ opacity, filter: overspent ? `url(#${tintId})` : undefined }} />
-    </MascotSignal>
+    {burst ? <MascotSignal signal={dot ? "dot" : null} tone="danger" once={burst}>{image}</MascotSignal>
+      : <span className="mascot-signal" data-signal={dot ? "dot" : undefined}>
+        <span className="mascot-signal-body">{image}</span>
+        {dot && <span className="mascot-signal-dot" data-tone="danger" aria-hidden="true" />}
+      </span>}
   </span>;
 }
 
 /** Desktop-only Budgeted / Spent cells; hidden on mobile by `.budget-col`. */
-function TableCols({ planned, spent }: { planned: number; spent: number }) {
+function TableCols({ planned, spent }: { planned: number | null; spent: number | null }) {
   return (
     <>
-      <span className="budget-col" aria-hidden="true">{fmt(Math.round(planned))}</span>
-      <span className="budget-col" aria-hidden="true">{fmt(Math.round(spent))}</span>
+      <span className="budget-col" aria-hidden="true">{planned == null ? "—" : fmt(Math.round(planned))}</span>
+      <span className="budget-col" aria-hidden="true">{spent == null ? "—" : fmt(Math.round(spent))}</span>
     </>
   );
 }

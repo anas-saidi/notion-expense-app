@@ -485,6 +485,7 @@ export default function App() {
     }
     try {
       const activityUrl = spendingActivityUrl();
+      const activityRevision = getFinancialReadRevision();
       const activityRead = target === formatMonthInput(today())
         ? fetchApiJson<{ transactions: Transaction[] }>(activityUrl).catch(() => null)
         : Promise.resolve(null);
@@ -495,11 +496,12 @@ export default function App() {
       monthlySnapshot.current = { month: target, data, expires: Date.now() + 15000 };
       applyMonthlyData(target, data);
       shownMonth.current = target;
-      // The trailing activity history only feeds runway hints. It should not
-      // keep the already verified monthly balances/contributions behind a skeleton.
-      setMonthLoading(false);
-      const activity = await activityRead;
-      if (request === monthRequest.current) setBudgetTransactions(activity?.transactions ?? []);
+      // Runway hints are optional. The verified ledger must not wait for them.
+      void activityRead.then(activity => {
+        if (request === monthRequest.current && activityRevision === getFinancialReadRevision()) {
+          setBudgetTransactions(activity?.transactions ?? []);
+        }
+      });
     } catch (error) {
       if (request === monthRequest.current) setMonthError(true);
       throw error;
@@ -1733,7 +1735,6 @@ export default function App() {
       {visitedTabs.has("budget") && (<KeptScreen active={tab === "budget"}>
         <CategoriesScreen
           dueBills={dueBills}
-          moneyMoved={moneyMoved}
           categories={categories}
           frozenCategories={frozenCategories}
           accounts={accounts}
@@ -1765,6 +1766,7 @@ export default function App() {
           monthError={spendingError}
           contributionLoading={monthLoading || !currentSummaryReady && !monthError}
           currentJarLedgerReady={!loading && !loadError}
+          canShowCurrentRows={!loading && !loadError && !budgetRefreshing && refreshState === "idle"}
           contributionFailed={monthError || !!monthlySummary.contributionError}
           onRetryMonth={() => { void fetchMonthlySummary(homeMonth).catch(() => {}); }}
           contribStatus={contribStatus}

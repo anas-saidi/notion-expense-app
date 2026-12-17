@@ -17,13 +17,7 @@ import { Banner } from "./ui/Banner";
 import { BUDGET_SCOPE_LABELS, fmt, getCategoryScope, getJointAccountUnassigned, today, type ShortfallPart } from "./app-utils";
 import { ShortfallBreakdown, type ShortfallFix } from "./ShortfallBreakdown";
 import { billShortfalls, type DueBill } from "@/lib/suggestions";
-import { getCategoryAvailableByScope, isSavingsCategory, scopeMonthlySummary } from "./wallet-utils";
-import { planningMood, spendingMood } from "./light-mood";
-import { MascotHero, MASCOT_HERO_SIZE } from "./mascot/MascotHero";
-import { GrainGlow } from "./grain/GrainGlow";
-import { PALETTES } from "./grain/palettes";
-import { MascotSpill } from "./mascot/MascotSpill";
-import { budgetJarItems } from "./mascot/budgetJar";
+import { getCategoryAvailableByScope, isSavingsCategory } from "./wallet-utils";
 import type { ContributionStatus } from "./contribution-utils";
 import { budgetStatus, budgetStatusRank, displayedOverspend, monthProgress } from "./category-status";
 import { runningLowCategories, runwayLabel } from "./category-runway";
@@ -76,6 +70,8 @@ type Props = {
   contributionLoading?: boolean;
   /** The signed-in category and account reads can show this month’s jar total independently. */
   currentJarLedgerReady?: boolean;
+  /** The current category catalog, not a saved snapshot, can paint ahead of monthly totals. */
+  canShowCurrentRows?: boolean;
   contributionFailed?: boolean;
   onRetryMonth: () => void;
   loading?: boolean;
@@ -86,8 +82,6 @@ type Props = {
   onOpenPlan?: () => void;
   /** This month's unpaid bills; one due within a week that its category can't cover puts a dot on the row. */
   dueBills?: DueBill[];
-  /** Money just moved: the jar plays a comet once. */
-  moneyMoved?: { kind: "comet"; id: number } | null;
 };
 
 
@@ -99,7 +93,6 @@ const SECTION_ORDER = ["savings", "obligations", "long term", "wants"];
 
 export function CategoriesScreen({
   dueBills = [],
-  moneyMoved = null,
   categories,
   frozenCategories,
   accounts,
@@ -133,6 +126,7 @@ export function CategoriesScreen({
   loading = false,
   contributionLoading = false,
   currentJarLedgerReady = false,
+  canShowCurrentRows = false,
   contributionFailed = !!monthlySummary.contributionError,
   contribStatus = null,
   planMonth,
@@ -187,6 +181,9 @@ export function CategoriesScreen({
   );
 
   const past = isPastMonth(homeMonth);
+  const currentMonth = homeMonth === today().slice(0, 7);
+  const showAvailableFirst = loading && !monthError && canShowCurrentRows && currentMonth && categories.length > 0;
+  const listLoading = loading && !showAvailableFirst;
   const progress = monthProgress(homeMonth);
   const runningLow = useMemo(() => !loading && !monthError && homeMonth === today().slice(0, 7)
     ? runningLowCategories(categories.filter(cat => getCategoryScope(cat, accounts) === budgetScope), budgetTransactions ?? [], today())
@@ -202,10 +199,10 @@ export function CategoriesScreen({
         return true;
       })
       .map(cat => {
-        const planned = plannedByCategory.get(cat.id) ?? 0;  // this month's Funds DB
-        const spent = spentByCategory.get(cat.id) ?? 0;
+        const planned = showAvailableFirst ? null : plannedByCategory.get(cat.id) ?? 0;
+        const spent = showAvailableFirst ? null : spentByCategory.get(cat.id) ?? 0;
         const savings = isSavingsCategory(cat);
-        const status = budgetStatus({ available: cat.available, spent, planned, past, progress });
+        const status = budgetStatus({ available: cat.available, spent: spent ?? 0, planned: planned ?? 0, past, progress });
         const runway = runwayByCategory.get(cat.id);
         status.low = Boolean(runway);
         const section = savings ? "Savings" : cat.type[0] ?? "Other";
@@ -226,7 +223,7 @@ export function CategoriesScreen({
     return Array.from(map.entries())
       .map(([label, rows]) => ({ label, rows }))
       .sort((a, b) => order(a.label) - order(b.label) || a.label.localeCompare(b.label));
-  }, [categories, search, budgetScope, accounts, spentByCategory, plannedByCategory, past, progress, runwayByCategory]);
+  }, [categories, search, budgetScope, accounts, spentByCategory, plannedByCategory, past, progress, runwayByCategory, showAvailableFirst]);
 
   // Same figure as Home: category Available (carry-over included), savings excluded.
   const availableInCategories = useMemo(
@@ -263,27 +260,6 @@ export function CategoriesScreen({
     return target;
   };
   const shortfallMonthName = new Date(`${homeMonth}-01T12:00:00`).toLocaleDateString("en", { month:"long" });
-  // Budget jar: an emoji per category with money left, sized by its share of Available.
-  const jarItems = useMemo(
-    () => budgetJarItems(monthCategories, budgetScope, accounts),
-    [monthCategories, budgetScope, accounts],
-  );
-  const [jarOpen, setJarOpen] = useState(false);
-  // The jar's face follows the whole scope's month, never the search results.
-  const jarSpentPct = useMemo(() => {
-    let planned = 0;
-    let spent = 0;
-    for (const cat of categories) {
-      if (getCategoryScope(cat, accounts) !== budgetScope) continue;
-      planned += plannedByCategory.get(cat.id) ?? 0;
-      spent += spentByCategory.get(cat.id) ?? 0;
-    }
-    return planned > 0 ? (spent / planned) * 100 : null;
-  }, [categories, accounts, budgetScope, plannedByCategory, spentByCategory]);
-  // The light is the mood of Budget's number, To assign (design.md, Light): bright when everything
-  // is placed, dimmer with money waiting, coral when over-assigned.
-  // Couple has almost nothing to assign (joint money is planned from contributions up front), so its
-  // Budget asks how the joint plan is holding: Left to spend, lit by spending pace like personal Home.
   const jointBudget = budgetScope === "joint";
   const setFundingOpen = (open: boolean) => {
     if (jointBudget && onJointFundingChange) onJointFundingChange(open);
@@ -292,7 +268,6 @@ export function CategoriesScreen({
   const negativeJar = homeMonth === today().slice(0, 7) ? monthCategories.filter(category =>
     !isSavingsCategory(category) && getCategoryScope(category, accounts) === budgetScope && (category.available ?? 0) < 0
   ).sort((a, b) => (a.available ?? 0) - (b.available ?? 0))[0] : undefined;
-  const jointSpent = useMemo(() => jointBudget ? scopeMonthlySummary(monthlySummary, categories, accounts, "joint").totalSpent : 0, [jointBudget, monthlySummary, categories, accounts]);
   const allocationLoading = loading || contributionLoading;
   const allocationReady = !allocationLoading && !monthError && !contributionFailed;
   // This month's category balances already contain everything Left to spend
@@ -300,22 +275,6 @@ export function CategoriesScreen({
   const showJarSnapshot = jointBudget && homeMonth === today().slice(0, 7) && currentJarLedgerReady;
   const displayedJointAssignment = allocationReady && shortBy > 0 ? shortfallParts?.find(part => part.label === "Joint jars hold")?.amount : undefined;
   const heroReady = allocationReady || showJarSnapshot;
-  const planning = !allocationReady ? null
-    : jointBudget ? spendingMood(availableInCategories, jointSpent, progress) : planningMood(availableInCategories, leftToAllocate);
-  const lightLevel = planning?.level ?? 0.35;
-  const poolWarn = planning?.warn ?? null;
-  const jarDetails = loading ? "Loading monthly details" : monthError ? "Monthly details unavailable" : jarItems.length > 0
-    ? `Money left in ${jarItems.length} categor${jarItems.length === 1 ? "y" : "ies"}`
-    : "No category has money left";
-  // Loading keeps the light itself at its remembered level (pending), not a glass skeleton blob.
-  // A failed month keeps the light with an alert signal; the screen's Banner carries the message and Retry.
-  const monthFailed = !loading && !!monthError;
-  const budgetJar = (
-    <MascotSpill size={MASCOT_HERO_SIZE} label={jarDetails} details={jarDetails} onOpenChange={setJarOpen}>
-      <MascotHero look="light" variant="pool" scope={budgetScope} level={lightLevel} warn={poolWarn} items={jarOpen && !monthFailed ? jarItems : undefined} spentPct={monthFailed ? null : jarSpentPct} unassigned={allocationReady ? leftToAllocate : undefined} once={moneyMoved} pending={allocationLoading}
-        signal={monthFailed ? { kind: "alert", label: "Monthly details unavailable" } : undefined} />
-    </MascotSpill>
-  );
   const hasScopedCategories = categories.some(cat => getCategoryScope(cat, accounts) === budgetScope);
   const billShort = useMemo(() => billShortfalls(dueBills, categories, today()), [dueBills, categories]);
 
@@ -324,8 +283,6 @@ export function CategoriesScreen({
 
             <div className="budget-overview-context screen-overview">
             <section className="budget-desktop-overview grain-stage" aria-label="Category allocation overview">
-              {/* The jar's light fills the hero, as bright as what's left of the plan (design.md, Light). */}
-
               <ScreenHero label={jointBudget ? (displayedJointAssignment != null ? "Assigned to joint jars" : "Left to spend") : "To assign"} loading={allocationLoading && !showJarSnapshot}
                 value={!heroReady ? null : jointBudget ? displayedJointAssignment != null ? Math.round(displayedJointAssignment) : availableShown : Math.round(leftToAllocate)}
                 done={!jointBudget && allocationReady && Math.round(leftToAllocate) === 0 ? "All assigned" : undefined}
@@ -393,10 +350,11 @@ export function CategoriesScreen({
               <Banner tone="danger" role="alert" title="Could not load this month" action={<Button variant="quiet" size="compact" onClick={onRetryMonth}>Retry</Button>} />
             )}
 
-            {loading && <div style={listSurfaceStyle}><SkeletonRows label="Loading budget categories" count={4} iconSize={60} /></div>}
+            {showAvailableFirst && <span className="sr-only" role="status">Category balances ready. Loading monthly spending.</span>}
+            {listLoading && <div style={listSurfaceStyle}><SkeletonRows label="Loading budget categories" count={4} iconSize={60} /></div>}
 
             {/* Categories as the plan sheet lists them: collapsible sections of jar rows. */}
-            {!loading && !monthError && activeGroups.map((group) => {
+            {!listLoading && !monthError && activeGroups.map((group) => {
               const open = !collapsed.has(group.label);
               const pairSavings = budgetScope === "anas" && group.rows.length === 2 && group.rows.every(row => row.savings);
               const total = group.rows.reduce((sum, row) => sum + (row.savings ? Math.max(0, row.cat.available ?? 0) : row.status.amount), 0);
@@ -411,13 +369,13 @@ export function CategoriesScreen({
                       </div>
                       {(() => {
                         // A run of identical empty jars says nothing row by row, so two or more fold into one line.
-                        const empty = group.rows.filter(row => !row.savings && !billShort.has(row.cat.id) && (row.status.state === "empty" || row.status.state === "unfunded"));
+                        const empty = group.rows.filter(row => (!showAvailableFirst || row.cat.available != null) && !row.savings && !billShort.has(row.cat.id) && (row.status.state === "empty" || row.status.state === "unfunded"));
                         const fold = empty.length >= 2 && !search.trim() && !showEmpty.has(group.label);
                         const rows = fold ? group.rows.filter(row => !empty.includes(row)) : group.rows;
                         return <>
                           {rows.map(({ cat, planned, spent, savings, status, runway }) => savings
                             ? <SavingsJarRow key={cat.id} cat={cat} scope={budgetScope} available={cat.available ?? 0} planned={planned} spent={spent} onOpen={() => onOpenCategoryDetails(cat)} />
-                            : <BudgetJarRow key={cat.id} cat={cat} scope={budgetScope} status={status} runwayDays={runway?.daysCovered} planned={planned} spent={spent} billShort={billShort.get(cat.id)} onOpen={() => onOpenCategoryDetails(cat)} />)}
+                            : <BudgetJarRow key={cat.id} cat={cat} status={status} runwayDays={runway?.daysCovered} planned={planned} spent={spent} billShort={billShort.get(cat.id)} onOpen={() => onOpenCategoryDetails(cat)} />)}
                           {fold && (
                             <Button variant="quiet" size="compact" block onClick={() => setShowEmpty(prev => new Set(prev).add(group.label))} style={rowActionStyle} aria-label={`Show ${empty.length} empty categories: ${empty.map(row => row.cat.name).join(", ")}`}
                               icon={<span style={emptyFoldIconsStyle}>{empty.slice(0, 4).map(row => <CategoryIcon key={row.cat.id} icon={row.cat.icon} categoryName={row.cat.name} size={20} style={{ opacity: 0.55 }} />)}</span>}>

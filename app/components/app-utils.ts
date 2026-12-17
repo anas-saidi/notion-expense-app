@@ -109,10 +109,11 @@ export const shiftDate = (dateStr: string, days: number) => {
 
 export const MONEY_CURRENCY = "MAD";
 
-export const fmt = (n: number) => n.toLocaleString("fr-MA", {
-  minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
-  maximumFractionDigits: 2,
-});
+// Reuse the two exact display formats instead of resolving the locale for each
+// amount in every row of a freshly opened Budget.
+const wholeMad = new Intl.NumberFormat("fr-MA", {minimumFractionDigits: 0, maximumFractionDigits: 2});
+const fractionalMad = new Intl.NumberFormat("fr-MA", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+export const fmt = (n: number) => (Number.isInteger(n) ? wholeMad : fractionalMad).format(n);
 
 export const fmtDate = (d: string) => {
   if (!d) return "";

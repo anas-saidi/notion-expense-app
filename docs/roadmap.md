@@ -159,3 +159,5 @@ No item from this intake has shipped/accepted completion evidence yet. Move comp
 ## Joined Home color and layout (verify)
 
 - Dec 15: Owner approved the [private before/after preview](https://finance-color-layout-review.smokytortoise129.chatgpt.site) for production. Apply only to Joined Home: cool matte account card, muted blue section actions, tabular right-aligned amounts, and spacing instead of dividers in the due-bill list. The cards, mascots, dock and financial behavior are unchanged. Verify the production deploy and physical iPhone separately.
+
+Dec 17 L14 follow-up, local-only: current Budget rows can paint from the confirmed category catalog while the spending report finishes. Do not fill unknown monthly columns with zero or enable allocation actions early. The dock gives immediate feedback without waiting for rows, and superseded switches cannot win. Rapid retargeting, scroll, keyboard and the physical iPhone Home Screen remain explicit verification gates before release. Current-month allocation refresh also no longer waits for optional 28-day runway tips.
