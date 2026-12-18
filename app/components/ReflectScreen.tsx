@@ -183,7 +183,7 @@ export function ReflectScreen(props: Props) {
         <ScreenHero
           mascot={heroVisual}
           label="Spent" showMetric={props.view === "spending"} loading={props.transactionsLoading} value={props.transactionsLoading || props.error ? null : breakdown.total > 0 ? Math.max(1, Math.round(breakdown.total)) : 0}
-          summary={props.transactionsLoading ? <Skeleton style={{ height: "1.4em", width: "70%" }} /> : props.error ? null : props.view === "activity" ? activitySummary : recap.length > 0 ? <Summary className="reflect-recap">{joinClauses(recap)}.</Summary> : null}
+          summary={props.transactionsLoading ? <Skeleton style={{ height: "1.4em", width: "70%" }} /> : props.error ? null : props.view === "activity" ? activitySummary : hasData && recap.length > 0 ? <Summary className="reflect-recap">{joinClauses(recap)}.</Summary> : null}
         />
         {periodControls}
       </section>

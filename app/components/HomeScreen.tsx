@@ -5,7 +5,7 @@ import "./screen-components.css";
 import "./joined-home-composition.css";
 import { ActivityRowsSkeleton } from "./ui/Skeleton";
 import { EmptyState } from "./ui/EmptyState";
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { isValidElement, useMemo, type CSSProperties, type ReactNode } from "react";
 import type { Account, BudgetScope, Category, MonthlySummary, PendingItem, Transaction } from "./app-types";
 import { WalletCardSwitcher, type ContribStatus } from "./WalletCardSwitcher";
 import { CategoryIcon } from "./ui/CategoryIcon";
@@ -245,6 +245,11 @@ export function HomeScreen({
     summaryClauses.push(<span key="cash"><Fact>{fmt(Math.round(cash))}</Fact> in your accounts</span>);
   }
 
+  // Don't repeat the same number in the supporting line when the summary already
+  // shows the actionable warning. Keep the supporting warning if higher priorities
+  // pushed the action out of the three visible summary facts.
+  const hasVisibleOverspendAction = !!onOpenAssign && summaryClauses.some(clause => isValidElement(clause) && clause.key === "overspent");
+
   return (
     <div id="panel-home" data-wallet={budgetScope} className="screen-layout" role="tabpanel" aria-labelledby="tab-home">
 
@@ -266,7 +271,7 @@ export function HomeScreen({
           contribStatus={contribStatus}
           savedOverview={savedOverview}
           categories={categories}
-          overspent={overspentInCategories}
+          overspent={hasVisibleOverspendAction ? 0 : overspentInCategories}
           balanceDetail={budgetScope === "joint" && !monthlyLoading && !contribStatus ? null : contributions}
           jointShortfall={jointShortfallAmount && onOpenJointFunding ? { amount: jointShortfallAmount, onReview: onOpenJointFunding } : undefined}
           summary={summaryClauses.length > 0 ? <Summary readOnly={summaryReadOnly}>{joinClauses(summaryClauses)}.</Summary> : null}

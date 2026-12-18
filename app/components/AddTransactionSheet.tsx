@@ -540,7 +540,7 @@ export function AddTransactionSheet(props: AddTransactionSheetProps) {
           </Button>
           </div>
           {showRepeat && !isEditMode && !isIncome && <div id="transaction-repeat" style={{ display: "grid", gap: 8, padding: "0 16px" }}>
-            <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, fontSize: 13, color: "var(--text2)" }}>Repeat<ChoicePicker aria-label="Repeat expense" value={repeat} onChange={event => { setRepeat(event.target.value as BillRepeat); haptic("selection"); }}><option value="None">Off</option><option value="Monthly">Monthly</option><option value="Yearly">Yearly</option></ChoicePicker></label>
+            <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 16, fontSize: 13, color: "var(--text2)" }}>Frequency<ChoicePicker aria-label="Repeat expense" value={repeat} onChange={event => { setRepeat(event.target.value as BillRepeat); haptic("selection"); }}><option value="None">Off</option><option value="Monthly">Monthly</option><option value="Yearly">Yearly</option></ChoicePicker></label>
             {nextDue && <p style={{ margin: 0, fontSize: 12, lineHeight: "18px", color: "var(--muted)" }}>Next bill due {fmtDate(nextDue)}. Future bills use this amount and category.</p>}
           </div>}
 
